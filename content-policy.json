@@ -1,6 +1,7 @@
 {
-  "review_date": "2026-11-29",
+  "review_date": "2026-11-30",
   "preferred_themes": [
+    "checkout",
     "offers",
     "shopping-check",
     "unit-price"

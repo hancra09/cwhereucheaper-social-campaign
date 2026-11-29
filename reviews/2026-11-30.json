@@ -1,0 +1,50 @@
+{
+  "week_ending": "2026-11-30",
+  "preferred_themes": [
+    "checkout",
+    "offers",
+    "shopping-check",
+    "unit-price"
+  ],
+  "examples": [
+    {
+      "channel": "youtube",
+      "title": "Watch for a different product strength",
+      "public_post": "https://www.youtube.com/shorts/ZZUlvwhAtbU",
+      "theme": "shopping-check"
+    },
+    {
+      "channel": "youtube",
+      "title": "Do the division before the decision",
+      "public_post": "https://www.youtube.com/shorts/f0pfCNkUwK0",
+      "theme": "shopping-check"
+    },
+    {
+      "channel": "tiktok",
+      "title": "Do the division before the decision Illustrative example: six identical items cost R54, so each costs R9. A single item costs R8. In this example, buying the six-pack does not lower the price per item. Check the arithmetic instead of assuming a bundle saves. https://www.cwhereucheaper.co.za/?utm_source=tiktok&utm_medium=organic_social&utm_campaign=retention_first_story&utm_content=20261123-am Illustrative prices. AI narration and illustrative visuals. #SouthAfrica",
+      "public_post": "https://www.tiktok.com/@cwhereucheaper.co/video/7711312531784076596?utm_campaign=tt4d_open_api&utm_source=7103819247981182978",
+      "theme": "unit-price"
+    },
+    {
+      "channel": "tiktok",
+      "title": "A marketplace seller matters On a marketplace, check the actual seller as well as the product page. Delivery, availability and return conditions may differ. Compare the exact item from the selected seller and confirm the final checkout total before paying. https://www.cwhereucheaper.co.za/?utm_source=tiktok&utm_medium=organic_social&utm_campaign=retention_first_story&utm_content=20261125-am AI narration and illustrative visuals. #SouthAfrica",
+      "public_post": "https://www.tiktok.com/@cwhereucheaper.co/video/7712054610650877204?utm_campaign=tt4d_open_api&utm_source=7103819247981182978",
+      "theme": "checkout"
+    },
+    {
+      "channel": "facebook",
+      "title": "Choose a basket before choosing an offer",
+      "public_post": "https://www.facebook.com/reel/949025278143669/",
+      "theme": "offers"
+    },
+    {
+      "channel": "facebook",
+      "title": "Check what the voucher leaves out",
+      "public_post": "https://www.facebook.com/reel/4356243204519680/",
+      "theme": "shopping-check"
+    }
+  ],
+  "basis": "Within-channel post metrics, not measured website conversions",
+  "notes": "Early Buffer metrics can lag or be unavailable. Preserve variety; no raw metrics stored.",
+  "status": "signals_available"
+}

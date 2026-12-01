@@ -4,8 +4,34 @@ from unittest.mock import patch,Mock
 import campaign as c
 import creative_engine as e
 import media_delivery as m
+from entertainment import VERSION as e_version
 
 class CreativeSafety(unittest.TestCase):
+ def test_story_bank_arithmetic_and_short_hooks(self):
+  import stories
+  self.assertNotEqual(len(stories.STORIES) % 3, 0)
+  self.assertEqual(len({s['title'] for s in stories.STORIES}), len(stories.STORIES))
+  money = lambda v: float(re.search(r'R([\d,]+(?:\.\d+)?)', v).group(1).replace(',', ''))
+  for s in stories.STORIES:
+   self.assertNotIn(':', s['title'])
+   self.assertEqual(len(s['hooks']), 3, s['title'])
+   for head, line in s['hooks']:
+    self.assertLessEqual(len(line.split()), 11, line)
+    self.assertLessEqual(len(head), 26, head)
+   (a, b), win = s['compare']
+   values = [money(a[1]), money(b[1])]
+   self.assertEqual(values[win], min(values), s['title'])
+   self.assertEqual(len(s['tags']), 2)
+ def test_story_bank_covers_december_without_repeats(self):
+  from entertainment import episode_item, fingerprint
+  plan=json.loads((c.ROOT/'plans'/'2026-12.json').read_text())
+  items=[episode_item(x,dt.date.fromisoformat(x['date']),x['slot']) for x in plan['items']]
+  self.assertTrue(all(i['creative_policy']=='numbers-first-20261201' and i['is_example'] for i in items))
+  self.assertEqual(len(items),len({fingerprint(i)[2] for i in items}))
+  for i in items:
+   caption=c.caption(i,'tiktok',i['date'].replace('-','')+'-'+i['slot'])
+   self.assertIn('Illustrative prices', caption)
+   self.assertIn('CWhereUCheaper', i['beats'][-2][1])
  def test_all_original_facts_are_retained_in_generic_narration(self):
   items=json.loads((c.ROOT/'content.json').read_text())+json.loads((c.ROOT/'content-third.json').read_text())
   for i,item in enumerate(items):
@@ -20,7 +46,7 @@ class CreativeSafety(unittest.TestCase):
   self.assertEqual(len({item['format'] for item in items}), 3)
   self.assertEqual(len({item['asset'] for item in items}), 3)
   for item in items:
-   self.assertEqual(item['creative_version'], 'creative-v5')
+   self.assertEqual(item['creative_version'], e_version)
    self.assertTrue((e.ASSETS / item['asset']).is_file())
    self.assertEqual(item['beats'][-1][0], 'FREE ACCOUNT · LINK IN BIO')
    self.assertIn('CWhereUCheaper.co.za', item['beats'][-1][1])
@@ -30,7 +56,7 @@ class CreativeSafety(unittest.TestCase):
    self.assertNotIn('Start your next price check', caption)
    self.assertEqual(c.campaign_posts([{'text': caption}]), [{'text': caption}])
   tomorrow = c.scheduled_item(day + dt.timedelta(days=1), 'early')
-  self.assertEqual(tomorrow['creative_version'], 'creative-v5')
+  self.assertEqual(tomorrow['creative_version'], e_version)
   self.assertNotEqual(items[0]['script'], tomorrow['script'])
 
  def test_rand_pronunciation_preserves_currency_amount(self):
@@ -53,6 +79,15 @@ class CreativeSafety(unittest.TestCase):
   url=f'https://github.com/{c.REPO}/releases/download/20261122-am/video-creative-v5.mp4'
   now=dt.datetime(2026,11,22)
   self.assertTrue(m.publish('20261122-am',url,gh=fake(),request=raw,repo=c.REPO,now=now).endswith('/20261122-am-creative-v5.mp4'))
+  with self.assertRaises(ValueError):
+   m.publish('20261122-am',url.replace('20261122-am','20261123-am'),gh=fake(),request=raw,repo=c.REPO,now=now)
+ def test_v6_v4_cache_accepts_only_exact_same_slot_archive(self):
+  entries=[{'path':'20261122-am-creative-v6.mp4','type':'blob','mode':'100644','sha':'v4'}]
+  fake=lambda: Mock(side_effect=[{'object':{'sha':'c'}},{'tree':{'sha':'t'}},{'tree':entries}])
+  raw=Mock(return_value=b'0000ftypv4')
+  url=f'https://github.com/{c.REPO}/releases/download/20261122-am/video-creative-v6.mp4'
+  now=dt.datetime(2026,11,22)
+  self.assertTrue(m.publish('20261122-am',url,gh=fake(),request=raw,repo=c.REPO,now=now).endswith('/20261122-am-creative-v6.mp4'))
   with self.assertRaises(ValueError):
    m.publish('20261122-am',url.replace('20261122-am','20261123-am'),gh=fake(),request=raw,repo=c.REPO,now=now)
  def upgrade_fixture(self,status='scheduled'):

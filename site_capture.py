@@ -68,6 +68,12 @@ def capture(queries, out_dir, timeout_s=75):
                 return None
             page = ctx.new_page()
             page.goto(SITE, wait_until='networkidle', timeout=30000)
+            # creative-v6: decline the analytics prompt so it never covers the footage.
+            try:
+                page.get_by_role('button', name=re.compile(r'no thanks', re.I)).first.click(timeout=3000)
+                page.wait_for_timeout(300)
+            except Exception:
+                pass
             # Hide the mascot and its bubbles so they never cover the search box.
             page.add_style_tag(content='.pc,.pc-say,.pc-pop,.pc-menu,.pc-z{display:none!important}')
             box = page.locator('#q')

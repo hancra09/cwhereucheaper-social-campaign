@@ -1,7 +1,7 @@
 """Topic-specific CWUC stories with a shared site ending and rotating visuals."""
 import re
 
-VERSION = 'creative-v5'
+VERSION = 'creative-v6'
 FORMATS = (('receipt', 'receipt.jpg'), ('court', 'court.jpg'), ('pov', 'cupboard.jpg'))
 CTA = ('FREE ACCOUNT · LINK IN BIO', 'Search it free on CWhereUCheaper.co.za. Link in bio.')
 BRIDGE_LINE = 'Compare it across shops on CWhereUCheaper.co.za. Cheapest match first.'
@@ -211,7 +211,50 @@ def _lesson_beats(item):
         beats = (*beats, ('COMPARE ON CWUC', BRIDGE_LINE))
     return beats
 
+def bank_item(item, day, slot):
+    """creative-v6 (Owner request, 1 December 2026): numbers-first story bank.
+
+    Replaces the lecture-style fallback that every December plan item fell into.
+    The frozen plan item still decides the slot; the story bank supplies the video.
+    """
+    import stories
+    story, variant = stories.story_for(day, slot)
+    hook = story['hooks'][variant]
+    beats = (hook, story['setup'], story['reveal'], stories.BRIDGE, stories.CTA)
+    fmt = {'receipt.jpg': 'receipt', 'court.jpg': 'court'}.get(story['asset'], 'pov')
+    options = list(dict.fromkeys([(fmt, story['asset']), ('pov', 'basket.png'), ('receipt', 'receipt.jpg'),
+                                  ('court', 'court.jpg'), ('pov', 'cupboard.jpg')]))
+    return {
+        **item,
+        'date': day.isoformat(),
+        'slot': slot,
+        'title': story['title'],
+        'caption': story['punch'] + ' Same product, many shops, one search on CWhereUCheaper. Free account, link in bio.',
+        'theme': story['theme'],
+        'asset': story['asset'],
+        'format': fmt,
+        'visual_options': options,
+        'scene_cuts': True,
+        'is_price_evidence': False,
+        'is_example': True,
+        'growth_hashtags': stories.HASHTAGS,
+        'creative_policy': 'numbers-first-20261201',
+        'hook_style': ('numbers', 'twist', 'pov')[variant],
+        'beats': beats,
+        'tags': story['tags'],
+        'compare': story['compare'],
+        'site_query': story.get('site') or SITE_QUERY_ROTATION[day.toordinal() % len(SITE_QUERY_ROTATION)],
+        'style': 'Playful',
+        'creative_version': VERSION,
+        'script': ' '.join(line for _, line in beats),
+        'video_style': 'hook, price tags, comparison reveal, CWUC bridge',
+    }
+
+
 def episode_item(item, day, slot):
+    import stories
+    if not item.get('response_request_id') and day.isoformat() >= stories.BANK_START:
+        return bank_item(item, day, slot)
     offset = (day.toordinal() + ('early', 'am', 'pm').index(slot)) % len(FORMATS)
     fmt, asset = FORMATS[offset]
     topic = _topic(item)
@@ -290,7 +333,7 @@ GIVEAWAY_VERSIONS = (
     )),
     ('Januworry has a plan B', 'court', 'court.jpg', (
         ('JANUWORRY IS COMING', 'Januworry is coming. We have a plan B.'),
-        ('10 MONTHS OF PRO', 'Ten random winners get January Pro, worth R99 each.'),
+        ('10 WIN JANUARY PRO', 'Ten random winners get January Pro, worth R99 each.'),
         ('ENTRY IS FREE', 'Verify a free account by the thirty-first of December.'),
         ('NOTHING TO BUY', 'No purchase needed.'),
     )),

@@ -141,9 +141,8 @@ class Renderer:
             lines.append(cur)
         return lines
 
-    def headline(self, im, text, local, y=250, hl=YELLOW, ink=NAVY):
+    def headline(self, im, text, local, y=250, hl=YELLOW, ink=NAVY, size=128):
         """Kinetic headline: drops in with overshoot, highlighted block letters."""
-        size = 128
         lines = self.wrap(text, 'head', size, 900)
         while len(lines) > 2 and size > 84:
             size -= 8
@@ -283,6 +282,48 @@ class Renderer:
             im.paste(stamp, (cx - stamp.width // 2, 1150 - stamp.height // 2), stamp)
         return im
 
+    def scene_tags(self, local, dur):
+        """creative-v6 choice beat: two price tags swing in, VS badge pops between them."""
+        im = self.ken_burns(self.blur, local, 1.1, 1.05, dur)
+        im = Image.blend(im, Image.new('RGB', (W, H), NAVY), .6)
+        d = ImageDraw.Draw(im)
+        d.line((0, 520, W, 520), fill=(200, 205, 215), width=6)
+        tw, th = 420, 540
+        for i, (label, price) in enumerate(self.cfg['tags']):
+            p = clamp((local - .3 - i * .22) / .9)
+            if p <= 0:
+                continue
+            # damped pendulum swing on its string
+            angle = 24 * math.exp(-4.2 * p) * math.cos(9 * p) * (1 if i else -1)
+            tag = Image.new('RGBA', (tw + 40, th + 260), (0, 0, 0, 0))
+            td = ImageDraw.Draw(tag)
+            cx = (tw + 40) // 2
+            td.line((cx, 0, cx, 200), fill=(230, 230, 235, 255), width=6)
+            fill = (255, 255, 255, 255) if i == 0 else YELLOW + (255,)
+            td.rounded_rectangle((20, 200, 20 + tw, 200 + th), 40, fill=fill)
+            td.polygon([(20, 260), (cx, 170), (20 + tw, 260)], fill=fill)
+            td.ellipse((cx - 22, 214, cx + 22, 258), fill=NAVY + (255,))
+            lf = self.font('cap', self.fit_size(label, 'cap', 54, tw - 60, b'ExtraBold'), b'ExtraBold')
+            lw = td.textbbox((0, 0), label, font=lf)[2]
+            td.text((cx - lw // 2, 300), label, font=lf, fill=NAVY)
+            pf = self.font('head', self.fit_size(price, 'head', 190, tw - 50))
+            pb = td.textbbox((0, 0), price, font=pf)
+            td.text((cx - (pb[2] - pb[0]) // 2 - pb[0], 400), price, font=pf, fill=NAVY)
+            tag = tag.rotate(angle, center=(cx, 0), resample=Image.Resampling.BICUBIC)
+            x = 60 + i * 520
+            drop = int((1 - ease_out(p * 2.2)) * -420)
+            im.paste(tag, (x - 20, 520 + drop), tag)
+        if local > .7:
+            p = ease_back((local - .7) / .3)
+            r = int(72 * p)
+            if r > 4:
+                cx, cy = W // 2, 1020
+                d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=RED, outline=WHITE, width=8)
+                vf = self.font('head', max(10, int(72 * p)))
+                vb = d.textbbox((0, 0), 'VS', font=vf)
+                d.text((cx - (vb[2] - vb[0]) // 2 - vb[0], cy - (vb[3] - vb[1]) // 2 - vb[1]), 'VS', font=vf, fill=WHITE)
+        return im
+
     def scene_site(self, local, dur):
         """The CWUC bridge: real homepage capture in a floating browser card."""
         im = Image.new('RGB', (W, H), NAVY)
@@ -377,7 +418,7 @@ class Renderer:
             fk = self.font('head', sz)
             tw = d.textbbox((0, 0), line, font=fk)[2]
             d.text(((W - tw) // 2, y), line, font=fk, fill=col)
-        sub = 'Same product. Every shop. One search.'
+        sub = 'Same product. Many shops. One search.'
         sf = self.font('cap', self.fit_size(sub, 'cap', 46, 900, b'Bold'), b'Bold')
         sw = d.textbbox((0, 0), sub, font=sf)[2]
         d.text(((W - sw) // 2, 820), sub, font=sf, fill=GREY)
@@ -419,6 +460,10 @@ class Renderer:
             im = self.scene_site(local, dur)
             self.headline(im, headline, local, y=250)
             self.captions(im, beat, t, y=1640)
+        elif beat == 1 and self.cfg.get('tags'):
+            im = self.scene_tags(local, dur)
+            self.headline(im, headline, local, y=230)
+            self.captions(im, beat, t, y=1560)
         elif beat == 2 and self.cfg.get('compare'):
             im = self.scene_compare(local, dur)
             self.headline(im, headline, local, y=250)
@@ -427,7 +472,11 @@ class Renderer:
             im = self.scene_photo(beat, local, dur)
             if beat == 0 and local < .09:
                 im = Image.blend(im, Image.new('RGB', (W, H), WHITE), .7 * (1 - local / .09))
-            self.headline(im, headline, local, y=260, hl=YELLOW if beat != 1 else WHITE)
+            if beat == 0 and self.cfg.get('tags'):
+                # creative-v6 hook: the numbers fill the first frame.
+                self.headline(im, headline, local, y=560, size=170)
+            else:
+                self.headline(im, headline, local, y=260, hl=YELLOW if beat != 1 else WHITE)
             self.captions(im, beat, t)
         im = self.whip(im, local) if beat else im
         self.tag(im, live=bool(bridge and self.site))

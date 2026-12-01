@@ -105,3 +105,23 @@ least two shops, trying the slot's search first and then `SITE_QUERY_ROTATION`. 
 hidden during capture. Any failure (browser missing, site down, too few shops) falls back to the
 homepage screenshot, so capture never blocks publishing. Set `CWUC_SITE_CAPTURE=0` to disable it.
 The workflow installs Chromium in an optional step (`continue-on-error`).
+
+## Numbers-first stories · creative-v6 · active from 1 December 2026
+
+Owner request: the December plan titles matched none of the creative-v5 stories, so
+every slot fell back to a lecture-style lesson (generic "LOOK CLOSER / CHECK THE
+DETAILS" beats, a filler line and two back-to-back sales beats). A paid test showed
+82% of viewers left within 2 seconds and 97% within 6.
+
+From 1 December every regular slot uses `stories.py`: 32 illustrative price stories,
+each with three hooks (numbers, twist, POV). Structure: big numbers hook on a photo,
+two animated price tags (the choice), a comparison card with the CHEAPER stamp (the
+reveal), one CWUC bridge with the live search, and a short free-account CTA, about 20
+seconds. Rotation is deterministic per slot; no December video repeats and an opening
+line returns only after about a month. All prices are invented examples: the video
+carries EXAMPLE PRICES and captions say "Illustrative prices". Each slot records
+`hook_style` for later review. The frozen monthly plans are unchanged and still decide
+the slots; viewer-response and giveaway content keep their own scripts. The live
+search capture now declines the analytics prompt so it does not cover the footage.
+Queued posts within 48 hours are upgraded in place by the existing `upgrade-creative`
+route, which every scheduled run calls.

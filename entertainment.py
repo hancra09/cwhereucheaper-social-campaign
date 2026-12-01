@@ -1,7 +1,7 @@
 """Topic-specific CWUC stories with a shared site ending and rotating visuals."""
 import re
 
-VERSION = 'creative-v6'
+VERSION = 'creative-v7'
 FORMATS = (('receipt', 'receipt.jpg'), ('court', 'court.jpg'), ('pov', 'cupboard.jpg'))
 CTA = ('FREE ACCOUNT · LINK IN BIO', 'Search it free on CWhereUCheaper.co.za. Link in bio.')
 BRIDGE_LINE = 'Compare it across shops on CWhereUCheaper.co.za. Cheapest match first.'
@@ -211,6 +211,48 @@ def _lesson_beats(item):
         beats = (*beats, ('COMPARE ON CWUC', BRIDGE_LINE))
     return beats
 
+def _deal_item(item, day, slot):
+    """creative-v7: a real same-product price gap found on CWUC, when one is available."""
+    import deals, stories
+    try:
+        deal = deals.find_deal(day, slot)
+        story = deals.deal_story(deal) if deal else None
+    except Exception:
+        story = None
+    if not story:
+        return None
+    beats = (story['hook'], story['setup'], story['reveal'], stories.BRIDGE, stories.CTA)
+    asset = deal['asset']
+    fmt = 'pov'
+    return {
+        **item,
+        'date': day.isoformat(),
+        'slot': slot,
+        'title': story['title'],
+        'caption': story['caption'],
+        'theme': 'deal-alert',
+        'asset': asset,
+        'format': fmt,
+        'visual_options': list(dict.fromkeys([(fmt, asset), ('pov', 'basket.png'), ('pov', 'cupboard.jpg'),
+                                              ('receipt', 'receipt.jpg'), ('court', 'court.jpg')])),
+        'scene_cuts': True,
+        'is_price_evidence': True,
+        'is_example': False,
+        'growth_hashtags': stories.HASHTAGS,
+        'creative_policy': 'deal-alert-20261201',
+        'hook_style': 'deal',
+        'deal': {k: deal[k] for k in ('query', 'cheap', 'dear', 'gap', 'found_sast')},
+        'beats': beats,
+        'tags': story['tags'],
+        'compare': story['compare'],
+        'site_query': deal['query'],
+        'style': 'Playful',
+        'creative_version': VERSION,
+        'script': ' '.join(line for _, line in beats),
+        'video_style': 'deal alert: real CWUC prices, comparison reveal, live search',
+    }
+
+
 def bank_item(item, day, slot):
     """creative-v6 (Owner request, 1 December 2026): numbers-first story bank.
 
@@ -218,6 +260,9 @@ def bank_item(item, day, slot):
     The frozen plan item still decides the slot; the story bank supplies the video.
     """
     import stories
+    deal_item = _deal_item(item, day, slot)
+    if deal_item:
+        return deal_item
     story, variant = stories.story_for(day, slot)
     hook = story['hooks'][variant]
     beats = (hook, story['setup'], story['reveal'], stories.BRIDGE, stories.CTA)

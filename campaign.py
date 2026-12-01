@@ -764,6 +764,14 @@ def prepare_ahead(now):
         if pending and not matches.get(pending):
             print('::warning::Uncertain send retained for review; no resend: ' + tag)
             continue
+        if (ledger.get('render_attempted') and not video_ready and not ledger.get('posts') and not pending
+                and ledger.get('creative_attempt_version') not in (None, ENTERTAINMENT_VERSION)):
+            # Owner request 1 Dec 2026: a failed render from a retired creative version with
+            # no video and no posts is replaced by a fresh render in the current format.
+            print('CREATIVE RESET: retired unrendered attempt replaced for ' + tag, flush=True)
+            save(release, {})
+            ledger = {}
+            item = scheduled_item(day, slot)
         if ledger.get('render_attempted') and not video_ready:
             print('::warning::Unresolved render retained for review; no repeat: ' + tag)
             continue

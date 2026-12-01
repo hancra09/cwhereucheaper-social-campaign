@@ -32,6 +32,31 @@ class CreativeSafety(unittest.TestCase):
    caption=c.caption(i,'tiktok',i['date'].replace('-','')+'-'+i['slot'])
    self.assertIn('Illustrative prices', caption)
    self.assertIn('CWhereUCheaper', i['beats'][-2][1])
+ def test_deal_alert_uses_only_same_product_national_recent_listings(self):
+  import deals
+  def block(name,shop,checked,price,note=''):
+   return f'<h3>{name}</h3><p>at {shop} · checked {checked}</p><b>R{price}</b><a>Go to shop (opens {shop})</a><a>Track this price</a>{note}'
+  html='<h1>Prices</h1><p>9 of 9 matching prices, cheapest good match first.</p>'+''.join([
+   block('Jacobs Kronung Instant Coffee 200g','Pick n Pay','today, 06:49','229.99'),
+   block('Jacobs Kronung Instant Coffee 200gr','Takealot','30 Nov, 07:03','189.00'),
+   block('Jacobs Kronung Instant Coffee 200g','Superbhyper','today, 01:00','149.99','<span>Delivers in Durban &amp; KZN North Coast only</span>'),
+   block('Jacobs Kronung Decaf Instant Coffee 200g','Makro','today, 01:00','99.99'),
+   block('Nescafe Gold Instant Coffee 200g','Shop X','today, 01:00','150.00'),
+   block('Nescafe Gold Instant Coffee 200g','Shop Y','12 Nov, 01:00','100.00')])
+  now=dt.datetime(2026,12,1,15,tzinfo=deals.SAST)
+  listings=deals.parse(html)
+  self.assertEqual(len(listings),6)
+  self.assertTrue(listings[2]['regional'])
+  deal=deals.find_deal(dt.date(2026,12,2),'am',fetcher=lambda q:html,now=now)
+  self.assertEqual((deal['cheap']['shop'],deal['dear']['shop'],deal['gap']),('Takealot','Pick n Pay',40.99))
+  story=deals.deal_story(deal)
+  self.assertIn('R189 at Takealot vs R229.99 at Pick n Pay',story['caption'])
+  self.assertIn('confirm at the shop',story['caption'])
+  self.assertIn('1 Dec, 06:49',story['caption'])
+  self.assertEqual(story['setup'][0],'JACOBS KRONUNG 200G')
+  self.assertNotIn(':',story['title'])
+  self.assertIsNone(deals.find_deal(dt.date(2026,12,2),'am',fetcher=lambda q:'<h3>x</h3>',now=now))
+  self.assertIsNone(deals.find_deal(dt.date(2026,12,2),'am'))  # never live in unit tests
  def test_all_original_facts_are_retained_in_generic_narration(self):
   items=json.loads((c.ROOT/'content.json').read_text())+json.loads((c.ROOT/'content-third.json').read_text())
   for i,item in enumerate(items):

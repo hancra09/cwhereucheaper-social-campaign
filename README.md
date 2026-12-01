@@ -125,3 +125,18 @@ the slots; viewer-response and giveaway content keep their own scripts. The live
 search capture now declines the analytics prompt so it does not cover the footage.
 Queued posts within 48 hours are upgraded in place by the existing `upgrade-creative`
 route, which every scheduled run calls.
+
+## Deal alerts · creative-v7 · active from 1 December 2026
+
+Owner feedback: lesson-style videos made viewers feel talked down to. Each regular
+slot now first looks for a real deal on the public CWUC search (`deals.py`): the same
+product (identical word set, at least four words) at two different shops, national
+listings only, checked today or yesterday, with a gap of at least R5 and 5%. The video
+shows the product, both shop prices, the gap and a live CWUC search of that product;
+the caption gives both prices, both shops, the dates CWUC checked them and says prices
+and stock change. Videos are prepared 2 to 48 hours ahead, so the caption's check
+dates matter. If no qualifying pair is found, or the site cannot be read, the slot falls
+back to the friendlier creative-v6 story bank. Live lookups run only inside the GitHub
+Actions job. Every queued post is replaced in place through `upgrade-creative`; none
+are deleted, so reconciliation guards stay intact. A slot whose earlier render failed
+under a retired creative version, with no video and no posts, is re-rendered once.

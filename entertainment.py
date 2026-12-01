@@ -1,7 +1,7 @@
 """Topic-specific CWUC stories with a shared site ending and rotating visuals."""
 import re
 
-VERSION = 'creative-v7'
+VERSION = 'creative-v8'
 FORMATS = (('receipt', 'receipt.jpg'), ('court', 'court.jpg'), ('pov', 'cupboard.jpg'))
 CTA = ('FREE ACCOUNT · LINK IN BIO', 'Search it free on CWhereUCheaper.co.za. Link in bio.')
 BRIDGE_LINE = 'Compare it across shops on CWhereUCheaper.co.za. Cheapest match first.'

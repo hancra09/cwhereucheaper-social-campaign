@@ -26,7 +26,7 @@ SITE = 'https://www.cwhereucheaper.co.za/'
 SAST = dt.timezone(dt.timedelta(hours=2))
 MIN_GAP = 5.0          # rand
 MIN_GAP_SHARE = 0.05   # of the dearer price
-MAX_QUERIES = 35       # per slot; pages are cached for the whole run
+MAX_QUERIES = 80       # per slot; pages are cached for the whole run
 USED = set()           # product keys already used in this run, so queued slots differ
 
 # National grocery and household searches. (query, opening photo)
@@ -42,6 +42,20 @@ QUERIES = (
     ('nestle cerelac', 'basket.png'), ('kelloggs', 'cupboard.jpg'), ('jungle oats', 'cupboard.jpg'),
     ('lucky star', 'cupboard.jpg'), ('all gold tomato sauce', 'cupboard.jpg'), ('mrs balls chutney', 'cupboard.jpg'),
     ('energade', 'bottles.png'), ('coca cola 2l', 'bottles.png'), ('duracell', 'basket.png'),
+    ('nescafe gold 200g', 'cupboard.jpg'), ('ricoffy 750g', 'cupboard.jpg'), ('frisco', 'cupboard.jpg'),
+    ('douwe egberts', 'cupboard.jpg'), ('lipton', 'cupboard.jpg'), ('milo', 'cupboard.jpg'),
+    ('nutella', 'cupboard.jpg'), ('black cat peanut butter', 'cupboard.jpg'), ('weet-bix', 'cupboard.jpg'),
+    ('pronutro', 'cupboard.jpg'), ('maggi', 'cupboard.jpg'), ('royco', 'cupboard.jpg'), ('knorr', 'cupboard.jpg'),
+    ('spekko rice', 'pouches.png'), ('white star maize meal', 'pouches.png'), ('ace maize meal', 'pouches.png'),
+    ('huletts sugar', 'pouches.png'), ('selati sugar', 'pouches.png'), ('sunfoil', 'bottles.png'),
+    ('clover', 'basket.png'), ('nespray', 'basket.png'), ('purity baby food', 'basket.png'),
+    ('pampers baby wipes', 'basket.png'), ('johnsons baby', 'basket.png'), ('always pads', 'basket.png'),
+    ('lifebuoy', 'basket.png'), ('protex', 'basket.png'), ('shield deodorant', 'basket.png'),
+    ('gillette', 'basket.png'), ('aquafresh', 'cupboard.jpg'), ('sensodyne', 'cupboard.jpg'),
+    ('pantene', 'bottles.png'), ('head and shoulders', 'bottles.png'), ('sta-soft', 'bottles.png'),
+    ('surf washing powder', 'pouches.png'), ('finish dishwasher tablets', 'pouches.png'), ('mortein', 'bottles.png'),
+    ('doom', 'bottles.png'), ('baby soft toilet paper', 'basket.png'), ('twinsaver', 'basket.png'),
+    ('eveready batteries', 'basket.png'), ('hills pet food', 'pouches.png'), ('royal canin', 'pouches.png'),
 )
 
 

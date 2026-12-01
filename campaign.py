@@ -425,7 +425,9 @@ def upgrade_creative(now, *, only_slots=None):
                 completed.add(service)
                 print('CREATIVE UPGRADE scheduled: '+tag+'/'+service+'/'+after['id'], flush=True)
                 changed.append({'slot':tag,'service':service,'id':after['id'],'dueAt':after['dueAt']})
-            if completed == set(CHANNELS):
+            # A channel with no live scheduled post (for example YouTube's daily cap) cannot
+            # be edited; once every live post carries the new video the slot is done.
+            if completed and completed == set(current):
                 ledger['content']=item
                 ledger['creative_version']=ENTERTAINMENT_VERSION
                 ledger['delivery_video']=url
@@ -785,7 +787,12 @@ def prepare_ahead(now):
             if not item.get('creative_policy'):
                 print('CREATIVE HOLD: unrendered older reservation '+tag, flush=True)
                 continue
-            item = fresh_story(item,day,slot)
+            fresh = fresh_story(item,day,slot)
+            if fresh is None and item.get('creative_policy') == 'deal-alert-20261201':
+                # The same deal ran recently: use the story bank rather than skip the slot.
+                from entertainment import bank_item
+                fresh = fresh_story(bank_item(campaign_item(day, slot), day, slot, deals_allowed=False), day, slot)
+            item = fresh
             if item is None:
                 continue
             run(day, slot, now=now, request_item=item)

@@ -26,7 +26,8 @@ SITE = 'https://www.cwhereucheaper.co.za/'
 SAST = dt.timezone(dt.timedelta(hours=2))
 MIN_GAP = 5.0          # rand
 MIN_GAP_SHARE = 0.05   # of the dearer price
-MAX_QUERIES = 8        # per slot, to keep preparation fast
+MAX_QUERIES = 35       # per slot; pages are cached for the whole run
+USED = set()           # product keys already used in this run, so queued slots differ
 
 # National grocery and household searches. (query, opening photo)
 QUERIES = (
@@ -116,11 +117,11 @@ def recent(checked, now):
     return False
 
 
-def best_pair(listings, now):
+def best_pair(listings, now, exclude=()):
     groups = {}
     for x in listings:
         k = key(x['name'])
-        if k and not x['regional'] and recent(x['checked'], now):
+        if k and k not in exclude and not x['regional'] and recent(x['checked'], now):
             groups.setdefault(k, []).append(x)
     best = None
     for items in groups.values():
@@ -167,13 +168,14 @@ def find_deal(day, slot, *, fetcher=None, now=None):
         query, asset = QUERIES[(start + i) % len(QUERIES)]
         try:
             listings = parse(fetcher(query))
-            pair = best_pair(listings, now)
+            pair = best_pair(listings, now, USED)
             tried.append(f'{query}={len(listings)}')
         except Exception as error:
             tried.append(f'{query}!{type(error).__name__}')
             continue
         if pair:
             cheap, dear, gap = pair
+            USED.add(key(cheap['name']))
             print(f'DEAL ALERT {day}-{slot}: {query}: {cheap["name"]} {cheap["shop"]} R{cheap["price"]} vs '
                   f'{dear["shop"]} R{dear["price"]}', flush=True)
             return {'query': query, 'asset': asset, 'cheap': cheap, 'dear': dear, 'gap': gap,

@@ -253,14 +253,14 @@ def _deal_item(item, day, slot):
     }
 
 
-def bank_item(item, day, slot):
+def bank_item(item, day, slot, deals_allowed=True):
     """creative-v6 (Owner request, 1 December 2026): numbers-first story bank.
 
     Replaces the lecture-style fallback that every December plan item fell into.
     The frozen plan item still decides the slot; the story bank supplies the video.
     """
     import stories
-    deal_item = _deal_item(item, day, slot)
+    deal_item = _deal_item(item, day, slot) if deals_allowed else None
     if deal_item:
         return deal_item
     story, variant = stories.story_for(day, slot)

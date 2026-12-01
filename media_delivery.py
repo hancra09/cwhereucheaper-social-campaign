@@ -11,8 +11,16 @@ TAG = re.compile(r'^20\d{6}-(early|am|pm)$')
 CACHE_FILE = re.compile(r'^20\d{6}-(early|am|pm)(-creative-v[2-8])?\.mp4$')
 
 
+def version(path):
+    m = re.search(r'-creative-v(\d+)\.mp4$', path)
+    return int(m.group(1)) if m else 1
+
+
 def retained(entries, now):
-    cutoff = (now.date() - dt.timedelta(days=10)).strftime('%Y%m%d')
+    # Networks copy the media when a post publishes, so files for slots older than
+    # two days are no longer needed (was ten days; repeated creative upgrades on
+    # 1 Dec 2026 filled the 48-file cache).
+    cutoff = (now.date() - dt.timedelta(days=2)).strftime('%Y%m%d')
     # Never copy arbitrary repository paths, documents, or application source.
     return [e for e in entries if e.get('type') == 'blob'
             and e.get('path', '').endswith('.mp4')
@@ -42,6 +50,12 @@ def publish(tag, source, *, gh, request, repo, now):
         raise ValueError('Only the exact archived campaign video may be cached')
     filename, path = allowed[source]
     if not any(e['path'] == path for e in entries):
+        # Keep only the newest existing version of this slot (the one live posts may
+        # still point at until their edit lands) alongside the file being added.
+        same = sorted((e for e in entries if e['path'][:len(tag)] == tag and e['path'][len(tag):len(tag) + 1] in ('.', '-')),
+                      key=lambda e: version(e['path']))
+        stale = {e['path'] for e in same[:-1] if version(e['path']) < version(path)}
+        entries = [e for e in entries if e['path'] not in stale]
         # The public release redirect itself has timed out remotely. Use the
         # authenticated official CLI to retrieve the durable archived original.
         video = subprocess.check_output(['gh', 'release', 'download', tag, '--repo', repo,

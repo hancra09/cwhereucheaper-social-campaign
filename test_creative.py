@@ -106,6 +106,26 @@ class CreativeSafety(unittest.TestCase):
   self.assertTrue(m.publish('20261122-am',url,gh=fake(),request=raw,repo=c.REPO,now=now).endswith('/20261122-am-creative-v5.mp4'))
   with self.assertRaises(ValueError):
    m.publish('20261122-am',url.replace('20261122-am','20261123-am'),gh=fake(),request=raw,repo=c.REPO,now=now)
+ def test_cache_drops_published_slots_and_stale_versions(self):
+  now=dt.datetime(2026,12,1,15,tzinfo=dt.timezone.utc)
+  entries=[{'path':p,'type':'blob','mode':'100644','sha':p} for p in
+   ['20261128-am-creative-v5.mp4','20261130-am-creative-v5.mp4','20261202-pm-creative-v5.mp4',
+    '20261202-pm-creative-v6.mp4','20261202-pm-creative-v7.mp4','20261202-early-creative-v7.mp4']]
+  self.assertNotIn('20261128-am-creative-v5.mp4',[e['path'] for e in m.retained(entries,now)])
+  posted={}
+  def gh(path,data=None,method='GET'):
+   if path=='git/ref/heads/public-video-cache': return {'object':{'sha':'c'}}
+   if path=='git/commits/c': return {'tree':{'sha':'t'}}
+   if path=='git/trees/t': return {'tree':entries}
+   if path=='git/blobs': return {'sha':'new'}
+   if path=='git/trees': posted['tree']=[e['path'] for e in data['tree']]; return {'sha':'nt'}
+   if path=='git/commits': return {'sha':'nc'}
+   return {}
+  url=f'https://github.com/{c.REPO}/releases/download/20261202-pm/video-creative-v8.mp4'
+  with patch('subprocess.check_output',return_value=b'0000ftypmp42'):
+   m.publish('20261202-pm',url,gh=gh,request=lambda u:b'0000ftyp',repo=c.REPO,now=now)
+  self.assertEqual(sorted(posted['tree']),['20261130-am-creative-v5.mp4','20261202-early-creative-v7.mp4',
+   '20261202-pm-creative-v7.mp4','20261202-pm-creative-v8.mp4'])
  def test_v6_v4_cache_accepts_only_exact_same_slot_archive(self):
   entries=[{'path':'20261122-am-creative-v6.mp4','type':'blob','mode':'100644','sha':'v4'}]
   fake=lambda: Mock(side_effect=[{'object':{'sha':'c'}},{'tree':{'sha':'t'}},{'tree':entries}])

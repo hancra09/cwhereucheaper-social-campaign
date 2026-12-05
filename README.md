@@ -140,3 +140,15 @@ back to the friendlier creative-v6 story bank. Live lookups run only inside the 
 Actions job. Every queued post is replaced in place through `upgrade-creative`; none
 are deleted, so reconciliation guards stay intact. A slot whose earlier render failed
 under a retired creative version, with no video and no posts, is re-rendered once.
+
+## Real specials · active from 5 December 2026
+
+Owner approval, 5 December 2026: when a slot finds no same-product pair at two shops, it
+reads the published https://www.cwhereucheaper.co.za/real-deals table before falling back
+to the story bank. The site lists only current prices genuinely below the item's usual
+price (median over the 30 days before the drop, steady before, at least 5% and R10
+lower); this job only reads that table (`deals.find_price_drop`). Captions give the
+current and usual price, shop, drop date and check date, and say prices and stock change.
+Narration uses the plain product name without model codes; names over 60 characters are
+skipped and items are not repeated within a run. Any fetch or parse failure falls back to
+the story bank.

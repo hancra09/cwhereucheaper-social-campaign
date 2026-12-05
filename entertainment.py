@@ -220,7 +220,17 @@ def _deal_item(item, day, slot):
     except Exception:
         story = None
     if not story:
-        return None
+        # 5 Dec 2026: no cross-shop pair, so try a checked real special before the story bank.
+        try:
+            drop = deals.find_price_drop(day, slot)
+            story = deals.drop_story(drop) if drop else None
+        except Exception:
+            story = None
+        if not story:
+            return None
+        deal = {'query': drop['name'], 'asset': 'basket.png', 'cheap': {'shop': drop['shop'], 'price': drop['now']},
+                'dear': {'shop': 'usual price', 'price': drop['usual']}, 'gap': drop['gap'],
+                'found_sast': drop['found_sast'], 'kind': 'real-special', 'cut_on': drop['cut_on']}
     beats = (story['hook'], story['setup'], story['reveal'], stories.BRIDGE, stories.CTA)
     asset = deal['asset']
     fmt = 'pov'

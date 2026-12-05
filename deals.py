@@ -233,3 +233,139 @@ def deal_story(deal):
                     f"{absolute(dear['checked'], deal['found_sast'])}). Prices and stock change, "
                     "so confirm at the shop. Search anything free, link in bio."),
     }
+
+
+# --- Real specials (5 December 2026) -----------------------------------------------
+# Cross-shop pairs are rare, so before falling back to the story bank a slot can use a
+# "real special" from https://www.cwhereucheaper.co.za/real-deals: a current price that
+# CWUC checked is genuinely below what the same item usually sold for (median over the
+# 30 days before the drop, steady price before, at least 5% and R10 lower). The page,
+# not this job, applies that rule; this job only reads the published table.
+
+REAL_DEALS_URL = SITE + 'real-deals'
+MAX_DROP_NAME = 60
+
+
+class _Rows(HTMLParser):
+    """Collect the cell texts of each table body row."""
+    def __init__(self):
+        super().__init__()
+        self.rows, self._row, self._cell, self._in_body = [], None, None, False
+
+    def handle_starttag(self, tag, attrs):
+        if tag == 'tbody':
+            self._in_body = True
+        elif tag == 'tr' and self._in_body:
+            self._row = []
+        elif tag == 'td' and self._row is not None:
+            self._cell = []
+        elif tag == 'br' and self._cell is not None:
+            self._cell.append('\n')
+
+    def handle_endtag(self, tag):
+        if tag == 'td' and self._row is not None and self._cell is not None:
+            self._row.append(''.join(self._cell).strip())
+            self._cell = None
+        elif tag == 'tr' and self._row is not None:
+            self.rows.append(self._row)
+            self._row = None
+        elif tag == 'tbody':
+            self._in_body = False
+
+    def handle_data(self, data):
+        if self._cell is not None:
+            self._cell.append(data)
+
+
+def _rand(text):
+    m = re.search(r'R\s?(\d[\d,]*(?:\.\d{2})?)', text or '')
+    return float(m.group(1).replace(',', '')) if m else None
+
+
+def parse_real_deals(html):
+    """Rows of the /real-deals table: shop, name, usual, now, cut_on."""
+    if 'Real specials this week' not in html:
+        return []
+    p = _Rows()
+    p.feed(html)
+    out = []
+    for row in p.rows:
+        if len(row) < 6:
+            continue
+        shop, product, usual, now, _saving, cut_on = row[:6]
+        name = ' '.join(product.split('\n')[0].split())
+        usual_v, now_v = _rand(usual), _rand(now)
+        if not (shop and name and usual_v and now_v) or now_v >= usual_v:
+            continue
+        gap = round(usual_v - now_v, 2)
+        if gap < 10 or gap < usual_v * 0.05:
+            continue
+        out.append({'shop': ' '.join(shop.split()), 'name': name, 'usual': usual_v, 'now': now_v,
+                    'gap': gap, 'cut_on': ' '.join(cut_on.split())})
+    return out
+
+
+def fetch_real_deals():
+    req = urllib.request.Request(REAL_DEALS_URL, headers={'User-Agent': 'CWUC-Campaign/1.0 real-specials'})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return r.read().decode('utf-8', 'replace')
+
+
+def find_price_drop(day, slot, *, fetcher=None, now=None):
+    """A real special not yet used in this run; None when unavailable."""
+    if fetcher is None:
+        if not live_enabled():
+            return None
+        fetcher = fetch_real_deals
+    now = now or dt.datetime.now(SAST)
+    try:
+        rows = [r for r in parse_real_deals(fetcher()) if len(r['name']) <= MAX_DROP_NAME]
+    except Exception as error:
+        print(f'REAL SPECIAL {day}-{slot}: unavailable ({type(error).__name__}); story bank used', flush=True)
+        return None
+    fresh = [r for r in rows if ('drop',) + (key(r['name']) or (r['name'],)) not in USED]
+    if not fresh:
+        print(f'REAL SPECIAL {day}-{slot}: none unused ({len(rows)} listed); story bank used', flush=True)
+        return None
+    start = (day.toordinal() * 3 + ('early', 'am', 'pm').index(slot)) % len(fresh)
+    pick = fresh[start]
+    USED.add(('drop',) + (key(pick['name']) or (pick['name'],)))
+    print(f'REAL SPECIAL {day}-{slot}: {pick["name"]} {pick["shop"]} R{pick["now"]} usually R{pick["usual"]}', flush=True)
+    return {**pick, 'found_sast': now.isoformat(timespec='minutes')}
+
+
+def spoken_name(name):
+    """Name for narration and labels: drop trailing model codes and bracketed detail."""
+    text = re.sub(r'\([^)]*\)', '', name.split(' - ')[0])
+    return ' '.join(text.split()) or name
+
+
+def drop_label(name):
+    words = spoken_name(name).split()
+    label = ''
+    for word in words:
+        if len(label) + len(word) + 1 > 26:
+            break
+        label = f'{label} {word}'.strip()
+    return (label or words[0][:26]).upper()
+
+
+def drop_story(drop):
+    name, shop = drop['name'], drop['shop']
+    said = spoken_name(name)
+    gap_s, now_s, usual_s = money(drop['gap']), money(drop['now']), money(drop['usual'])
+    share = round(drop['gap'] / drop['usual'] * 100)
+    found = dt.datetime.fromisoformat(drop['found_sast'])
+    checked = f"{found.day} {found.strftime('%b')}"
+    return {
+        'title': f'A real special: {gap_s} off at {shop}'.replace(':', ' -'),
+        'hook': (f'{gap_s} OFF. REALLY.', f'Not every special is real. This one is.'),
+        'setup': (drop_label(name), f'{said} usually sells for {usual_s} at {shop}.'),
+        'reveal': (f'NOW {now_s}', f'Now {now_s}. That is {share} percent below its usual price, when we checked.'),
+        'tags': (('USUALLY', usual_s), (shop[:18].upper(), now_s)),
+        'compare': ((('USUALLY', usual_s), (f'NOW AT {shop[:11].upper()}', now_s)), 1),
+        'caption': (f"{name}: {now_s} at {shop}, usually {usual_s} (its typical price over the 30 days "
+                    f"before the drop, from CWhereUCheaper's own price checks). Price dropped {drop['cut_on']}; "
+                    f"checked {checked}. Prices and stock change, so confirm at the shop. "
+                    "More real specials: link in bio."),
+    }

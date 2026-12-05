@@ -57,6 +57,29 @@ class CreativeSafety(unittest.TestCase):
   self.assertNotIn(':',story['title'])
   self.assertIsNone(deals.find_deal(dt.date(2026,12,2),'am',fetcher=lambda q:'<h3>x</h3>',now=now))
   self.assertIsNone(deals.find_deal(dt.date(2026,12,2),'am'))  # never live in unit tests
+ def test_real_special_reads_only_the_published_real_deals_table(self):
+  import deals
+  html=('<h1>Real specials this week</h1><table><thead><tr><th>Shop</th><th>Product</th></tr></thead><tbody>'
+   '<tr><td>Hirsch\'s</td><td>Kenwood 45cm Fan - IF450</td><td>R1,499.99</td><td><strong>R999.99</strong></td>'
+   '<td><strong>33%</strong><br><span>R500</span></td><td>03 Dec</td><td><a href="x">Check price</a></td></tr>'
+   '<tr><td>Takealot</td><td>Tiny change item</td><td>R100</td><td><strong>R95</strong></td><td>5%</td><td>04 Dec</td><td></td></tr>'
+   '</tbody></table>')
+  rows=deals.parse_real_deals(html)
+  self.assertEqual(len(rows),1)  # R5 saving is below the R10 floor
+  self.assertEqual((rows[0]['shop'],rows[0]['usual'],rows[0]['now'],rows[0]['gap']),("Hirsch's",1499.99,999.99,500.0))
+  now=dt.datetime(2026,12,5,9,tzinfo=deals.SAST)
+  deals.USED.clear()
+  drop=deals.find_price_drop(dt.date(2026,12,6),'am',fetcher=lambda:html,now=now)
+  story=deals.drop_story(drop)
+  self.assertIn("R999.99 at Hirsch's, usually R1499.99",story['caption'])
+  self.assertIn('confirm at the shop',story['caption'])
+  self.assertIn('checked 5 Dec',story['caption'])
+  self.assertNotIn(':',story['title'])
+  self.assertEqual(story['setup'],('KENWOOD 45CM FAN',"Kenwood 45cm Fan usually sells for R1499.99 at Hirsch's."))
+  self.assertEqual(deals.drop_label('Smeg 1.7L Retro Kettle Pink - KLF03PKEU-SA'),'SMEG 1.7L RETRO KETTLE')
+  self.assertIsNone(deals.find_price_drop(dt.date(2026,12,6),'pm',fetcher=lambda:html,now=now))  # no repeats
+  self.assertIsNone(deals.find_price_drop(dt.date(2026,12,6),'pm',fetcher=lambda:'<h1>Other</h1>',now=now))
+  self.assertIsNone(deals.find_price_drop(dt.date(2026,12,6),'am'))  # never live in unit tests
  def test_all_original_facts_are_retained_in_generic_narration(self):
   items=json.loads((c.ROOT/'content.json').read_text())+json.loads((c.ROOT/'content-third.json').read_text())
   for i,item in enumerate(items):

@@ -14,7 +14,7 @@ Saved monthly plans have three complete slots per calendar day, unique narration
 
 The existing Reels creator produces 25-second 1080×1920 videos with Emma narration and original motion graphics. No music, stock media or browser capture is requested. The workflow respects the guest three-per-day allowance, validates video and narration, then supplies intended-public MP4 files to Buffer. Supported AI flags are set for TikTok/YouTube; Facebook uses its native Reel type. Captions retain the disclosure.
 
-Preparation checks run at **06:53, 11:23 and 17:23 SAST**, plus every two hours at minute 13. They fill future slots 2–48 hours ahead rather than relying on a same-day trigger. Publication checks remain **08:20, 12:50 and 18:50 SAST**. Rendering is bounded to 20 minutes and each workflow to 28 minutes. No campaign end-date or automatic end-date disable remains. Service quotas, valid access and provider availability still apply. No laptop or new recurring subscription is required.
+Preparation checks run at **06:53, 11:23 and 17:23 SAST**, plus every two hours at minute 13. They fill future slots 2–48 hours ahead rather than relying on a same-day trigger. Publication checks remain **08:20, 12:50 and 18:50 SAST**. Rendering is bounded to 20 minutes and each workflow to 40 minutes (28 until 6 Dec 2026, when a cut-off render left the 3 Dec 12:30 slot empty). No campaign end-date or automatic end-date disable remains. Service quotas, valid access and provider availability still apply. No laptop or new recurring subscription is required.
 
 ## Reconciliation and weekly review
 
@@ -152,3 +152,11 @@ current and usual price, shop, drop date and check date, and say prices and stoc
 Narration uses the plain product name without model codes; names over 60 characters are
 skipped and items are not repeated within a run. Any fetch or parse failure falls back to
 the story bank.
+
+
+## Buffer API economy and render retry (6 Dec 2026, owner approved)
+
+- Preparation runs first check the GitHub slot ledgers. When every slot in the next 48 hours is already scheduled, or today's three renders are used, the run stops without calling Buffer. The three daily publication audits still check Buffer.
+- Within one run, repeated Buffer reads reuse the first answer for up to 60 seconds; any Buffer change clears it.
+- A local render cut off by the workflow limit (nothing sent, no external Reels job) gets one fresh attempt from a later run. A second failure stays held for review as before.
+- A slot ledger with `retired` set (owner approved) is skipped by the audit. 20261203-am was retired on 6 Dec 2026.

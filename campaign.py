@@ -125,7 +125,28 @@ def request(url, *, body=None, headers=None, method=None, opener=None):
         return r.read()
 
 
+# Owner request 6 Dec 2026: Buffer warned we were near its API limit. Within one run,
+# repeat reads of the same data reuse the first answer; any change clears it.
+_BUFFER_CACHE = {}
+_BUFFER_CACHE_ON = False
+BUFFER_CACHE_SECONDS = 60
+
+
 def buffer(query, variables=None):
+    if query.lstrip().startswith('mutation'):
+        _BUFFER_CACHE.clear()
+    elif _BUFFER_CACHE_ON:
+        key = query + json.dumps(variables or {}, sort_keys=True)
+        hit = _BUFFER_CACHE.get(key)
+        if hit and time.monotonic() - hit[0] < BUFFER_CACHE_SECONDS:
+            return json.loads(hit[1])
+        data = _buffer_call(query, variables)
+        _BUFFER_CACHE[key] = (time.monotonic(), json.dumps(data))
+        return data
+    return _buffer_call(query, variables)
+
+
+def _buffer_call(query, variables=None):
     result = json.loads(request('https://api.buffer.com', body={'query': query, 'variables': variables or {}},
         headers={'Authorization': 'Bearer ' + os.environ['BUFFER_API_KEY'].strip()}))
     if result.get('errors'):
@@ -329,6 +350,7 @@ def creative_asset(item, release, ledger, *, new_slot=False):
     # Editing an existing scheduled slot adds no new slot or Reels-service job.
     ledger['creative_attempted'] = True
     ledger['creative_attempt_version'] = version
+    ledger['creative_attempt_run'] = os.environ.get('GITHUB_RUN_ID')
     save(release, ledger)
     from creative_engine import render_video
     with tempfile.TemporaryDirectory(prefix='cwuc-creative-') as directory:
@@ -401,6 +423,7 @@ def upgrade_creative(now, *, only_slots=None):
             if due < live_now + dt.timedelta(minutes=20):
                 print('CREATIVE SKIP: lead time elapsed while preparing '+tag, flush=True)
                 continue
+            _BUFFER_CACHE.clear()  # always re-read live state after rendering
             refreshed = {p['id']:p for p in existing_posts(now=live_now)}
             completed = set()
             for service, prior in current.items():
@@ -728,6 +751,62 @@ def fresh_story(item, day, slot):
     return select_opening(item,recent_assets)
 
 
+def render_retry_allowed(ledger, video_ready, has_live_posts):
+    """A local render that never finished, with nothing sent, may be tried once more."""
+    return bool(ledger.get('render_attempted') and not video_ready and not has_live_posts
+        and not ledger.get('posts') and not ledger.get('pending_service')
+        and not ledger.get('render_job')  # an external Reels job is never repeated
+        and not ledger.get('render_retry_used')
+        and ledger.get('creative_attempt_version') == ENTERTAINMENT_VERSION
+        and os.environ.get('GITHUB_RUN_ID')
+        and ledger.get('creative_attempt_run') != os.environ.get('GITHUB_RUN_ID'))
+
+
+def ahead_work_pending(now):
+    """Whether any slot in the next 48 hours still needs Buffer, judged from GitHub only.
+
+    Most hourly runs find every upcoming slot already scheduled. Those runs now stop
+    before calling Buffer at all; the three daily publication audits still check Buffer.
+    """
+    latest = now + dt.timedelta(hours=PREPARE_HOURS)
+    budget = None
+    day = now.date()
+    while day <= latest.date():
+        for slot, when in SLOTS.items():
+            due = dt.datetime.combine(day, when, SAST)
+            if not now + dt.timedelta(minutes=20) <= due <= latest or day < START:
+                continue
+            tag = day.strftime('%Y%m%d') + '-' + slot
+            release = read_release(tag)
+            ledger = json.loads(release['body'] or '{}') if release else {}
+            posts = ledger.get('posts') or {}
+            if ledger.get('pending_service'):
+                return True
+            if posts and (ledger.get('content') or {}).get('creative_version') != ENTERTAINMENT_VERSION:
+                return True  # a near-term legacy card may still be upgraded
+            if due < now + dt.timedelta(hours=MIN_LEAD_HOURS) or ledger.get('retired'):
+                continue
+            video_ready = bool(ledger.get('video') or (release and
+                any(a['name'] == 'video.mp4' for a in release.get('assets', []))))
+            if (ledger.get('render_attempted') and not video_ready and not posts
+                    and not render_retry_allowed(ledger, video_ready, False)):
+                continue  # unresolved and not retryable: nothing Buffer can change
+            for service in slot_channels(tag):
+                recorded = posts.get(service) or {}
+                if recorded.get('status') in ('scheduled', 'sending', 'sent'):
+                    continue
+                if not recorded and daily_limit_refused(ledger, service):
+                    continue
+                if not video_ready and not posts:
+                    if budget is None:
+                        budget = render_budget(now)
+                    if tag not in budget and len(budget) >= DAILY_RENDER_LIMIT:
+                        break  # no render allowed today; nothing to do yet
+                return True
+        day += dt.timedelta(days=1)
+    return False
+
+
 def prepare_ahead(now):
     """Fill one future slot. Never catch up a missed slot or exceed daily generation."""
     posts = existing_posts(now=now)
@@ -774,6 +853,16 @@ def prepare_ahead(now):
             save(release, {})
             ledger = {}
             item = scheduled_item(day, slot)
+        if render_retry_allowed(ledger, video_ready, any(matches.values())):
+            # Owner request 6 Dec 2026: a run cut off by the workflow time limit left the
+            # 3 Dec lunchtime slot empty for good. The render is local to the runner, nothing
+            # was sent, and the cut-off run has ended, so one fresh attempt is safe.
+            print('RENDER RETRY: earlier run ended mid-render; one fresh attempt for ' + tag, flush=True)
+            ledger = {'render_retry_used': True,
+                      'render_retry_reason': 'run ' + str(ledger.get('creative_attempt_run')) + ' ended mid-render'}
+            save(release, ledger)
+            item = scheduled_item(day, slot)
+            video_ready = False
         if ledger.get('render_attempted') and not video_ready:
             print('::warning::Unresolved render retained for review; no repeat: ' + tag)
             continue
@@ -958,7 +1047,10 @@ def audit():
                 if len(matches) != 1 or matches[0]['status'] != 'sent':
                     if not matches:
                         release = read_release(tag)
-                        if daily_limit_refused(json.loads(release['body'] or '{}') if release else {}, service):
+                        slot_ledger = json.loads(release['body'] or '{}') if release else {}
+                        if slot_ledger.get('retired'):
+                            continue  # Owner-approved retirement of a slot that can no longer run.
+                        if daily_limit_refused(slot_ledger, service):
                             continue  # Buffer's per-day channel cap, recorded at send time.
                     failed.append({'slot': tag, 'service': service, 'problem': 'Expected one sent post', 'found': matches})
         day += dt.timedelta(days=1)
@@ -1063,6 +1155,11 @@ def main():
         return
     if now.date() < START:
         print('Campaign inactive before 8 Nov 2026 SAST. No render or publish.')
+        return
+    global _BUFFER_CACHE_ON
+    _BUFFER_CACHE_ON = True
+    if not ahead_work_pending(now):
+        print('All slots in the next 48 hours are already scheduled; Buffer not contacted.')
         return
     # Retire any remaining near-term legacy cards before preparing another slot.
     # The updater only edits exact, still-scheduled posts and preserves their IDs/times.

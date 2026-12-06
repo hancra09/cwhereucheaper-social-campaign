@@ -1,0 +1,47 @@
+{
+  "week_ending": "2026-12-06",
+  "preferred_themes": [
+    "shopping-check"
+  ],
+  "examples": [
+    {
+      "channel": "youtube",
+      "title": "Same Nescafe Gold Instant Coffee 200g, R70.04 apart",
+      "public_post": "https://www.youtube.com/shorts/859fB8FlLyQ",
+      "theme": "shopping-check"
+    },
+    {
+      "channel": "youtube",
+      "title": "Same Selati Golden Brown Sugar 10kg, R160.01 apart",
+      "public_post": "https://www.youtube.com/watch?v=Y3YpR9mvaSE",
+      "theme": "shopping-check"
+    },
+    {
+      "channel": "tiktok",
+      "title": "POV: it is the second of January December had its fun. January wants to see the receipts. \ud83e\uddfe\ud83c\uddff\ud83c\udde6 Create and verify a free CWhereUCheaper account by 31 December 2026 to enter the draw. We'll pick 10 winners at random on 2 January 2027, and each gets CWUC Pro for January 2027, free and worth R99. Winners are told by email by 5 January 2027. No purchase needed. Rules: https://www.cwhereucheaper.co.za/pro/january-draw Not sponsored or run by Facebook, TikTok or YouTube. Make that January budget stretch. Sign up at cwhereucheaper.co.za. https://www.cwhereucheaper.co.za/?utm_source=tiktok&utm_medium=organic_social&utm_campaign=retention_first_story&utm_content=20261130-pm AI narration and illustrative visuals. #CWhereUCheaper #JanuarySavings #SmartShoppingSA #SouthAfrica",
+      "public_post": "https://www.tiktok.com/@cwhereucheaper_za/video/7714003073475087636?utm_campaign=tt4d_open_api&utm_source=7103819247981182978",
+      "theme": "shopping-check"
+    },
+    {
+      "channel": "tiktok",
+      "title": "Same Nescafe Gold Instant Coffee 200g, R70.04 apart Nescafe Gold Instant Coffee 200g: R139.95 at Amazon.co.za vs R209.99 at Pick n Pay on CWhereUCheaper (checked 3 Dec, 17:02 and 3 Dec, 05:17). Prices and stock change, so confirm at the shop. Search anything free, link in bio. https://www.cwhereucheaper.co.za/?utm_source=tiktok&utm_medium=organic_social&utm_campaign=retention_first_story&utm_content=20261204-am AI narration and illustrative visuals. #MoneyTipsSA #SmartShopping #CWhereUCheaper #SouthAfrica",
+      "public_post": "https://www.tiktok.com/@cwhereucheaper_za/video/7715394474930703623?utm_campaign=tt4d_open_api&utm_source=7103819247981182978",
+      "theme": "shopping-check"
+    },
+    {
+      "channel": "facebook",
+      "title": "Do you qualify for the displayed price?",
+      "public_post": "https://www.facebook.com/reel/1150769234028137/",
+      "theme": "shopping-check"
+    },
+    {
+      "channel": "facebook",
+      "title": "Compare price per item",
+      "public_post": "https://www.facebook.com/reel/3468518986686267/",
+      "theme": "shopping-check"
+    }
+  ],
+  "basis": "Within-channel post metrics, not measured website conversions",
+  "notes": "Early Buffer metrics can lag or be unavailable. Preserve variety; no raw metrics stored.",
+  "status": "signals_available"
+}

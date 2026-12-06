@@ -159,4 +159,4 @@ the story bank.
 - Preparation runs first check the GitHub slot ledgers. When every slot in the next 48 hours is already scheduled, or today's three renders are used, the run stops without calling Buffer. The three daily publication audits still check Buffer.
 - Within one run, repeated Buffer reads reuse the first answer for up to 60 seconds; any Buffer change clears it.
 - A local render cut off by the workflow limit (nothing sent, no external Reels job) gets one fresh attempt from a later run. A second failure stays held for review as before.
-- A slot ledger with `retired` set (owner approved) is skipped by the audit. 20261203-am was retired on 6 Dec 2026.
+- A slot listed in `RETIRED_SLOTS` (or whose ledger has `retired`), owner approved, is skipped by the audit. 20261203-am was retired on 6 Dec 2026.

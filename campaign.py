@@ -35,6 +35,11 @@ DAILY_LIMIT_MARKERS = ('maximum number of posts', 'daily posting limit')
 ROOT = Path(__file__).parent
 AUDIT_DAYS = 7
 DAILY_RENDER_LIMIT = 3
+# Slots the owner has retired: they can no longer run and the audit should stop failing on them.
+RETIRED_SLOTS = {
+    '20261203-am': 'Owner approved 2026-12-06 08:46 SAST: render cut off by the 28-minute workflow '
+                   'limit on 1 Dec (run 46756293404); nothing was sent; too late to post.',
+}
 PREPARE_HOURS = 48
 MIN_LEAD_HOURS = 2
 
@@ -784,7 +789,7 @@ def ahead_work_pending(now):
                 return True
             if posts and (ledger.get('content') or {}).get('creative_version') != ENTERTAINMENT_VERSION:
                 return True  # a near-term legacy card may still be upgraded
-            if due < now + dt.timedelta(hours=MIN_LEAD_HOURS) or ledger.get('retired'):
+            if due < now + dt.timedelta(hours=MIN_LEAD_HOURS) or ledger.get('retired') or tag in RETIRED_SLOTS:
                 continue
             video_ready = bool(ledger.get('video') or (release and
                 any(a['name'] == 'video.mp4' for a in release.get('assets', []))))
@@ -1048,7 +1053,7 @@ def audit():
                     if not matches:
                         release = read_release(tag)
                         slot_ledger = json.loads(release['body'] or '{}') if release else {}
-                        if slot_ledger.get('retired'):
+                        if slot_ledger.get('retired') or tag in RETIRED_SLOTS:
                             continue  # Owner-approved retirement of a slot that can no longer run.
                         if daily_limit_refused(slot_ledger, service):
                             continue  # Buffer's per-day channel cap, recorded at send time.

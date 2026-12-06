@@ -133,8 +133,10 @@ class RetiredSlot(unittest.TestCase):
             with patch.object(c, 'read_release', side_effect=lambda t: retired.get(t)):
                 c.audit()
             with patch.object(c, 'read_release', return_value=None):
-                with self.assertRaisesRegex(RuntimeError, '20261203-am'):
-                    c.audit()
+                c.audit()  # listed in RETIRED_SLOTS by the owner
+                with patch.dict(c.RETIRED_SLOTS, clear=True):
+                    with self.assertRaisesRegex(RuntimeError, '20261203-am'):
+                        c.audit()
 
 
 if __name__ == '__main__':

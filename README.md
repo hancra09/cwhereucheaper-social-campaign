@@ -160,3 +160,16 @@ the story bank.
 - Within one run, repeated Buffer reads reuse the first answer for up to 60 seconds; any Buffer change clears it.
 - A local render cut off by the workflow limit (nothing sent, no external Reels job) gets one fresh attempt from a later run. A second failure stays held for review as before.
 - A slot listed in `RETIRED_SLOTS` (or whose ledger has `retired`), owner approved, is skipped by the audit. 20261203-am was retired on 6 Dec 2026.
+
+## TikTok search captions (owner approved 7 Dec 2026 22:51 SAST)
+
+TikTok decides early whether to show a video beyond a small test audience, and much
+discovery there is search. TikTok captions for deal and story slots now open with the
+phrase people search for ("Cheapest Selati White Sugar 5kg in South Africa"), keep the
+prices, check dates and AI disclosure, and end with 3-4 specific hashtags (brand, shop,
+#SouthAfrica, #Specials). The website link is dropped on TikTok because it cannot be
+tapped there; the caption says "link in bio" and ends with a short `(ref <slot>)` marker,
+which `has_tag` reconciles exactly like `utm_content=<slot>`. Facebook and YouTube captions,
+and giveaway posts on every channel, are unchanged. Real specials now say the product name
+in the first spoken line. "Inspired posts" from TikTok Creator Search Insights can only be
+made inside the TikTok app, not through Buffer.

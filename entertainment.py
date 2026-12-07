@@ -233,6 +233,9 @@ def _deal_item(item, day, slot):
                 'found_sast': drop['found_sast'], 'kind': 'real-special', 'cut_on': drop['cut_on']}
     beats = (story['hook'], story['setup'], story['reveal'], stories.BRIDGE, stories.CTA)
     asset = deal['asset']
+    product = deal['cheap'].get('name') or deal['query']
+    shops = [deal['cheap']['shop']] + ([deal['dear']['shop']] if deal['dear']['shop'] != 'usual price' else [])
+    search_phrase, search_hashtags = deals.search_terms(product, shops)
     fmt = 'pov'
     return {
         **item,
@@ -251,6 +254,8 @@ def _deal_item(item, day, slot):
         'growth_hashtags': stories.HASHTAGS,
         'creative_policy': 'deal-alert-20261201',
         'hook_style': 'deal',
+        'search_phrase': search_phrase,
+        'search_hashtags': search_hashtags,
         'deal': {k: deal[k] for k in ('query', 'cheap', 'dear', 'gap', 'found_sast')},
         'beats': beats,
         'tags': story['tags'],

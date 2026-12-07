@@ -340,6 +340,30 @@ def spoken_name(name):
     return ' '.join(text.split()) or name
 
 
+SHOP_TAGS = {'pick n pay': '#PicknPay', 'checkers': '#Checkers', 'shoprite': '#Shoprite',
+             'woolworths': '#Woolworths', 'takealot': '#Takealot', 'makro': '#Makro', 'game': '#Game',
+             'clicks': '#Clicks', 'dis-chem': '#DisChem', 'amazon.co.za': '#AmazonSA', 'spar': '#Spar',
+             "hirsch's": '#Hirschs', 'computer mania': '#ComputerMania', 'incredible': '#Incredible',
+             'loot': '#Loot'}
+
+
+def search_terms(name, shops):
+    """TikTok search phrase and 3-4 specific hashtags for a real product (owner, 7 Dec 2026)."""
+    said = spoken_name(name)
+    words = said.split()
+    brand = re.sub(r'[^A-Za-z0-9]', '', words[0]) if words else ''
+    tags = []
+    if brand and not brand.isdigit():
+        short_code = brand.isupper() and len(brand) <= 4 and any(c.isdigit() for c in brand)
+        tags.append('#' + (brand if short_code or not (brand.islower() or brand.isupper()) else brand.capitalize()))
+    for shop in shops:
+        tag = SHOP_TAGS.get(shop.strip().lower())
+        if tag and tag not in tags and len(tags) < 2:
+            tags.append(tag)
+    tags += ['#SouthAfrica', '#Specials']
+    return f'Cheapest {said} in South Africa', ' '.join(tags[:4])
+
+
 def drop_label(name):
     words = spoken_name(name).split()
     label = ''
@@ -359,7 +383,7 @@ def drop_story(drop):
     checked = f"{found.day} {found.strftime('%b')}"
     return {
         'title': f'A real special: {gap_s} off at {shop}'.replace(':', ' -'),
-        'hook': (f'{gap_s} OFF. REALLY.', f'Not every special is real. This one is.'),
+        'hook': (f'{gap_s} OFF. REALLY.', f'{said}: a real special, {gap_s} off.'),
         'setup': (drop_label(name), f'{said} usually sells for {usual_s} at {shop}.'),
         'reveal': (f'NOW {now_s}', f'Now {now_s}. That is {share} percent below its usual price, when we checked.'),
         'tags': (('USUALLY', usual_s), (shop[:18].upper(), now_s)),

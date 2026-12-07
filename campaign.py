@@ -64,8 +64,24 @@ def daily_limit_refused(ledger, service):
 
 def has_tag(text, tag):
     """True when a post carries this slot's tracking tag. Buffer stores published TikTok
-    captions with line breaks collapsed to spaces, so match on a word boundary."""
-    return re.search(r'utm_content=' + re.escape(tag) + r'(?=\s|$)', text or '') is not None
+    captions with line breaks collapsed to spaces, so match on a word boundary.
+
+    From 8 Dec 2026 TikTok captions carry no link (it cannot be tapped there); they end
+    with a short "ref <tag>" marker instead, which counts the same."""
+    return re.search(r'(?:utm_content=|\bref )' + re.escape(tag) + r'(?=\s|\)|$)', text or '') is not None
+
+
+# Owner approved 7 Dec 2026 22:51 SAST: TikTok captions built for TikTok search. They open with
+# the phrase people search for, keep the facts and AI disclosure, use 3-4 specific hashtags and
+# drop the website link. Giveaway and other posts keep their existing caption.
+TIKTOK_SEARCH_STYLES = ('deal', 'numbers', 'twist', 'pov')
+
+
+def tiktok_caption(item, tag, disclosure):
+    phrase = item.get('search_phrase') or item['title']
+    tags = item.get('search_hashtags') or '#GroceryPrices #SaveMoney #SouthAfrica'
+    body = item['caption'].replace('Free account, link in bio.', 'Search free: link in bio.')
+    return f"{phrase}\n\n{body}\n{disclosure} {tags} (ref {tag})"
 
 
 def youtube_day_full(posts, day, tag):
@@ -545,6 +561,8 @@ def caption(item, service, tag):
         disclosure = 'AI narration and illustrative visuals.'
         if item.get('is_example') or ('is_example' not in item and item['format'] == 'receipt'):
             disclosure = 'Illustrative prices or examples. ' + disclosure if item.get('is_example') else 'Illustrative prices. ' + disclosure
+        if service == 'tiktok' and item.get('hook_style') in TIKTOK_SEARCH_STYLES:
+            return tiktok_caption(item, tag, disclosure)
         if item.get('growth_hashtags'):
             disclosure += ' ' + item['growth_hashtags']
         return f"{item['title']}\n\n{item['caption']}\n{tracking}\n{disclosure} #SouthAfrica"

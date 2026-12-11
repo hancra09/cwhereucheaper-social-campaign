@@ -39,6 +39,8 @@ DAILY_RENDER_LIMIT = 3
 RETIRED_SLOTS = {
     '20261203-am': 'Owner approved 2026-12-06 08:46 SAST: render cut off by the 28-minute workflow '
                    'limit on 1 Dec (run 46756293404); nothing was sent; too late to post.',
+    '20261211-early': 'Owner reported 2026-12-11 08:49 SAST: narration ran past the 28-second limit '
+                      '(full product name spoken twice, run 48416667597); nothing was sent; too late to post.',
 }
 PREPARE_HOURS = 48
 MIN_LEAD_HOURS = 2
@@ -727,9 +729,14 @@ def refresh_media(now):
         save(release, ledger)
 
 
+# TikTok search captions (from 8 Dec 2026) carry no link, only a "ref <slot>" marker.
+_REF_MARKER = re.compile(r'\bref \d{8}-(?:early|am|pm)(?=\s|\)|$)')
+
+
 def campaign_posts(posts):
-    return [p for p in posts if any('utm_campaign=' + name in p['text']
-        for name in ('30_day_shopping_tips', 'evergreen_shopping_tips', 'entertainment_trial', 'retention_first_story'))]
+    return [p for p in posts if any('utm_campaign=' + name in (p.get('text') or '')
+        for name in ('30_day_shopping_tips', 'evergreen_shopping_tips', 'entertainment_trial', 'retention_first_story'))
+        or _REF_MARKER.search(p.get('text') or '')]
 
 
 def future_slots(now):

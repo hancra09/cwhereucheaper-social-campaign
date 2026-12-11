@@ -75,7 +75,8 @@ class CreativeSafety(unittest.TestCase):
   self.assertIn('confirm at the shop',story['caption'])
   self.assertIn('checked 5 Dec',story['caption'])
   self.assertNotIn(':',story['title'])
-  self.assertEqual(story['setup'],('KENWOOD 45CM FAN',"Kenwood 45cm Fan usually sells for R1499.99 at Hirsch's."))
+  self.assertEqual(story['setup'],('KENWOOD 45CM FAN',"It usually sells for R1499.99 at Hirsch's."))
+  self.assertTrue(story['hook'][1].startswith('Kenwood 45cm Fan'))
   self.assertEqual(deals.drop_label('Smeg 1.7L Retro Kettle Pink - KLF03PKEU-SA'),'SMEG 1.7L RETRO KETTLE')
   self.assertIsNone(deals.find_price_drop(dt.date(2026,12,6),'pm',fetcher=lambda:html,now=now))  # no repeats
   self.assertIsNone(deals.find_price_drop(dt.date(2026,12,6),'pm',fetcher=lambda:'<h1>Other</h1>',now=now))
@@ -103,6 +104,10 @@ class CreativeSafety(unittest.TestCase):
    self.assertIn('utm_content=' + tag + '\n', caption)
    self.assertNotIn('Start your next price check', caption)
    self.assertEqual(c.campaign_posts([{'text': caption}]), [{'text': caption}])
+   # TikTok search captions have no link, only "(ref <slot>)"; the audit must still see them.
+   search_caption = 'Cheapest Omo 3kg in South Africa ... #Omo #Makro #SouthAfrica #Specials (ref 20261210-am)'
+   self.assertEqual(c.campaign_posts([{'text': search_caption}]), [{'text': search_caption}])
+   self.assertEqual(c.campaign_posts([{'text': 'Someone else mentions ref 2026 and nothing more'}]), [])
   tomorrow = c.scheduled_item(day + dt.timedelta(days=1), 'early')
   self.assertEqual(tomorrow['creative_version'], e_version)
   self.assertNotEqual(items[0]['script'], tomorrow['script'])

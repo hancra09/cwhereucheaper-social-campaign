@@ -384,7 +384,9 @@ def drop_story(drop):
     return {
         'title': f'A real special: {gap_s} off at {shop}'.replace(':', ' -'),
         'hook': (f'{gap_s} OFF. REALLY.', f'{said}: a real special, {gap_s} off.'),
-        'setup': (drop_label(name), f'{said} usually sells for {usual_s} at {shop}.'),
+        # The hook already says the full name; saying a long name twice pushed 11 Dec's video
+        # past the 28-second narration limit, so the setup line refers back to it.
+        'setup': (drop_label(name), f'It usually sells for {usual_s} at {shop}.'),
         'reveal': (f'NOW {now_s}', f'Now {now_s}. That is {share} percent below its usual price, when we checked.'),
         'tags': (('USUALLY', usual_s), (shop[:18].upper(), now_s)),
         'compare': ((('USUALLY', usual_s), (f'NOW AT {shop[:11].upper()}', now_s)), 1),

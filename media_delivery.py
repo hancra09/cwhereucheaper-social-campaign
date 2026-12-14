@@ -44,7 +44,7 @@ def publish(tag, source, *, gh, request, repo, now):
     allowed = {
         f'https://github.com/{repo}/releases/download/{tag}/video{suffix}.mp4':
             (f'video{suffix}.mp4', f'{tag}{suffix}.mp4')
-        for suffix in ('', '-creative-v2', '-creative-v3', '-creative-v4', '-creative-v5', '-creative-v6', '-creative-v7', '-creative-v8', '-creative-v9')
+        for suffix in ('', '-creative-v2', '-creative-v3', '-creative-v4', '-creative-v5', '-creative-v6', '-creative-v7', '-creative-v8', '-creative-v9', '-creative-v10')
     }
     if source not in allowed:
         raise ValueError('Only the exact archived campaign video may be cached')

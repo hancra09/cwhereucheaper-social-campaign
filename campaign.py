@@ -725,7 +725,7 @@ def delivery_url(tag, original, now):
     return publish_delivery(tag, original, gh=gh, request=request, repo=REPO, now=now)
 
 
-RERENDER_3D_ASSET = 'video-creative-v9.mp4'
+RERENDER_3D_ASSET = 'video-creative-v10.mp4'  # v10 (14 Dec 17:40): fixed phone screen for specials
 
 
 def rerender_3d(now, *, limit=2):
@@ -740,7 +740,7 @@ def rerender_3d(now, *, limit=2):
         release = read_release(tag)
         ledger = json.loads(release['body'] or '{}') if release else {}
         item = ledger.get('content') or {}
-        if not ledger.get('posts') or ledger.get('renderer_3d') or not item.get('beats'):
+        if not ledger.get('posts') or str(ledger.get('video', '')).endswith(RERENDER_3D_ASSET) or not item.get('beats'):
             continue
         if dt.datetime.combine(day, SLOTS[slot], SAST) < now + dt.timedelta(minutes=50):
             continue
@@ -753,8 +753,8 @@ def rerender_3d(now, *, limit=2):
                 work = Path(directory); video = work / RERENDER_3D_ASSET
                 metadata = render_video(item, tag, video, work)
                 url = upload_creative_file(release, RERENDER_3D_ASSET, video.read_bytes(), 'video/mp4')['browser_download_url']
-                upload_creative_file(release, 'creative-v9.json', json.dumps(metadata, indent=2).encode(), 'application/json')
-                upload_creative_file(release, 'creative-v9-contact-sheet.jpg', (work / 'contact-sheet.jpg').read_bytes(), 'image/jpeg')
+                upload_creative_file(release, 'creative-v10.json', json.dumps(metadata, indent=2).encode(), 'application/json')
+                upload_creative_file(release, 'creative-v10-contact-sheet.jpg', (work / 'contact-sheet.jpg').read_bytes(), 'image/jpeg')
             done += 1
         ledger.setdefault('slideshow_video', ledger.get('video'))
         ledger['video'] = url

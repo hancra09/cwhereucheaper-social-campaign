@@ -1,0 +1,6 @@
+{
+  "_note": "Known barcodes for products our videos use often (owner 14 Dec 2026). The photo is fetched from Open Food Facts by barcode. Add more as we find them; an owner photo in creative-assets/products/<barcode>.png wins over the database photo.",
+  "products": [
+    {"words": ["jacobs", "kronung"], "size_g": 200, "code": "7622300001568", "site": "https://world.openfoodfacts.org", "credit": "Open Food Facts"}
+  ]
+}

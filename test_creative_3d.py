@@ -70,3 +70,16 @@ class Photo(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class KnownPhoto(unittest.TestCase):
+    def test_known_barcode_is_used_first(self):
+        calls = []
+        def fetch(url):
+            calls.append(url)
+            return json.dumps({'product': {'product_name': 'Café krönung gold',
+                'image_front_url': 'https://images.openfoodfacts.org/images/products/762/230/000/1568/front_fr.3.400.jpg'}}).encode()
+        found = c3.find_photo('Jacobs Kronung Instant Coffee 200g', fetch=fetch)
+        self.assertEqual(found['code'], '7622300001568')
+        self.assertIn('/api/v2/product/7622300001568', calls[0])
+        self.assertTrue(found['image'].endswith('.full.jpg'))

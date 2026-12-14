@@ -771,6 +771,10 @@ def test_3d(now):
     out = ROOT / 'test-3d'
     out.mkdir(exist_ok=True)
     day = now.date() + dt.timedelta(days=1)
+    subject = os.environ.get('REQUEST_SUBJECT', '').strip()
+    if subject:
+        import deals
+        deals.QUERIES = [(subject, 'basket.png')]  # test one named product only
     for slot in SLOTS:
         item = _deal_item(campaign_item(day, slot), day, slot)
         if item:

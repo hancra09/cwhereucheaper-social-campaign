@@ -56,23 +56,59 @@ def _get(url, timeout=25):
         return r.read()
 
 
+def _known(name, fetch):
+    """A barcode we already know for this product (creative3d/product-photos.json)."""
+    want, size = _words(name), _size(name)
+    try:
+        known = json.loads((SCENE / 'product-photos.json').read_text())['products']
+    except (OSError, ValueError, KeyError):
+        return None
+    for entry in known:
+        if not set(entry['words']) <= want or (size and entry.get('size_g') and abs(size - entry['size_g']) > size * .06):
+            continue
+        own = ROOT / 'creative-assets' / 'products' / (entry['code'] + '.png')
+        if own.is_file():
+            return {'score': 1.0, 'code': entry['code'], 'name': name, 'own_file': str(own), 'credit': 'CWhereUCheaper',
+                    'page': 'https://www.cwhereucheaper.co.za'}
+        url = f"{entry['site']}/api/v2/product/{entry['code']}?fields=product_name,image_front_url"
+        try:
+            product = json.loads(fetch(url)).get('product') or {}
+        except Exception:  # noqa: BLE001
+            return None
+        image = product.get('image_front_url') or ''
+        if image.startswith('https://images.open'):
+            return {'score': 1.0, 'code': entry['code'], 'name': product.get('product_name'),
+                    'image': re.sub(r'\.\d+\.jpg$', '.full.jpg', image), 'credit': entry['credit'],
+                    'page': f"{entry['site']}/product/{entry['code']}"}
+    return None
+
+
 def find_photo(name, *, fetch=_get):
     """Best matching open-database product for a CWUC product name, or None.
 
-    The brand word and the size must match, and most of the name's words must appear."""
+    A known barcode wins; otherwise the brand word and the size must match, and most of the
+    name's words must appear."""
     want = _words(name)
     size = _size(name)
     if len(want) < 2:
         return None
+    known = _known(name, fetch)
+    if known:
+        return known
     query = ' '.join(re.sub(r'\b\d+(?:[.,]\d+)?\s*(?:kg|g|gr|ml|l|lt)\b', ' ', name, flags=re.I).split())
     best = None
     for site, credit in PHOTO_SITES:
         url = (site + '/cgi/search.pl?' + urllib.parse.urlencode({
             'search_terms': query, 'search_simple': 1, 'action': 'process', 'json': 1, 'page_size': 24,
             'fields': 'code,product_name,brands,quantity,image_front_url'}))
-        try:
-            data = json.loads(fetch(url))
-        except Exception:  # noqa: BLE001 - one site down must not stop the others
+        data = None
+        for _attempt in range(2):  # the search sometimes answers 503 when busy
+            try:
+                data = json.loads(fetch(url))
+                break
+            except Exception:  # noqa: BLE001 - one site down must not stop the others
+                data = None
+        if not data:
             continue
         for p in data.get('products') or []:
             image = p.get('image_front_url') or ''
@@ -128,6 +164,11 @@ def product_photo(name, work):
         match = find_photo(name)
         if not match:
             return None
+        if match.get('own_file'):
+            from PIL import Image
+            own = Image.open(match['own_file']).convert('RGBA')
+            own.save(work / 'product.png')
+            return {**match, 'ratio': round(own.width / own.height, 4), 'file': 'product.png'}
         ratio = cut_out(_get(match['image'], timeout=40), work / 'product.png')
         if not ratio:
             return None
@@ -220,7 +261,7 @@ def build_spec(cfg, narration, photo):
             legal.insert(0, 'Illustrative example prices. Real prices change daily; search them free.')
         if cfg.get('giveaway'):
             legal.insert(0, 'January Pro draw: free entry, rules at cwhereucheaper.co.za/pro/january-draw')
-    if photo:
+    if photo and photo.get('credit') != 'CWhereUCheaper':
         legal.append(f"Product photo: {photo['credit']} contributors, CC BY-SA ({photo['page'].split('//')[1]})")
     end_head = heads[4]
     spec.update({

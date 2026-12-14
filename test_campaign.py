@@ -109,7 +109,7 @@ class CampaignSafety(unittest.TestCase):
             self.assertGreater(dt.datetime.combine(now.date(),c.SLOTS[selected],c.SAST),now)
 
     def test_wrong_facebook_page_blocks_all_publishing(self):
-        self.channels[-1]['serviceId']='wrong-page'
+        next(ch for ch in self.channels if ch['service']=='facebook')['serviceId']='wrong-page'
         with patch.object(c,'buffer',return_value={'channels':self.channels}), patch.object(c,'load_release') as release:
             with self.assertRaisesRegex(AssertionError,'Facebook Page identity'):
                 c.run(c.START,'am',now=self.now)
@@ -355,3 +355,23 @@ class LandingPage(unittest.TestCase):
     def test_posts_without_a_product_still_land_home(self):
         item = {'creative_version': c.ENTERTAINMENT_VERSION, 'title': 'T', 'caption': 'C', 'format': 'tip'}
         self.assertIn(c.ORIGIN + '/?utm_source=facebook', c.caption(item, 'facebook', '20261215-am'))
+
+
+class InstagramChannel(unittest.TestCase):
+    def test_instagram_is_connected_and_posts_as_a_reel(self):
+        self.assertEqual(c.CHANNELS['instagram'], '6b1fdaa2ce80d47a49aea547')
+        self.assertEqual(c.native_metadata('instagram', {'title': 'T'}),
+                         {'instagram': {'type': 'reel', 'shouldShareToFeed': True, 'isAiGenerated': True}})
+
+    def test_instagram_public_links_are_kept_clean(self):
+        self.assertEqual(c.public_post_link('instagram', 'https://www.instagram.com/reel/DAbc123_x/?igsh=1'),
+                         'https://www.instagram.com/reel/DAbc123_x/')
+        self.assertEqual(c.public_post_link('instagram', 'https://evil.example/reel/DAbc123'), '')
+
+
+class InstagramStart(unittest.TestCase):
+    def test_the_audit_does_not_expect_instagram_before_it_was_connected(self):
+        import inspect
+        source = inspect.getsource(c)
+        self.assertIn("if service == 'instagram' and day < INSTAGRAM_FROM:", source)
+        self.assertEqual(c.INSTAGRAM_FROM, dt.date(2026, 12, 15))

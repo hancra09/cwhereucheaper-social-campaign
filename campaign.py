@@ -24,9 +24,11 @@ ORIGIN = 'https://www.cwhereucheaper.co.za'
 REPO = 'hancra09/cwhereucheaper-social-campaign'
 ORG = '6aeef1646c3957c58fdd3b19'
 # Owner, 14 Dec 2026: YouTube removed from Buffer ("failing a lot and not doing very well");
-# Instagram replaces it once connected. Only connected channels belong here: every run checks that
-# Buffer's connected channels match this list exactly.
-CHANNELS = {'tiktok': '6aeef202e29c69a171916c16', 'facebook': '6aeef981e29c69a17191b79b'}
+# Instagram replaces it (connected by the owner 14 Dec 2026, 14:04). Only connected channels belong
+# here: every run checks that Buffer's connected channels match this list exactly.
+CHANNELS = {'tiktok': '6aeef202e29c69a171916c16', 'facebook': '6aeef981e29c69a17191b79b',
+            'instagram': '6b1fdaa2ce80d47a49aea547'}
+INSTAGRAM_FROM = dt.date(2026, 12, 15)  # first day whose slots post to Instagram too
 YOUTUBE_ID = '6aeef238e29c69a171916d83'  # retired channel, kept to read its old posts
 FACEBOOK_PAGE_ID = '1265683793295341'  # Public URL redirects to profile 61592840593333.
 POST_FIELDS = 'id channelId status text dueAt externalLink error { message } assets { source }'
@@ -398,6 +400,9 @@ def native_metadata(service, item):
         return {'facebook': {'type': 'reel'}}
     if service == 'tiktok':
         return {'tiktok': {'isAiGenerated': True}}
+    if service == 'instagram':
+        # Buffer's InstagramPostMetadataInput: type and shouldShareToFeed are required.
+        return {'instagram': {'type': 'reel', 'shouldShareToFeed': True, 'isAiGenerated': True}}
     return {'youtube': {'isAiGenerated': True, 'title': item['title'] + ' #Shorts',
         'categoryId': '27', 'privacy': 'public', 'madeForKids': False, 'notifySubscribers': True}}
 
@@ -675,10 +680,7 @@ def run(day, slot, *, now, immediate=False, preflight=False, request_item=None):
             save(release, ledger)
             # Facebook requires its native Reel type and does not accept the
             # TikTok/YouTube isAiGenerated input. AI narration is disclosed in text.
-            meta = {'facebook': {'type': 'reel'}} if service == 'facebook' else {service: {'isAiGenerated': True}}
-            if service == 'youtube':
-                meta[service].update({'title': item['title'] + ' #Shorts', 'categoryId': '27',
-                    'privacy': 'public', 'madeForKids': False, 'notifySubscribers': True})
+            meta = native_metadata(service, item)
             inp = {'channelId': channel, 'text': text, 'assets': [{'video': {'url': destination_video}}],
                 'metadata': meta, 'schedulingType': 'automatic', 'mode': 'shareNow' if immediate else 'customScheduled',
                 'needsApproval': False, 'aiAssisted': True}
@@ -730,7 +732,7 @@ def refresh_media(now):
             before = matches[0]
             result = buffer('mutation($input:EditPostInput!){editPost(input:$input){... on PostActionSuccess{post{' + POST_FIELDS + '}} ... on MutationError{message}}}',
                 {'input': {'id': before['id'], 'assets': [{'video': {'url': url}}],
-                    'metadata': {'facebook': {'type': 'reel'}} if service == 'facebook' else {'tiktok': {'isAiGenerated': True}}}})['editPost']
+                    'metadata': native_metadata(service, ledger.get('content') or {'title': ''})}})['editPost']
             after = result.get('post')
             if not after:
                 raise RuntimeError('Buffer media edit refused: ' + str(result.get('message')))
@@ -1037,6 +1039,9 @@ def public_post_link(service,url):
     if service=='facebook' and host in ('facebook.com','www.facebook.com','m.facebook.com'):
         m=re.fullmatch(r'/reel/([0-9]+)/?',u.path)
         if m:return 'https://www.facebook.com/reel/'+m.group(1)+'/'
+    if service=='instagram' and host in ('instagram.com','www.instagram.com'):
+        m=re.fullmatch(r'/(?:reel|p)/([A-Za-z0-9_-]{5,40})/?',u.path)
+        if m:return 'https://www.instagram.com/reel/'+m.group(1)+'/'
     return ''
 
 
@@ -1087,6 +1092,8 @@ def audit():
                 continue
             tag = day.strftime('%Y%m%d') + '-' + slot
             for service, channel in slot_channels(tag).items():
+                if service == 'instagram' and day < INSTAGRAM_FROM:
+                    continue  # Instagram was connected on 14 Dec; earlier slots never had it.
                 matches = [p for p in relevant if p['channelId'] == channel and has_tag(p['text'], tag)]
                 if len(matches) != 1 or matches[0]['status'] != 'sent':
                     if not matches:

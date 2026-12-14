@@ -354,6 +354,9 @@ def render_video(item,tag,destination,work):
  from PIL import Image,ImageDraw,ImageFont
  work=Path(work);work.mkdir(parents=True,exist_ok=True)
  episode = item.get('creative_version') == ENTERTAINMENT_VERSION
+ if not episode:
+  # Owner 14 Dec 2026: no slideshow videos at all. Older item types used the slideshow renderer, so refuse them.
+  raise RuntimeError('Slideshow videos are retired (owner 14 Dec 2026); only 3D episode items can be rendered')
  if episode:
   CFG = {**item, 'segments': [line for _, line in item['beats']]}
  else:

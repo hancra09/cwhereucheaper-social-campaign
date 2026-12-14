@@ -15,9 +15,11 @@ Live lookups run only inside the GitHub Actions campaign job, never in unit test
 """
 import datetime as dt
 import functools
+import json
 import os
 import re
 import sys
+import time
 import urllib.parse
 import urllib.request
 from html.parser import HTMLParser
@@ -161,6 +163,43 @@ def fetch(query):
         return r.read().decode('utf-8', 'replace')
 
 
+_LAST_QUICK = [0.0]
+
+
+@functools.lru_cache(maxsize=128)
+def fetch_quick(query):
+    """Matched products with every shop's latest price (owner's site, /api/quick-prices).
+
+    Since 13 Dec 2026 the search page asks every shop live and no longer prints the
+    "N of M matching prices" list, so the old page reader found nothing and every video
+    fell back to the story bank. The site allows 30 of these a minute; we stay under it."""
+    wait = 2.1 - (time.monotonic() - _LAST_QUICK[0])
+    if wait > 0:
+        time.sleep(wait)
+    _LAST_QUICK[0] = time.monotonic()
+    url = SITE + 'api/quick-prices?q=' + urllib.parse.quote_plus(query)
+    req = urllib.request.Request(url, headers={'User-Agent': 'CWUC-Campaign/1.0 deal-alert'})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return json.loads(r.read().decode('utf-8', 'replace'))
+
+
+def parse_quick(data):
+    """Listings from quick prices: one product group, each shop's latest price and when."""
+    out = []
+    for group in (data or {}).get('groups') or []:
+        name = str(group.get('full') or group.get('name') or '').strip()
+        for offer in group.get('offers') or []:
+            try:
+                seen = dt.datetime.strptime(str(offer['seen'])[:16], '%Y-%m-%d %H:%M')
+                price = float(offer['price'])
+            except (KeyError, TypeError, ValueError):
+                continue
+            out.append({'name': name, 'shop': str(offer.get('shop') or '').strip(), 'price': price,
+                        'checked': f"{seen.day} {seen.strftime('%b')}, {seen.strftime('%H:%M')}",
+                        'regional': False})
+    return [x for x in out if x['name'] and x['shop']]
+
+
 def live_enabled():
     return os.environ.get('GITHUB_ACTIONS') == 'true' and 'unittest' not in sys.modules \
         and os.environ.get('CWUC_DEALS', '1') != '0'
@@ -174,14 +213,15 @@ def find_deal(day, slot, *, fetcher=None, now=None):
     if fetcher is None:
         if not live_enabled():
             return None
-        fetcher = fetch
+        fetcher = lambda query: parse_quick(fetch_quick(query))  # noqa: E731
     now = now or dt.datetime.now(SAST)
     start = (day.toordinal() * 3 + ('early', 'am', 'pm').index(slot)) * 5 % len(QUERIES)
     tried = []
     for i in range(MAX_QUERIES):
         query, asset = QUERIES[(start + i) % len(QUERIES)]
         try:
-            listings = parse(fetcher(query))
+            got = fetcher(query)
+            listings = got if isinstance(got, list) else parse(got)
             pair = best_pair(listings, now, USED)
             tried.append(f'{query}={len(listings)}')
         except Exception as error:

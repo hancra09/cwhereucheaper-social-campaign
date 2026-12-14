@@ -383,3 +383,21 @@ class SlotMatching(unittest.TestCase):
         self.assertEqual(c.slot_post_matches(posts, 'ig', 'Caption as sent', {'id': 'p1'}), posts)
         self.assertEqual(c.slot_post_matches(posts, 'ig', 'Caption as sent', None), [])
         self.assertEqual(c.slot_post_matches(posts, 'fb', 'Caption as sent', {'id': 'p1'}), [])
+
+
+class QuickPriceDeals(unittest.TestCase):
+    def test_quick_prices_give_a_same_product_gap(self):
+        import datetime as _dt
+        import deals
+        data = {'groups': [{'name': 'Nescafe Gold 200g', 'full': 'Nescafe Gold Instant Coffee 200 g',
+                            'offers': [{'shop': 'Amazon', 'price': 139.95, 'seen': '2026-12-14 13:01'},
+                                       {'shop': 'Takealot', 'price': 209.0, 'seen': '2026-12-14 02:29'}]}]}
+        listings = deals.parse_quick(data)
+        self.assertEqual([x['checked'] for x in listings], ['14 Dec, 13:01', '14 Dec, 02:29'])
+        now = _dt.datetime(2026, 12, 14, 15, tzinfo=c.SAST)
+        cheap, dear, gap = deals.best_pair(listings, now)
+        self.assertEqual((cheap['shop'], dear['shop'], gap), ('Amazon', 'Takealot', 69.05))
+        deals.USED.clear()
+        found = deals.find_deal(now.date(), 'pm', fetcher=lambda q: listings, now=now)
+        self.assertEqual(found['gap'], 69.05)
+        deals.USED.clear()

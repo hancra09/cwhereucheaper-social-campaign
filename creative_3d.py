@@ -242,19 +242,29 @@ def build_spec(cfg, narration, photo):
     else:
         tags = cfg.get('tags') or ()
         example = bool(cfg.get('is_example'))
+        def shop(name):
+            name = str(name).strip()
+            if name.lower() in ('usually', 'was'):
+                return 'Usual price'
+            if name == name.upper() or name == name.lower():  # "HIRSCH'S" -> "Hirsch's", "usually" -> "Usually"
+                name = ' '.join(w[:1].upper() + w[1:].lower() for w in name.split())
+            return name
+        special = any(str(t[0]).strip().lower() in ('usually', 'usual price', 'was') for t in tags)
         def card(i, head, line):
             if i < len(tags):
-                return {'shop': str(tags[i][0]).title()[:22], 'price': str(tags[i][1]), 'when': 'example price' if example else ''}
+                return {'shop': shop(tags[i][0])[:22], 'price': str(tags[i][1]), 'when': 'example price' if example else ''}
             return {'shop': head.title()[:22], 'price': _money(line), 'when': ''}
         first, second = card(0, heads[1], lines[1]), card(1, heads[2], lines[2])
         spec = {
             'kind': 'promo',
-            'product': {'name': '', 'short': cfg.get('title', '')[:34], 'photo': None, 'ratio': None},
+            'product': {'name': '', 'short': (_short(cfg['site_query']).strip(' -–:,') if (cfg.get('site_query') or '').strip() else cfg.get('title', '')[:34]),
+                        'photo': None, 'ratio': None},
             'dear': first, 'cheap': second,
             'flip': {'top': heads[2][:20], 'shop': '', 'price': second['price'] or '', 'line': '', 'small': ''},
             'hook': [[heads[0], 'white']],
             'reveal': [[heads[2], 'sun']],
-            'rows': [[t[0].title()[:16], str(t[1]), 'Cheapest' if i == len(tags) - 1 else ''] for i, t in enumerate(tags[:2])],
+            'rows': [[shop(t[0])[:16], str(t[1]), ('Now' if special else 'Cheapest') if i == len(tags[:2]) - 1 else '']
+                     for i, t in enumerate(tags[:2])],
             'query': (cfg.get('site_query') or 'cheapest price')[:28],
             'titles': heads[:3],
         }

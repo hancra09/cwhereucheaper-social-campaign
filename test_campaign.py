@@ -342,3 +342,16 @@ class ResponseEvidenceTests(unittest.TestCase):
   self.assertEqual(evidence['posts']['tiktok'],{'status':'unknown','url':''})
   self.assertEqual(evidence['posts']['facebook'],{'status':'sending','url':''})
   self.assertTrue(evidence['synthetic'])
+
+
+class LandingPage(unittest.TestCase):
+    def test_product_posts_land_on_the_product_search(self):
+        item = {'creative_version': c.ENTERTAINMENT_VERSION, 'title': 'T', 'caption': 'C',
+                'format': 'deal', 'site_query': 'Nescafe Gold 200g'}
+        text = c.caption(item, 'facebook', '20261215-am')
+        self.assertIn(c.ORIGIN + '/search?q=Nescafe+Gold+200g&utm_source=facebook&utm_medium=organic_social', text)
+        self.assertTrue(c.has_tag(text, '20261215-am'))
+
+    def test_posts_without_a_product_still_land_home(self):
+        item = {'creative_version': c.ENTERTAINMENT_VERSION, 'title': 'T', 'caption': 'C', 'format': 'tip'}
+        self.assertIn(c.ORIGIN + '/?utm_source=facebook', c.caption(item, 'facebook', '20261215-am'))

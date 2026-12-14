@@ -560,9 +560,20 @@ def existing_posts(*, now=None, metrics=False):
     raise RuntimeError('Post history exceeds reconciliation bound; stop safely.')
 
 
+def landing_path(item):
+    """Owner 14 Dec 2026: posts land on the product's price search, not the home page.
+
+    The Nescafe ad that lands on a product page brought 3 of the week's 4 sign-ups; the
+    home-page link brought none. Posts without a product still go to the home page."""
+    query = str(item.get('site_query') or '').strip()
+    if not query:
+        return '/?'
+    return '/search?q=' + urllib.parse.quote_plus(query[:80]) + '&'
+
+
 def caption(item, service, tag):
     if item.get('creative_version') in ('creative-v3', ENTERTAINMENT_VERSION):
-        tracking = f'{ORIGIN}/?utm_source={service}&utm_medium=organic_social&utm_campaign=retention_first_story&utm_content={tag}'
+        tracking = f'{ORIGIN}{landing_path(item)}utm_source={service}&utm_medium=organic_social&utm_campaign=retention_first_story&utm_content={tag}'
         disclosure = 'AI narration and illustrative visuals.'
         if item.get('is_example') or ('is_example' not in item and item['format'] == 'receipt'):
             disclosure = 'Illustrative prices or examples. ' + disclosure if item.get('is_example') else 'Illustrative prices. ' + disclosure
@@ -572,7 +583,7 @@ def caption(item, service, tag):
             disclosure += ' ' + item['growth_hashtags']
         return f"{item['title']}\n\n{item['caption']}\n{tracking}\n{disclosure} #SouthAfrica"
     campaign = 'evergreen_shopping_tips' if item.get('date', '') > LEGACY_END.isoformat() else '30_day_shopping_tips'
-    link = ORIGIN + '/?utm_source=' + service + '&utm_medium=organic_social&utm_campaign=' + campaign + '&utm_content=' + tag
+    link = ORIGIN + landing_path(item) + 'utm_source=' + service + '&utm_medium=organic_social&utm_campaign=' + campaign + '&utm_content=' + tag
     disclosure = 'AI narration and illustrative AI product visuals.' if item.get('creative_version') == 'creative-v2' else 'AI narration and original motion graphics.'
     return item['title'] + '\n\n' + item['caption'] + '\nStart your next price check: ' + link + '\n' + disclosure + ' ' + item.get('growth_hashtags', '#SouthAfrica #ShoppingTips #CwhereUcheaper') + (' #Shorts' if service == 'youtube' else '')
 

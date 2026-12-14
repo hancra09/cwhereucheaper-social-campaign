@@ -14,14 +14,11 @@ LIMIT = ('You have already scheduled the maximum number of posts YouTube allows 
 
 
 class DailyLimit(unittest.TestCase):
-    def test_youtube_skips_the_early_slot_from_the_cutover(self):
-        before = (c.YOUTUBE_TWO_A_DAY_FROM - dt.timedelta(days=1)).strftime('%Y%m%d')
-        after = c.YOUTUBE_TWO_A_DAY_FROM.strftime('%Y%m%d')
-        self.assertIn('youtube', c.slot_channels(before + '-early'))
-        self.assertEqual(set(c.slot_channels(after + '-early')), {'tiktok', 'facebook'})
-        for slot in ('am', 'pm'):
-            self.assertEqual(set(c.slot_channels(after + '-' + slot)), set(c.CHANNELS))
-        self.assertEqual(c.slot_channels('viewer-request-x'), dict(c.CHANNELS))
+    def test_every_slot_uses_only_connected_channels(self):
+        # Owner, 14 Dec 2026: YouTube is no longer connected in Buffer; no slot may expect it.
+        for tag in ('20261120-early', '20261214-early', '20261214-am', '20261214-pm', 'viewer-request-x'):
+            self.assertEqual(c.slot_channels(tag), dict(c.CHANNELS))
+            self.assertNotIn('youtube', c.slot_channels(tag))
 
     def test_only_a_recorded_daily_cap_refusal_counts(self):
         self.assertTrue(c.daily_limit_refused({'refused': {'youtube': LIMIT}}, 'youtube'))
@@ -74,7 +71,7 @@ if __name__ == '__main__':
 class Reconcile(unittest.TestCase):
     def test_youtube_day_full_counts_only_other_live_youtube_posts_that_day(self):
         day = dt.date(2026, 11, 25)
-        yt, tt = c.CHANNELS['youtube'], c.CHANNELS['tiktok']
+        yt, tt = c.YOUTUBE_ID, c.CHANNELS['tiktok']
         posts = [
             {'channelId': yt, 'status': 'scheduled', 'dueAt': '2026-11-25T06:00:00.000Z', 'text': 'a\nutm_content=20261125-early\n'},
             {'channelId': yt, 'status': 'scheduled', 'dueAt': '2026-11-25T10:30:00.000Z', 'text': 'b\nutm_content=20261125-am\n'},

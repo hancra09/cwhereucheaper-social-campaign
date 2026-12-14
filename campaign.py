@@ -23,8 +23,11 @@ LEGACY_END = dt.date(2026, 12, 7)
 ORIGIN = 'https://www.cwhereucheaper.co.za'
 REPO = 'hancra09/cwhereucheaper-social-campaign'
 ORG = '6aeef1646c3957c58fdd3b19'
-CHANNELS = {'youtube': '6aeef238e29c69a171916d83', 'tiktok': '6aeef202e29c69a171916c16',
-    'facebook': '6aeef981e29c69a17191b79b'}
+# Owner, 14 Dec 2026: YouTube removed from Buffer ("failing a lot and not doing very well");
+# Instagram replaces it once connected. Only connected channels belong here: every run checks that
+# Buffer's connected channels match this list exactly.
+CHANNELS = {'tiktok': '6aeef202e29c69a171916c16', 'facebook': '6aeef981e29c69a17191b79b'}
+YOUTUBE_ID = '6aeef238e29c69a171916d83'  # retired channel, kept to read its old posts
 FACEBOOK_PAGE_ID = '1265683793295341'  # Public URL redirects to profile 61592840593333.
 POST_FIELDS = 'id channelId status text dueAt externalLink error { message } assets { source }'
 SLOTS = {'early': dt.time(8), 'am': dt.time(12, 30), 'pm': dt.time(18, 30)}
@@ -55,7 +58,7 @@ def slot_channels(tag):
         return dict(CHANNELS)
     if slot == 'early' and day >= YOUTUBE_TWO_A_DAY_FROM:
         return {k: v for k, v in CHANNELS.items() if k != 'youtube'}
-    return dict(CHANNELS)
+    return dict(CHANNELS)  # YouTube is no longer connected, so no slot expects it
 
 
 def daily_limit_refused(ledger, service):
@@ -90,7 +93,7 @@ def youtube_day_full(posts, day, tag):
     """True when YouTube already holds Buffer's two posts for this SAST day (excluding tag)."""
     count = 0
     for p in posts:
-        if p.get('channelId') != CHANNELS['youtube'] or p.get('status') not in ('scheduled', 'sending', 'sent'):
+        if p.get('channelId') != YOUTUBE_ID or p.get('status') not in ('scheduled', 'sending', 'sent'):
             continue
         if has_tag(p.get('text'), tag):
             continue

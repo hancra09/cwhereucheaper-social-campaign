@@ -65,7 +65,7 @@ class CampaignSafety(unittest.TestCase):
             api.assert_not_called()
 
     def test_uncertain_send_does_not_repeat_mutation(self):
-        self.release['body']=json.dumps({'video':'https://example.com/public.mp4','pending_service':'youtube'})
+        self.release['body']=json.dumps({'video':'https://example.com/public.mp4','pending_service':'tiktok'})
         with patch.object(c,'buffer',return_value={'channels':self.channels}) as api, patch.object(c,'existing_posts',return_value=[]), patch.object(c,'load_release',return_value=self.release):
             with self.assertRaisesRegex(RuntimeError,'uncertain'):
                 c.run(c.START,'am',now=self.now)
@@ -170,10 +170,10 @@ class CampaignSafety(unittest.TestCase):
 
     def test_weekly_review_publishes_content_choices_without_raw_metrics(self):
         now=dt.datetime.now(c.SAST)
-        posts=[{'id':str(i),'channelId':c.CHANNELS['youtube'],'status':'sent',
+        posts=[{'id':str(i),'channelId':c.CHANNELS['tiktok'],'status':'sent',
             'dueAt':(now-dt.timedelta(days=3)).isoformat(),
             'text':'Unit price check\nutm_campaign=evergreen_shopping_tips',
-            'externalLink':'https://www.youtube.com/shorts/example'+str(i),
+            'externalLink':'https://www.tiktok.com/@cwhereucheaper.co/video/'+str(i),
             'metricsUpdatedAt':now.isoformat(),
             'metrics':[{'type':'views','value':100+i,'unit':'count'}]} for i in range(3)]
         with patch.object(c,'existing_posts',return_value=posts), patch.object(c,'write_public_json') as write:
@@ -209,7 +209,7 @@ class CampaignSafety(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory, patch.object(c.dt,'datetime',Frozen), \
                 patch.object(c,'existing_posts',return_value=posts), patch.object(c,'publish_response_evidence'), patch.object(c,'Path') as path:
             c.audit()
-            self.assertEqual(len(posts),63)
+            self.assertEqual(len(posts),7*len(c.SLOTS)*len(c.CHANNELS))
             with patch.object(c,'existing_posts',return_value=posts[:-1]):
                 with self.assertRaisesRegex(RuntimeError,'publishing failure'):
                     c.audit()
@@ -332,14 +332,13 @@ class ResponseEvidenceTests(unittest.TestCase):
   now=dt.datetime(2026,11,14,14,0,tzinfo=c.SAST)
   tag='20261114-am';ids={s:'id-'+s for s in c.CHANNELS}
   ledger={'response_request_id':'a'*32,'content':{'synthetic_test':True},'posts':{s:{'id':ids[s]} for s in ids}}
-  posts=[{'id':ids['youtube'],'channelId':c.CHANNELS['youtube'],'status':'sent','externalLink':'https://www.youtube.com/shorts/6EsKNU-E2CQ'},
-         {'id':'different','channelId':c.CHANNELS['tiktok'],'status':'sent','externalLink':'https://www.tiktok.com/@cwhereucheaper.co/video/123'},
+  posts=[{'id':'different','channelId':c.CHANNELS['tiktok'],'status':'sent','externalLink':'https://www.tiktok.com/@cwhereucheaper.co/video/123'},
          {'id':ids['facebook'],'channelId':c.CHANNELS['facebook'],'status':'sending','externalLink':'https://www.facebook.com/reel/123/'}]
   def read(name):return {'id':1,'body':json.dumps(ledger)} if name==tag else None
   with patch.object(c,'read_release',side_effect=read),patch.object(c,'load_release',return_value={'id':2,'body':'{}'}),patch.object(c,'save') as save:
    c.publish_response_evidence(now,posts)
   evidence=save.call_args.args[1]
-  self.assertEqual(evidence['posts']['youtube']['status'],'sent')
+  self.assertNotIn('youtube',evidence['posts'])  # retired channel (owner, 14 Dec 2026)
   self.assertEqual(evidence['posts']['tiktok'],{'status':'unknown','url':''})
   self.assertEqual(evidence['posts']['facebook'],{'status':'sending','url':''})
   self.assertTrue(evidence['synthetic'])

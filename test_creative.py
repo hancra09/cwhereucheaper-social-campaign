@@ -178,7 +178,7 @@ class CreativeSafety(unittest.TestCase):
   tag,url,posts,release,api=self.upgrade_fixture()
   with patch.object(c,'buffer',side_effect=api) as mutation,patch.object(c,'existing_posts',return_value=posts),patch.object(c,'read_release',side_effect=lambda t:release if t==tag else None),patch.object(c,'creative_asset',return_value=('new',{'voice':'af_heart'})),patch.object(c,'delivery_url',return_value=url),patch.object(c,'save'):
    c.upgrade_creative(dt.datetime(2026,11,12,6,tzinfo=c.SAST))
-  self.assertEqual(mutation.call_count,4)
+  self.assertEqual(mutation.call_count,1+len(c.CHANNELS))
   self.assertTrue(all('createPost' not in x.args[0] for x in mutation.call_args_list))
  def test_upgrade_refuses_already_published_posts(self):
   tag,url,posts,release,api=self.upgrade_fixture('sent')

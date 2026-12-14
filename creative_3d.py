@@ -13,6 +13,7 @@ runner is. Narration comes from creative_engine.narrate (same offline Kokoro voi
 from __future__ import annotations
 
 import base64
+import time
 import io
 import json
 import re
@@ -352,7 +353,10 @@ def render(cfg, narration, work, destination):
             page.on('pageerror', lambda e: errors.append(str(e)))
             page.goto((scene / 'scene.html').as_uri())
             page.evaluate('window.ready')
+            started = time.monotonic()
             for i in range(frames):
+                if i and i % 150 == 0:
+                    print(f'3D frames {i}/{frames} in {time.monotonic() - started:.0f}s', flush=True)
                 data = base64.b64decode(page.evaluate(f'renderAt({i / FPS})').split(',', 1)[1])
                 if i in previews:
                     (work / f'preview-{i:04d}.jpg').write_bytes(data)

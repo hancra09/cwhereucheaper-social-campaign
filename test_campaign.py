@@ -375,3 +375,11 @@ class InstagramStart(unittest.TestCase):
         source = inspect.getsource(c)
         self.assertIn("if service == 'instagram' and day < INSTAGRAM_FROM:", source)
         self.assertEqual(c.INSTAGRAM_FROM, dt.date(2026, 12, 15))
+
+
+class SlotMatching(unittest.TestCase):
+    def test_recorded_id_finds_a_post_whose_caption_buffer_changed(self):
+        posts = [{'id': 'p1', 'channelId': 'ig', 'text': 'Caption as stored by Buffer', 'status': 'scheduled'}]
+        self.assertEqual(c.slot_post_matches(posts, 'ig', 'Caption as sent', {'id': 'p1'}), posts)
+        self.assertEqual(c.slot_post_matches(posts, 'ig', 'Caption as sent', None), [])
+        self.assertEqual(c.slot_post_matches(posts, 'fb', 'Caption as sent', {'id': 'p1'}), [])

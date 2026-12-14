@@ -51,6 +51,15 @@ PREPARE_HOURS = 48
 MIN_LEAD_HOURS = 2
 
 
+def slot_post_matches(posts, channel, text, recorded=None):
+    """Live Buffer posts for one slot and channel: the exact caption, or the post id we recorded
+    when we created it (Instagram can store a caption slightly differently from what was sent)."""
+    found = [p for p in posts if p.get('channelId') == channel and p.get('text') == text]
+    if not found and isinstance(recorded, dict) and recorded.get('id'):
+        found = [p for p in posts if p.get('channelId') == channel and p.get('id') == recorded['id']]
+    return found
+
+
 def slot_channels(tag):
     """Channels that take a post in this slot (see YOUTUBE_TWO_A_DAY_FROM)."""
     try:
@@ -654,7 +663,7 @@ def run(day, slot, *, now, immediate=False, preflight=False, request_item=None):
             raise RuntimeError('Comparison evidence expired or changed; no new post created.')
     for service, channel in slot_channels(tag).items():
         text = caption(item, service, tag)
-        matches = [p for p in posts if p['channelId'] == channel and p['text'] == text]
+        matches = slot_post_matches(posts, channel, text, ledger['posts'].get(service))
         if not matches and service not in ledger['posts'] and daily_limit_refused(ledger, service):
             continue  # Buffer already refused this channel for the day; the others still post.
         if len(matches) > 1:
@@ -662,7 +671,10 @@ def run(day, slot, *, now, immediate=False, preflight=False, request_item=None):
         if matches:
             post = matches[0]
         elif service in ledger['posts']:
-            raise RuntimeError('Recorded post missing from live Buffer history; refusing duplicate.')
+            seen = [(p.get('id'), p.get('status'), (p.get('text') or '')[:60]) for p in posts if p.get('channelId') == channel][:5]
+            raise RuntimeError('Recorded post missing from live Buffer history; refusing duplicate: '
+                               + tag + '/' + service + ' recorded ' + str((ledger['posts'][service] or {}).get('id'))
+                               + ' live on channel ' + json.dumps(seen))
         elif ledger.get('pending_service') == service:
             raise RuntimeError('Previous send has an uncertain result; refusing to retry without reconciliation.')
         else:
@@ -867,8 +879,8 @@ def prepare_ahead(now):
         release = read_release(tag)
         ledger = json.loads(release['body'] or '{}') if release else {}
         item = ledger.get('content') or scheduled_item(day, slot)
-        matches = {service: [p for p in posts if p['channelId'] == channel
-                   and p['text'] == caption(item, service, tag)]
+        matches = {service: slot_post_matches(posts, channel, caption(item, service, tag),
+                                              (ledger.get('posts') or {}).get(service))
                    for service, channel in slot_channels(tag).items()}
         if any(len(values) > 1 for values in matches.values()):
             raise RuntimeError('Duplicate live slot posts need review: ' + tag)

@@ -367,6 +367,19 @@ def render_video(item,tag,destination,work):
   ff=imageio_ffmpeg.get_ffmpeg_exe()
  cmd=[ff,'-y','-v','error','-f','rawvideo','-pix_fmt','rgb24','-s','1080x1920','-r','30','-i','-','-i',str(work/'narration.wav'),'-map','0:v','-map','1:a:0','-c:v','libx264','-preset','fast','-crf','19','-pix_fmt','yuv420p','-threads','2','-c:a','aac','-b:a','160k','-t',str(TOTAL),'-movflags','+faststart',str(destination)]
  if episode:
+  # Owner 14 Dec 2026: the 3D style only, no slideshow fallback. A failed 3D render stops this slot.
+  import creative_3d
+  extra=creative_3d.render(CFG,NARRATION,work,destination)
+  subprocess.run([ff,'-v','error','-i',str(destination),'-f','null','-'],check=True,timeout=90)
+  sheet=Image.new('RGB',(810,960))
+  for i,f in enumerate(sorted(work.glob('preview-*.jpg'))[:6]):sheet.paste(Image.open(f).resize((270,480)),((i%3)*270,(i//3)*480))
+  sheet.save(work/'contact-sheet.jpg',quality=94)
+  meta={**NARRATION,'creative_version':ENTERTAINMENT_VERSION,'visual_mode':'3d','creative_renderer':extra['renderer'],
+        'creative_policy':CFG.get('creative_policy'),'opening_asset':CFG['asset'],'storyboard':[h for h,_ in CFG['beats']],
+        'width':1080,'height':1920,'fps':30,'bytes':Path(destination).stat().st_size,
+        'sha256':hashlib.sha256(Path(destination).read_bytes()).hexdigest(),'ai_visual_disclosure':True,'warnings':[],**extra}
+  (work/'creative-result.json').write_text(json.dumps(meta,indent=2)+'\n');return meta
+ if episode:
   import creative_v5
   site=None
   if CFG.get('site_query') and os.environ.get('CWUC_SITE_CAPTURE','1')!='0':

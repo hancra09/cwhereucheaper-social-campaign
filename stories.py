@@ -25,7 +25,7 @@ Story fields:
 """
 
 BANK_START = '2026-12-01'
-BRIDGE = ('ONE SEARCH. MANY SHOPS.', 'CWhereUCheaper compares shops in one search.')
+BRIDGE = ('ONE SEARCH. MANY SHOPS.', 'Check before you buy. CWhereUCheaper compares shops in one search.')
 CTA = ('FREE · LINK IN BIO', "It's free. Link in bio.")
 HASHTAGS = '#MoneyTipsSA #SmartShopping #CWhereUCheaper'
 

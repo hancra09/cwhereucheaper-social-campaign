@@ -725,6 +725,64 @@ def delivery_url(tag, original, now):
     return publish_delivery(tag, original, gh=gh, request=request, repo=REPO, now=now)
 
 
+RERENDER_3D_ASSET = 'video-creative-v9.mp4'
+
+
+def rerender_3d(now, *, limit=2):
+    """Owner 14 Dec 2026: "i dont want the slide show videos anymore". Re-make the video of each
+    already-scheduled slot in the 3D style (same item, same captions, same post ids and times),
+    then swap only the media on the scheduled Buffer posts. At most `limit` renders per run."""
+    done = 0
+    for day, slot in future_slots(now):
+        if done >= limit:
+            break
+        tag = day.strftime('%Y%m%d') + '-' + slot
+        release = read_release(tag)
+        ledger = json.loads(release['body'] or '{}') if release else {}
+        item = ledger.get('content') or {}
+        if not ledger.get('posts') or ledger.get('renderer_3d') or not item.get('beats'):
+            continue
+        if dt.datetime.combine(day, SLOTS[slot], SAST) < now + dt.timedelta(minutes=50):
+            continue
+        existing = next((a for a in release.get('assets', []) if a['name'] == RERENDER_3D_ASSET), None)
+        if existing:
+            url = existing['browser_download_url']
+        else:
+            from creative_engine import render_video
+            with tempfile.TemporaryDirectory(prefix='cwuc-3d-') as directory:
+                work = Path(directory); video = work / RERENDER_3D_ASSET
+                metadata = render_video(item, tag, video, work)
+                url = upload_creative_file(release, RERENDER_3D_ASSET, video.read_bytes(), 'video/mp4')['browser_download_url']
+                upload_creative_file(release, 'creative-v9.json', json.dumps(metadata, indent=2).encode(), 'application/json')
+                upload_creative_file(release, 'creative-v9-contact-sheet.jpg', (work / 'contact-sheet.jpg').read_bytes(), 'image/jpeg')
+            done += 1
+        ledger.setdefault('slideshow_video', ledger.get('video'))
+        ledger['video'] = url
+        ledger['renderer_3d'] = True
+        save(release, ledger)
+        print('3D video ready for ' + tag, flush=True)
+    refresh_media(now)
+
+
+def test_3d(now):
+    """Render one real deal video in the 3D style to ./test-3d (uploaded as a run artifact). No posting."""
+    from entertainment import _deal_item
+    from creative_engine import render_video
+    out = ROOT / 'test-3d'
+    out.mkdir(exist_ok=True)
+    day = now.date() + dt.timedelta(days=1)
+    for slot in SLOTS:
+        item = _deal_item(campaign_item(day, slot), day, slot)
+        if item:
+            break
+    else:
+        raise RuntimeError('No deal found for a test video')
+    (out / 'item.json').write_text(json.dumps(item, indent=2, default=str))
+    meta = render_video(item, 'test-3d', out / 'test-3d.mp4', out)
+    (out / 'result.json').write_text(json.dumps(meta, indent=2, default=str))
+    print('TEST 3D VIDEO:', item['title'], json.dumps(meta.get('product_photo')), flush=True)
+
+
 def refresh_media(now):
     """Edit only future scheduled campaign posts, keeping IDs/text/schedules intact."""
     posts = campaign_posts(existing_posts(now=now))
@@ -1174,7 +1232,7 @@ def review():
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument('--mode', choices=['scheduled', 'preflight', 'bootstrap', 'smoke', 'audit', 'review', 'prepare', 'prime', 'refresh-media', 'upgrade-creative', 'growth-test', 'viewer-response'], default='scheduled')
+    p.add_argument('--mode', choices=['scheduled', 'preflight', 'bootstrap', 'smoke', 'audit', 'review', 'prepare', 'prime', 'refresh-media', 'rerender-3d', 'test-3d', 'upgrade-creative', 'growth-test', 'viewer-response'], default='scheduled')
     p.add_argument('--request-topic', default='')
     p.add_argument('--request-id', default='')
     p.add_argument('--request-subject', default='')
@@ -1199,6 +1257,12 @@ def main():
         return
     if args.mode == 'refresh-media':
         refresh_media(now)
+        return
+    if args.mode == 'rerender-3d':
+        rerender_3d(now)
+        return
+    if args.mode == 'test-3d':
+        test_3d(now)
         return
     if args.mode == 'prepare':
         print('Current and next monthly content plans are ready. No render or publish.')

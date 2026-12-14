@@ -22,7 +22,7 @@ on:
         description: Campaign action
         type: choice
         default: preflight
-        options: [preflight, bootstrap, smoke, audit, scheduled, prepare, review, prime, refresh-media, upgrade-creative, growth-test, viewer-response]
+        options: [preflight, bootstrap, smoke, audit, scheduled, prepare, review, prime, refresh-media, rerender-3d, test-3d, upgrade-creative, growth-test, viewer-response]
 
       request_topic:
         description: Allowed research topic
@@ -79,15 +79,23 @@ jobs:
           key: cwuc-kokoro-model-files-v1.1-${{ runner.os }}-${{ runner.arch }}
       - name: Check campaign safety guards
         run: |
-          python3 -m unittest -q test_campaign.py test_creative.py test_response.py test_product_response.py test_comparison_response.py test_response_schedule.py test_daily_limit.py test_giveaway.py test_buffer_economy.py test_tiktok_search.py > safety-fixture-output.log
+          python3 -m unittest -q test_campaign.py test_creative.py test_response.py test_product_response.py test_comparison_response.py test_response_schedule.py test_daily_limit.py test_giveaway.py test_buffer_economy.py test_tiktok_search.py test_creative_3d.py > safety-fixture-output.log
           (cd comment-monitor && python3 -m unittest -q test_native_verifier.py test_health_signal.py test_monitor_status.py)
       - name: Install video validation tools
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-      - name: Install live site capture browser
-        # Optional: without it, videos fall back to the homepage screenshot.
-        continue-on-error: true
-        timeout-minutes: 4
+      - name: Install the 3D video browser
+        # Owner 14 Dec 2026: 3D videos only. Without this browser no video is made (no slideshow fallback).
+        timeout-minutes: 6
         run: python3 -m playwright install --with-deps chromium
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.u2net
+          key: cwuc-rembg-isnet-v1-${{ runner.os }}-${{ runner.arch }}
+      - name: Install product photo cut-out (optional)
+        # Without it, deal videos show price cards only (never an invented pack).
+        continue-on-error: true
+        timeout-minutes: 6
+        run: python3 -m pip install "rembg[cpu]>=2.0.50,<3" 
       - name: Run bounded cloud workflow
         run: |
           set -euo pipefail
@@ -98,3 +106,10 @@ jobs:
           if [[ "$EVENT_SCHEDULE" == '10 17 * * 0' ]]; then mode=review; fi
           if [[ "$mode" == smoke ]]; then export ALLOW_SMOKE=1; fi
           python3 campaign.py --mode "$mode" --request-topic "$REQUEST_TOPIC" --request-id "$REQUEST_ID" --request-subject "$REQUEST_SUBJECT" --request-origin "$REQUEST_ORIGIN"
+      - name: Keep the test 3D video
+        if: always() && inputs.mode == 'test-3d'
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-3d
+          path: test-3d/
+          retention-days: 5

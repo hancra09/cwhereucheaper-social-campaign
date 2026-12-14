@@ -1,0 +1,206 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<!-- CWhereUCheaper 3D video ad (creative-v9, owner 14 Dec 2026). Every frame is drawn from its time
+     t, so the render is identical on any machine. All words and numbers come from window.SPEC
+     (spec.js), written by creative_3d.py from real CWUC checks. -->
+<style>html,body{margin:0;background:#000}canvas{display:block}#gl{position:absolute;left:-9999px}</style>
+</head><body>
+<canvas id="gl" width="1080" height="1920"></canvas>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script src="three.min.js"></script>
+<script src="spec.js"></script>
+<script>
+const S = window.SPEC, W = 1080, H = 1920;
+const NAVY = "#06375F", INK = "#0B2238", SUN = "#FFB000", CREAM = "#FFF8EC", PINK = "#E8175D", GREEN = "#13A35A";
+const B = S.beats;                       // [[start, end] x5]: hook, prices, reveal, search, end
+const END = S.duration;
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const easeOut = x => 1 - Math.pow(1 - x, 3);
+const easeInOut = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const back = x => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function fit(g, text, font, size, maxW) { let s = size; g.font = `${font} ${s}px ${font.includes("800") || font.includes("700") ? "Bricolage" : "Inter"}`; while (g.measureText(text).width > maxW && s > 18) { s -= 2; g.font = g.font.replace(/\d+px/, s + "px"); } return s; }
+function wrap(g, text, maxW) { const words = String(text).split(/\s+/); const lines = []; let cur = ""; for (const w of words) { const n = cur ? cur + " " + w : w; if (g.measureText(n).width > maxW && cur) { lines.push(cur); cur = w; } else cur = n; } if (cur) lines.push(cur); return lines; }
+const ALL_TEX = [];
+function canvasTex(w, h, draw) { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; t.encoding = THREE.sRGBEncoding; ALL_TEX.push([t, draw, w, h]); return t; }
+
+// ---------- scene ----------
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("gl"), antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.outputEncoding = THREE.sRGBEncoding;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(38, W / H, 0.1, 100);
+scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+const key = new THREE.DirectionalLight(0xffffff, 0.9); key.position.set(3, 5, 6); scene.add(key);
+const warm = new THREE.PointLight(0xffb000, 1.2, 30); warm.position.set(-3, 2, 5); scene.add(warm);
+const bgTex = canvasTex(64, 512, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#0A3D66"); gr.addColorStop(.55, "#06264A"); gr.addColorStop(1, "#04182F"); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+const bg = new THREE.Mesh(new THREE.PlaneGeometry(40, 70), new THREE.MeshBasicMaterial({ map: bgTex, depthWrite: false })); bg.position.z = -18; scene.add(bg);
+
+// Product photo (real photo from Open Food Facts / Open Products Facts) or nothing.
+const prodImg = new Image(); let prodOK = false;
+const prodTex = new THREE.Texture(prodImg); prodTex.encoding = THREE.sRGBEncoding; prodTex.anisotropy = 8;
+const ratio = S.product.ratio || .58, PH = 3.6, PW = PH * ratio;
+const prod = new THREE.Group();
+const photo = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), new THREE.MeshBasicMaterial({ map: prodTex, transparent: true }));
+const glowTex = canvasTex(256, 256, (g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2); r.addColorStop(0, "rgba(255,190,60,.55)"); r.addColorStop(1, "rgba(255,190,60,0)"); g.fillStyle = r; g.fillRect(0, 0, w, h); });
+const glow = new THREE.Mesh(new THREE.PlaneGeometry(PW * 2.4, PH * 1.6), new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false }));
+glow.position.z = -.3; prod.add(glow); prod.add(photo); scene.add(prod);
+
+// Price cards.
+function cardFace(opt) {
+  return canvasTex(640, 860, (g, w, h) => {
+    g.fillStyle = opt.bg; rr(g, 0, 0, w, h, 56); g.fill();
+    g.lineWidth = 14; g.strokeStyle = NAVY; rr(g, 7, 7, w - 14, h - 14, 50); g.stroke();
+    g.textAlign = "center";
+    let y = 150;
+    if (opt.photo && prodOK) { const jh = 250, jw = jh * ratio; g.drawImage(prodImg, w / 2 - jw / 2, 40, jw, jh); y = 375; }
+    if (opt.top) { fit(g, opt.top, "800", 64, w - 80); g.fillStyle = opt.fg; g.fillText(opt.top, w / 2, y - (opt.photo && prodOK ? 0 : 0)); y += 90; }
+    fit(g, opt.shop, "800", 74, w - 80); g.fillStyle = opt.fg; g.fillText(opt.shop, w / 2, y); y += 155;
+    fit(g, opt.price, "800", 132, w - 60); g.fillStyle = opt.accent; g.fillText(opt.price, w / 2, y); y += 110;
+    if (opt.line) { fit(g, opt.line, "600", 40, w - 70); g.fillStyle = opt.fg; g.fillText(opt.line, w / 2, y); y += 75; }
+    if (opt.small) { fit(g, opt.small, "500", 34, w - 70); g.fillStyle = opt.smallColor || "#5B6B7C"; g.fillText(opt.small, w / 2, y); }
+  });
+}
+function makeCard(front, backTex) {
+  const grp = new THREE.Group();
+  const edge = new THREE.MeshStandardMaterial({ color: 0x06375f, roughness: .5 });
+  grp.add(new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.96, .12), [edge, edge, edge, edge,
+    new THREE.MeshStandardMaterial({ map: front, roughness: .55 }), new THREE.MeshStandardMaterial({ map: backTex, roughness: .4, metalness: .1 })]));
+  grp.scale.setScalar(.8); scene.add(grp); return grp;
+}
+const label = S.product.short || "";
+const dear = makeCard(cardFace({ bg: "#FFFFFF", fg: INK, accent: PINK, shop: S.dear.shop, price: S.dear.price, line: label, small: S.dear.when, photo: true }),
+  cardFace({ bg: "#DDE6EF", fg: INK, accent: INK, shop: "", price: "" }));
+const cheap = makeCard(cardFace({ bg: "#FFFFFF", fg: INK, accent: GREEN, shop: S.cheap.shop, price: S.cheap.price, line: label, small: S.cheap.when, photo: true }),
+  cardFace({ bg: SUN, fg: INK, accent: INK, top: S.flip.top, shop: S.flip.shop, price: S.flip.price, line: S.flip.line, small: S.flip.small, smallColor: INK }));
+
+// Coins.
+const coinGeo = new THREE.CylinderGeometry(.32, .32, .07, 40);
+const coinMat = new THREE.MeshStandardMaterial({ color: 0xffc23a, metalness: .9, roughness: .25, emissive: 0x3a2600 });
+const coins = []; { const r = rng(S.seed || 7); for (let i = 0; i < 46; i++) { const m = new THREE.Mesh(coinGeo, coinMat); scene.add(m);
+  coins.push({ m, x: (r() - .5) * 7, z: -1 - r() * 6, sp: .8 + r() * 1.6, ph: r() * 10, rx: r() * 6, ry: r() * 6, burst: r(), ang: r() * Math.PI * 2, v: 3 + r() * 5 }); } }
+
+// Phone with live search.
+const phone = new THREE.Group();
+phone.add(new THREE.Mesh(new THREE.BoxGeometry(2.9, 5.6, .22), new THREE.MeshStandardMaterial({ color: 0x0b0f14, metalness: .6, roughness: .3 })));
+const screenCanvas = document.createElement("canvas"); screenCanvas.width = 720; screenCanvas.height = 1400;
+const screenTex = new THREE.CanvasTexture(screenCanvas); screenTex.anisotropy = 8; screenTex.encoding = THREE.sRGBEncoding;
+const screen = new THREE.Mesh(new THREE.PlaneGeometry(2.66, 5.3), new THREE.MeshBasicMaterial({ map: screenTex })); screen.position.z = .115; phone.add(screen);
+phone.scale.setScalar(.74); scene.add(phone);
+const logo = new Image(); logo.src = "cwuc-logo.png";
+function drawScreen(t) {
+  const g = screenCanvas.getContext("2d"), w = 720, h = 1400, s0 = B[3][0];
+  g.fillStyle = CREAM; g.fillRect(0, 0, w, h);
+  g.fillStyle = INK; g.fillRect(0, 0, w, 150); if (logo.complete) { g.fillStyle = "#fff"; rr(g, 30, 34, 250, 86, 18); g.fill(); g.drawImage(logo, 42, 40, 226, 226 * logo.naturalHeight / logo.naturalWidth); }
+  g.fillStyle = INK; g.font = "800 56px Bricolage"; g.textAlign = "left"; g.fillText("Find it cheaper", 40, 250);
+  const q = S.query, n = Math.floor(clamp((t - s0 - .2) / .8) * q.length);
+  g.fillStyle = "#fff"; rr(g, 36, 290, w - 72, 100, 28); g.fill(); g.lineWidth = 6; g.strokeStyle = NAVY; g.stroke();
+  g.fillStyle = INK; g.font = "500 44px Inter"; g.fillText(q.slice(0, n) + (Math.floor(t * 2) % 2 && n < q.length ? "|" : ""), 70, 355);
+  S.rows.forEach(([shop, price, tag], i) => {
+    const a = s0 + 1.0 + i * .3, p = easeOut(prog(t, a, a + .5)); if (p <= 0) return;
+    const y = 450 + i * 230, x = 36 + (1 - p) * 700, col = i === 0 ? GREEN : PINK, tx = prodOK ? 130 : 30;
+    g.globalAlpha = p; g.fillStyle = "#fff"; rr(g, x, y, w - 72, 200, 30); g.fill(); g.lineWidth = 6; g.strokeStyle = NAVY; g.stroke();
+    if (prodOK) g.drawImage(prodImg, x + 24, y + 22, 156 * ratio, 156);
+    g.fillStyle = INK; fit(g, label, "700", 40, 380); g.fillText(label, x + tx, y + 64);
+    g.font = "500 36px Inter"; g.fillStyle = "#4A5A6A"; g.fillText("at " + shop, x + tx, y + 120);
+    g.font = "800 60px Bricolage"; g.fillStyle = col; g.textAlign = "right"; g.fillText(price, x + w - 110, y + 150); g.textAlign = "left";
+    if (tag) { g.fillStyle = SUN; rr(g, x + tx, y + 140, 190, 44, 22); g.fill(); g.fillStyle = INK; g.font = "700 28px Inter"; g.fillText(tag, x + tx + 22, y + 171); }
+    g.globalAlpha = 1;
+  });
+  screenTex.needsUpdate = true;
+}
+
+function setScene(t) {
+  camera.position.set(Math.sin(t * .35) * .2, .1 + Math.sin(t * .27) * .1, 12.6 - t * .08);
+  camera.lookAt(0, 0, 0);
+  const b1 = B[1][0], mid = (B[1][0] + B[1][1]) / 2, b2 = B[2][0], b3 = B[3][0];
+  // product photo: centre stage in the hook, rises above the cards, leaves at the reveal
+  const jIn = back(prog(t, 0, .9)), jUp = easeInOut(prog(t, b1 - .3, b1 + .7)), jOut = easeInOut(prog(t, b2 - .3, b2 + .7));
+  prod.visible = prodOK && t < b2 + .8;
+  prod.scale.setScalar((.2 + .8 * jIn) * (1 - .3 * jUp));
+  prod.position.set(0, -.2 + jUp * 2.7 + jOut * 3.5, jUp * -1.2);
+  prod.rotation.set(Math.sin(t * .7) * .06, Math.sin(t * .9) * .38 + (1 - jIn) * -1.4, Math.sin(t * .8) * .03);
+  const cy = prodOK ? -1.3 : -.4;
+  const dIn = back(prog(t, b1 - .1, b1 + .65)), dim = easeInOut(prog(t, b2, b2 + .8)), out = easeInOut(prog(t, b3 - .3, b3 + .5));
+  dear.visible = S.kind !== "promo" && t > b1 - .2 && t < b3 + .6;
+  dear.position.set(-6 + dIn * (6 - 1.02) - dim * .2 - out * 7, cy + dim * .2, dim * -1.6);
+  dear.rotation.set(dim * .25, (1 - dIn) * -1.6 + dim * .35, (1 - dIn) * .4 - dim * .06);
+  const cIn = back(prog(t, mid - .1, mid + .65)), flip = easeInOut(prog(t, b2, b2 + .9)), lift = easeOut(prog(t, b2 + .6, b2 + 1.4));
+  cheap.visible = S.kind !== "promo" && t > mid - .2 && t < b3 + .6;
+  cheap.position.set(6 - cIn * (6 - 1.02) - lift * .05 + out * 7, cy + lift * .3, lift * .9);
+  cheap.rotation.set(0, (1 - cIn) * 1.6 + flip * Math.PI, -(1 - cIn) * .4);
+  cheap.scale.setScalar(.8 * (1 + lift * .08));
+  coins.forEach(c => {
+    const burst = prog(t, b2 + .2, b2 + 3.2);
+    if (burst > 0 && burst < 1 && c.burst < .85) {
+      const s = easeOut(burst) * c.v; c.m.position.set(Math.cos(c.ang) * s, -0.6 + Math.sin(c.ang) * s * .9 - burst * burst * 4, 1 + c.burst * 2); c.m.scale.setScalar(1);
+    } else { const y = 9 - ((t * c.sp + c.ph * 2) % 18); c.m.position.set(c.x, y, c.z); c.m.scale.setScalar(.75); }
+    c.m.rotation.set(c.rx + t * 2.2, c.ry + t * 1.3, 0);
+  });
+  const pIn = back(prog(t, b3 - .1, b3 + .6));
+  phone.visible = t > b3 - .2;
+  phone.position.set(0, -9 + pIn * 9.0, .6);
+  phone.rotation.set(-.18 + Math.sin(t * .8) * .03, Math.sin(t * .6) * .12, 0);
+  if (phone.visible) drawScreen(t);
+}
+
+const out = document.getElementById("out").getContext("2d");
+function caption(t) {
+  S.captions.forEach((text, i) => {
+    const [a, b] = B[i]; if (!text || i === 4 || t < a - .05 || t > b + .1) return;
+    const p = easeOut(prog(t, a - .05, a + .2)), q = 1 - prog(t, b - .05, b + .1);
+    out.save(); out.globalAlpha = Math.min(p, q); out.textAlign = "center"; out.font = "800 60px Bricolage";
+    const lines = wrap(out, text, 900).slice(0, 3); const y0 = 1600 - (lines.length - 1) * 78 + (1 - p) * 30;
+    lines.forEach((ln, k) => { const w = out.measureText(ln).width + 52, y = y0 + k * 78;
+      out.fillStyle = "rgba(255,248,236,.96)"; rr(out, W / 2 - w / 2, y - 58, w, 76, 20); out.fill(); out.fillStyle = INK; out.fillText(ln, W / 2, y); });
+    out.restore();
+  });
+}
+function bigText(lines, t, a, b, y, pop) {
+  const v = (pop ? back(prog(t, a, a + .5)) : easeOut(prog(t, a, a + .45))) * (1 - prog(t, b - .3, b));
+  if (v <= 0) return;
+  out.save(); out.textAlign = "center"; out.globalAlpha = clamp(v); out.translate(W / 2, y); if (pop) out.scale(.6 + .4 * v, .6 + .4 * v);
+  lines.forEach(([txt, size, col], k) => { out.font = `800 ${size}px Bricolage`; let s = size; while (out.measureText(txt).width > 980 && s > 30) { s -= 4; out.font = `800 ${s}px Bricolage`; } out.fillStyle = col; out.fillText(txt, 0, k * (size * 1.08) - (pop ? 0 : (1 - v) * 40)); });
+  out.restore();
+}
+function wrapWords(text, maxLines) { const words = String(text).split(/\s+/); const per = Math.ceil(words.length / Math.min(maxLines, Math.max(1, Math.ceil(words.length / 2)))); const out = []; for (let i = 0; i < words.length; i += per) out.push(words.slice(i, i + per).join(" ")); return out; }
+function endCard(t) {
+  const e = easeOut(prog(t, B[4][0], B[4][0] + .5)); if (e <= 0) return;
+  out.save(); out.globalAlpha = e; out.fillStyle = "rgba(4,24,47,.9)"; out.fillRect(0, 0, W, H);
+  if (logo.complete) { out.fillStyle = "#fff"; rr(out, W / 2 - 300, 640, 600, 260, 40); out.fill(); out.drawImage(logo, W / 2 - 260, 670, 520, 520 * logo.naturalHeight / logo.naturalWidth); }
+  out.textAlign = "center"; S.end.forEach(([txt, col], k) => { out.font = "800 76px Bricolage"; let s = 76; while (out.measureText(txt).width > 960 && s > 30) { s -= 4; out.font = `800 ${s}px Bricolage`; } out.fillStyle = col === "sun" ? SUN : "#FFFFFF"; out.fillText(txt, W / 2, 1040 + k * 92); });
+  out.restore();
+}
+function legal() {
+  out.save(); out.textAlign = "center"; out.fillStyle = "rgba(255,255,255,.78)";
+  S.legal.forEach((ln, k) => { out.font = "500 25px Inter"; let s = 25; while (out.measureText(ln).width > 1040 && s > 16) { s -= 1; out.font = `500 ${s}px Inter`; } out.fillText(ln, W / 2, 1836 + k * 34); });
+  out.restore();
+}
+window.renderAt = function (t) {
+  setScene(t); renderer.render(scene, camera); out.drawImage(renderer.domElement, 0, 0);
+  const v = out.createRadialGradient(W / 2, H / 2, H * .25, W / 2, H / 2, H * .75); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.35)"); out.fillStyle = v; out.fillRect(0, 0, W, H);
+  if (S.kind === "promo") {
+    // Headline-led: each of the first three beats gets its own big 3D-lit title over the coins.
+    S.titles.forEach((title, i) => { if (!title) return; const words = wrapWords(title, 3);
+      bigText(words.map((w, k) => [w, 132, (i === 1 ? k === 0 : k === words.length - 1) ? SUN : "#FFFFFF"]), t, B[i][0] + .05, B[i + 1][0], 760 - (words.length - 1) * 70, true); });
+  } else {
+    bigText(S.hook.map(([t1, c]) => [t1, 100, c === "sun" ? SUN : "#FFFFFF"]), t, .05, B[1][0], 300, false);
+    bigText(S.reveal.map(([t1, c], k) => [t1, k ? 54 : 140, c === "sun" ? SUN : "#FFFFFF"]), t, B[2][0] + .1, B[3][0], 330, true);
+  }
+  caption(t); endCard(t); legal();
+  return document.getElementById("out").toDataURL("image/jpeg", 0.92);
+};
+window.ready = (async () => {
+  for (const [name, file] of [["Bricolage", "bricolage-grotesque-latin.woff2"], ["Inter", "inter-latin.woff2"]]) {
+    const f = new FontFace(name, `url(${file})`, { weight: "100 900" }); await f.load(); document.fonts.add(f);
+  }
+  await new Promise(r => logo.complete ? r() : (logo.onload = r));
+  if (S.product.photo) {
+    await new Promise(r => { prodImg.onload = () => { prodOK = true; r(); }; prodImg.onerror = r; prodImg.src = S.product.photo; });
+    prodTex.needsUpdate = true;
+  }
+  for (const [tex, draw, w, h] of ALL_TEX) { const g = tex.image.getContext("2d"); g.clearRect(0, 0, w, h); draw(g, w, h); tex.needsUpdate = true; }
+  return true;
+})();
+</script></body></html>

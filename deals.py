@@ -150,6 +150,8 @@ def best_pair(listings, now, exclude=()):
         cheap = min(by_shop.values(), key=lambda x: x['price'])
         dear = max(by_shop.values(), key=lambda x: x['price'])
         gap = round(dear['price'] - cheap['price'], 2)
+        if dear['price'] > 2 * cheap['price']:
+            continue  # over 2x apart is almost always a different size or pack, not a real gap
         if gap >= MIN_GAP and gap >= MIN_GAP_SHARE * dear['price'] and (not best or gap > best[2]):
             best = (cheap, dear, gap)
     return best

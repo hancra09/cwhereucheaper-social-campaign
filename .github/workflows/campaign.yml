@@ -84,7 +84,12 @@ jobs:
       - name: Install video validation tools
         # 14 Dec 2026: apt once hung for 20+ minutes and held up every queued run.
         timeout-minutes: 6
-        run: sudo apt-get update -qq -o Acquire::http::Timeout=30 && sudo apt-get install -y -qq ffmpeg
+        # 14 Dec 2026: the runner's Microsoft package list sometimes answers 403 and failed the whole run.
+        # We need nothing from it, so drop it; a failed list refresh no longer stops the install.
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft*.list
+          sudo apt-get update -qq -o Acquire::http::Timeout=30 || echo "apt list refresh had errors; trying the install anyway"
+          sudo apt-get install -y -qq ffmpeg
       - name: Install the 3D video browser
         # Owner 14 Dec 2026: 3D videos only. Without this browser no video is made (no slideshow fallback).
         timeout-minutes: 6

@@ -220,6 +220,8 @@ def build_spec(cfg, narration, photo):
     heads = [head for head, _ in cfg['beats']]
     duration = round(cuts[-1] + 0.5, 3)
     legal = ['AI voice. Not sponsored by any shop or brand.']
+    if cfg.get('synthetic_test'):
+        legal.insert(0, 'TEST: simulated viewer request, not a real viewer.')
     deal = cfg.get('deal')
     if deal and deal.get('dear', {}).get('shop') not in (None, 'usual price'):
         cheap, dear = deal['cheap'], deal['dear']

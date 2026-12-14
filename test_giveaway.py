@@ -65,21 +65,13 @@ class Giveaway(unittest.TestCase):
             previous = current
             day += dt.timedelta(days=1)
 
-    def test_end_card_and_cutaways_render_without_overflow(self):
-        import creative_engine as ce
-        from PIL import Image, ImageDraw, ImageFont
-        ce.Image, ce.ImageDraw, ce.ImageFont = Image, ImageDraw, ImageFont
+    def test_giveaway_items_build_a_3d_scene(self):
+        import creative_3d
         for day in (e.GIVEAWAY_FROM + dt.timedelta(days=i) for i in range(len(e.GIVEAWAY_VERSIONS))):
             item = e.giveaway_item(day, 'pm')
-            ce.CFG = {**item, 'segments': [line for _, line in item['beats']]}
-            ce.NARRATION = {'cuts': [0, 3, 6, 9, 12, 15], 'duration': 15}
-            ce.TOTAL = 15
-            ce.pair = Image.open(ce.ASSETS / item['asset']).convert('RGB')
-            ce.left = ce.right = ce.pair
-            ce.web = Image.open(ce.ASSETS / 'website.png').convert('RGB')
-            for t in (1, 4, 7, 10, 13):
-                self.assertEqual(ce.render_episode(t).size, (1080, 1920))
-
+            spec = creative_3d.build_spec(item, {'cuts': [0, 3, 6, 9, 12, 15]}, None)
+            self.assertEqual(len(spec['beats']), 5)
+            self.assertTrue(any('draw' in line.lower() for line in spec['legal']))
 
 if __name__ == '__main__':
     unittest.main()

@@ -145,7 +145,7 @@ class LabelledSyntheticScheduleTests(unittest.TestCase):
   def fake_run(day,slot,*,now,request_item):
    self.assertTrue(request_item['synthetic_test'])
    self.assertIn('simulated viewer request',request_item['caption'])
-   self.assertTrue(creative_engine.lesson(request_item,'test')['synthetic_test'])
+   self.assertTrue(creative_engine._as_episode(request_item,'test')['synthetic_test'])
    tag=day.strftime('%Y%m%d')+'-'+slot;rel=releases[tag];ledger=json.loads(rel['body'])
    ledger.update({'state':'scheduled','posts':{s:{'status':'scheduled'} for s in c.CHANNELS}});save(rel,ledger)
   with patch.object(c,'future_slots',return_value=[(day,'early')]),patch.object(c,'load_release',side_effect=load),patch.object(c,'read_release',side_effect=lambda tag:releases.get(tag)),patch.object(c,'save',side_effect=save),patch.object(c,'existing_posts',return_value=[]),patch.object(c,'render_budget',return_value=[]),patch.object(c,'run',side_effect=fake_run),patch('response.research',return_value={'url':'https://www.health.gov.za/wp-content/uploads/2020/11/tri-fold_pamphlet.pdf'}):

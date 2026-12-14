@@ -81,14 +81,17 @@ class CreativeSafety(unittest.TestCase):
   self.assertIsNone(deals.find_price_drop(dt.date(2026,12,6),'pm',fetcher=lambda:html,now=now))  # no repeats
   self.assertIsNone(deals.find_price_drop(dt.date(2026,12,6),'pm',fetcher=lambda:'<h1>Other</h1>',now=now))
   self.assertIsNone(deals.find_price_drop(dt.date(2026,12,6),'am'))  # never live in unit tests
- def test_all_original_facts_are_retained_in_generic_narration(self):
+ def test_every_old_content_item_becomes_a_five_beat_3d_episode(self):
+  # Owner 14 Dec 2026: no slideshows. Old content types are turned into 3D episodes instead.
   items=json.loads((c.ROOT/'content.json').read_text())+json.loads((c.ROOT/'content-third.json').read_text())
   for i,item in enumerate(items):
-   cfg=e.lesson(item,str(i))
-   if not cfg['comparison']:
-    self.assertEqual(' '.join(cfg['facts']).split()[:len(cfg['core'].split())],cfg['core'].split(), item['title'])
-    self.assertEqual(cfg['segments'][1:4],cfg['facts'])
-   self.assertEqual(len(cfg['segments']),6)
+   ep=e._as_episode({**item,'creative_version':'creative-v2','response_request_id':'a'*32},'20261216-am')
+   self.assertEqual(len(ep['beats']),5,item['title'])
+ def test_slideshow_renderers_are_gone(self):
+  for name in ('creative_v5.py','site_capture.py'):
+   self.assertFalse((c.ROOT/name).exists(),name)
+  for name in ('lesson','render','render_episode','story_cutaway','giveaway_end_card'):
+   self.assertFalse(hasattr(e,name),name)
  def test_retention_first_campaign_has_distinct_art_and_auditable_captions(self):
   day = dt.date(2026, 11, 21)
   items = [c.scheduled_item(day, slot) for slot in c.SLOTS]
@@ -114,11 +117,6 @@ class CreativeSafety(unittest.TestCase):
 
  def test_rand_pronunciation_preserves_currency_amount(self):
   self.assertEqual(e.spoken('R30 for 500 grams and R9.99 delivery.'),'thirty rand for 500 grams and nine rand and ninety-nine cents delivery.')
- def test_hundred_gram_example_has_reviewed_math(self):
-  item=next(x for x in json.loads((c.ROOT/'content.json').read_text()) if x['title']=='Price per hundred grams made simple')
-  cfg=e.lesson(item,'20261112-am')['comparison']
-  self.assertEqual(30/500*100,6);self.assertAlmostEqual(42/600*100,7)
-  self.assertEqual((cfg['small_unit'],cfg['large_unit'],cfg['unit_label']),('R6','R7','PER 100 GRAMS'))
  def test_versioned_delivery_does_not_reuse_old_cached_bytes(self):
   tree=[{'path':'20261112-am.mp4','mode':'100644','type':'blob','sha':'old'},{'path':'20261112-am-creative-v2.mp4','mode':'100644','type':'blob','sha':'new'}]
   gh=Mock(side_effect=[{'object':{'sha':'c'}},{'tree':{'sha':'t'}},{'tree':tree}])
@@ -247,20 +245,6 @@ class CreativeSafety(unittest.TestCase):
   self.assertNotEqual(result['asset'],old['asset'])
   self.assertEqual(result['script'],target['script'])
   self.assertIn((result['format'],result['asset']),target['visual_options'])
-
- def test_distinct_scene_cutaway_uses_different_staged_subjects(self):
-  from PIL import Image,ImageDraw,ImageFont
-  item=c.scheduled_item(dt.date(2026,11,23),'early')
-  cfg={**item}
-  image=Image.new('RGB',(1030,1500),'#297cf0')
-  a=Image.new('RGB',(515,1500),'#e8242c')
-  b=Image.new('RGB',(515,1500),'#1adb62')
-  with patch.multiple(e,create=True,Image=Image,ImageDraw=ImageDraw,ImageFont=ImageFont,
-       CFG=cfg,NARRATION={'cuts':[0,2,4,6,8,10]},TOTAL=10,pair=image,left=a,right=b,web=image):
-   hook, first, second, end=[e.render_episode(at) for at in (.3,2.3,4.3,8.3)]
-  self.assertNotEqual(hook.getpixel((0,0)),first.getpixel((0,0)))
-  self.assertNotEqual(first.getpixel((540,1170)),second.getpixel((540,1170)))
-  self.assertNotEqual(second.getpixel((0,0)),end.getpixel((0,0)))
 
  def test_viewer_script_keeps_actual_sourced_claims_with_new_ending(self):
   from entertainment import episode_item,CTA

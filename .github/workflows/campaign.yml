@@ -93,7 +93,13 @@ jobs:
       - name: Install the 3D video browser
         # Owner 14 Dec 2026: 3D videos only. Without this browser no video is made (no slideshow fallback).
         timeout-minutes: 6
-        run: python3 -m playwright install --with-deps chromium
+        # 14 Dec 2026: --with-deps pulled ~23 MB of fonts from a crawling Ubuntu mirror and timed out an audit.
+        # The runner already has the browser's libraries and the scene ships its own fonts, so system
+        # packages are only fetched if the browser can't start without them.
+        run: |
+          python3 -m playwright install chromium
+          python3 -c "from playwright.sync_api import sync_playwright as s; p=s().start(); p.chromium.launch().close(); p.stop()" \
+            || sudo python3 -m playwright install-deps chromium
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: ~/.u2net

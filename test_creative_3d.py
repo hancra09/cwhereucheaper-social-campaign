@@ -65,7 +65,7 @@ class Photo(unittest.TestCase):
     def test_deal_script_is_short_and_says_the_saving(self):
         story = deals.deal_story(DEAL)
         self.assertEqual(story['hook'][0], 'SAME ITEM. DIFFERENT PRICE.')
-        self.assertIn('R59.42 cheaper at Amazon', story['reveal'][1])
+        self.assertIn('R59 cheaper at Amazon, with delivery', story['reveal'][1])
 
 
 if __name__ == '__main__':

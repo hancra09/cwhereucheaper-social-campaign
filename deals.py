@@ -232,8 +232,9 @@ def parts(x, spoken=False):
     fee = fee_of(x)
     if fee is None:
         return money(x['price'])
-    if spoken:
-        return f"{money(x['price'])}, free delivery" if fee < 0.005 else f"{money(x['price'])} plus {money(fee)} delivery"
+    if spoken:  # whole rands when spoken: cents pushed the voice-over past 28 s (screen keeps cents)
+        say = lambda v: f"R{round(v)}"
+        return f"{say(x['price'])}, free delivery" if fee < 0.005 else f"{say(x['price'])} plus {say(fee)} delivery"
     return f"{money(x['price'])} + free delivery" if fee < 0.005 else f"{money(x['price'])} + {money(fee)} delivery"
 
 
@@ -294,7 +295,7 @@ def deal_story(deal):
     # Owner 15 Dec 2026: both figures include delivery; kept short so the narration stays under 28 s.
     # Owner 15 Dec 2026 (evening): item price and delivery fee both said, then the saving on the totals.
     setup = (short_name(name), f"{dear['shop']}: {parts(dear, True)}. {cheap['shop']}: {parts(cheap, True)}.")
-    reveal = (f"{gap_s} CHEAPER", f"That's {gap_s} cheaper at {cheap['shop']}, delivery included.")
+    reveal = (f"{gap_s} CHEAPER", f"R{round(gap)} cheaper at {cheap['shop']}, with delivery.")
     return {
         'title': f'Same {name}, {gap_s} apart',
         'hook': hook, 'setup': setup, 'reveal': reveal,

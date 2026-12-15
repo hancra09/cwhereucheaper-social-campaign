@@ -236,7 +236,7 @@ def build_spec(cfg, narration, photo):
             'cheap': {'shop': cheap['shop'], 'price': _fmt(cheap.get('total') or cheap['price']), 'when': _date(deal['found_sast'], cheap.get('checked', ''))},
             'flip': {'top': 'CHEAPEST', 'shop': cheap['shop'], 'price': _fmt(cheap.get('total') or cheap['price']), 'line': 'save ' + _fmt(gap), 'small': 'delivery included'},
             'hook': [['SAME ITEM.', 'white'], ['DIFFERENT PRICE.', 'sun']],
-            'reveal': [[f'R{int(gap)} CHEAPER', 'sun'], ['with delivery', 'white']],
+            'reveal': [[f'R{round(gap)} CHEAPER', 'sun'], ['with delivery', 'white']],
             'rows': [[cheap['shop'], _fmt(cheap.get('total') or cheap['price']), 'Cheapest'], [dear['shop'], _fmt(dear.get('total') or dear['price']), '']],
             'query': (cfg.get('site_query') or deal.get('query') or short).lower()[:28],
         }

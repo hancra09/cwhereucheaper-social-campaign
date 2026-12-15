@@ -8,7 +8,9 @@ import urllib.error
 
 BRANCH = 'public-video-cache'
 TAG = re.compile(r'^20\d{6}-(early|am|pm)$')
-CACHE_FILE = re.compile(r'^20\d{6}-(early|am|pm)(-creative-v[2-8])?\.mp4$')
+# Any creative version. Until 15 Dec 2026 this allowed only v2-v8, so every refresh dropped the
+# v10 (3D) files from the cache and Buffer's 08:00 posts on 15 Dec failed: "media URL not public".
+CACHE_FILE = re.compile(r'^20\d{6}-(early|am|pm)(-creative-v\d{1,2})?\.mp4$')
 
 
 def version(path):
@@ -44,7 +46,7 @@ def publish(tag, source, *, gh, request, repo, now):
     allowed = {
         f'https://github.com/{repo}/releases/download/{tag}/video{suffix}.mp4':
             (f'video{suffix}.mp4', f'{tag}{suffix}.mp4')
-        for suffix in ('', '-creative-v2', '-creative-v3', '-creative-v4', '-creative-v5', '-creative-v6', '-creative-v7', '-creative-v8', '-creative-v9', '-creative-v10')
+        for suffix in ('',) + tuple(f'-creative-v{n}' for n in range(2, 13))
     }
     if source not in allowed:
         raise ValueError('Only the exact archived campaign video may be cached')

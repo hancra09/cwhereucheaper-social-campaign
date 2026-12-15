@@ -764,6 +764,71 @@ def rerender_3d(now, *, limit=2):
     refresh_media(now)
 
 
+REDO_ASSET = 'video-creative-v11.mp4'  # v11 (15 Dec 2026): deal prices include delivery
+
+
+def redo_delivery(now, *, limit=2):
+    """Owner 15 Dec 2026: "delete all the videos and create new videos that now include delivery
+    fees added to price". For every still-scheduled slot in the next 48 hours: pick the slot's item
+    again (deals now compare price + delivery), render a new 3D video, and replace the video and
+    caption on the same scheduled Buffer posts (same ids and times). At most `limit` renders a run."""
+    posts = {p['id']: p for p in existing_posts(now=now)}
+    done = 0
+    for day, slot in future_slots(now):
+        tag = day.strftime('%Y%m%d') + '-' + slot
+        release = read_release(tag)
+        ledger = json.loads(release['body'] or '{}') if release else {}
+        if not ledger.get('posts') or ledger.get('delivery_redo'):
+            continue
+        if ledger.get('growth_test') or ledger.get('growth_test_pending') or (ledger.get('content') or {}).get('response_request_id'):
+            continue
+        due = dt.datetime.combine(day, SLOTS[slot], SAST)
+        if due < now + dt.timedelta(minutes=50):
+            continue
+        existing = next((a for a in release.get('assets', []) if a['name'] == REDO_ASSET), None)
+        if not existing and done >= limit:
+            break
+        item = scheduled_item(day, slot)
+        if existing:
+            url = existing['browser_download_url']
+        else:
+            from creative_engine import render_video
+            with tempfile.TemporaryDirectory(prefix='cwuc-redo-') as directory:
+                work = Path(directory); video = work / REDO_ASSET
+                metadata = render_video(item, tag, video, work)
+                url = upload_creative_file(release, REDO_ASSET, video.read_bytes(), 'video/mp4')['browser_download_url']
+                upload_creative_file(release, 'creative-v11.json', json.dumps(metadata, indent=2, default=str).encode(), 'application/json')
+                upload_creative_file(release, 'creative-v11-contact-sheet.jpg', (work / 'contact-sheet.jpg').read_bytes(), 'image/jpeg')
+            done += 1
+        ledger.setdefault('pre_delivery', {'content': ledger.get('content'), 'video': ledger.get('video')})
+        ledger['content'] = item
+        ledger['video'] = url
+        save(release, ledger)
+        public = delivery_url(tag, url, now)
+        _BUFFER_CACHE.clear()
+        posts = {p['id']: p for p in existing_posts(now=now)}
+        for service, recorded in list(ledger['posts'].items()):
+            before = posts.get(recorded.get('id'))
+            if not before or before['status'] != 'scheduled':
+                print('REDO SKIP: no scheduled post for ' + tag + '/' + service, flush=True)
+                continue
+            text = caption(item, service, tag)
+            result = buffer('mutation($input:EditPostInput!){editPost(input:$input){... on PostActionSuccess{post{' + POST_FIELDS + '}} ... on MutationError{message}}}',
+                {'input': {'id': before['id'], 'text': text, 'assets': [{'video': {'url': public}}],
+                           'metadata': native_metadata(service, item)}})['editPost']
+            after = result.get('post')
+            if not after:
+                raise RuntimeError('Buffer edit refused for ' + tag + '/' + service + ': ' + str(result.get('message')))
+            if any(after[k] != before[k] for k in ('id', 'channelId', 'dueAt', 'status')):
+                raise RuntimeError('Buffer edit changed the post schedule: ' + tag + '/' + service)
+            ledger['posts'][service] = after
+            save(release, ledger)
+            print('NEW VIDEO scheduled: ' + tag + '/' + service + '/' + after['id'] + ' ' + str(item.get('title')), flush=True)
+        ledger['delivery_redo'] = True
+        ledger['delivery_video'] = public
+        save(release, ledger)
+
+
 def test_3d(now):
     """Render one real deal video in the 3D style to ./test-3d (uploaded as a run artifact). No posting."""
     from entertainment import _deal_item
@@ -1236,7 +1301,7 @@ def review():
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument('--mode', choices=['scheduled', 'preflight', 'bootstrap', 'smoke', 'audit', 'review', 'prepare', 'prime', 'refresh-media', 'rerender-3d', 'test-3d', 'upgrade-creative', 'growth-test', 'viewer-response'], default='scheduled')
+    p.add_argument('--mode', choices=['scheduled', 'preflight', 'bootstrap', 'smoke', 'audit', 'review', 'prepare', 'prime', 'refresh-media', 'rerender-3d', 'redo-delivery', 'test-3d', 'upgrade-creative', 'growth-test', 'viewer-response'], default='scheduled')
     p.add_argument('--request-topic', default='')
     p.add_argument('--request-id', default='')
     p.add_argument('--request-subject', default='')
@@ -1264,6 +1329,9 @@ def main():
         return
     if args.mode == 'rerender-3d':
         rerender_3d(now)
+        return
+    if args.mode == 'redo-delivery':
+        redo_delivery(now)
         return
     if args.mode == 'test-3d':
         test_3d(now)

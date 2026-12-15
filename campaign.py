@@ -836,6 +836,50 @@ def redo_delivery(now, *, limit=2):
         save(release, ledger)
 
 
+def post_now(now, *, slot='early'):
+    """Owner 15 Dec 2026 09:16: "make a video for this morning and manually upload it to facebook,
+    instagram and TikTok". Renders a new delivery-included video for today's slot (avoiding
+    products already queued) and shares it now on every connected channel."""
+    import deals
+    from creative_engine import render_video
+    day = now.date()
+    tag = day.strftime('%Y%m%d') + '-' + slot
+    release = read_release(tag)
+    ledger = json.loads(release['body'] or '{}') if release else {}
+    if ledger.get('manual_posts'):
+        print('Already shared now: ' + tag, flush=True)
+        return
+    for d, s in future_slots(now):
+        queued = json.loads((read_release(d.strftime('%Y%m%d') + '-' + s) or {}).get('body') or '{}')
+        cheap = ((queued.get('content') or {}).get('deal') or {}).get('cheap') or {}
+        if cheap.get('name') and deals.key(cheap['name']):
+            deals.USED.add(deals.key(cheap['name']))
+    item = scheduled_item(day, slot)
+    asset = 'video-creative-v11-now.mp4'
+    with tempfile.TemporaryDirectory(prefix='cwuc-now-') as directory:
+        work = Path(directory); video = work / asset
+        metadata = render_video(item, tag, video, work)
+        url = upload_creative_file(release, 'video-creative-v12.mp4', video.read_bytes(), 'video/mp4')['browser_download_url']
+        upload_creative_file(release, 'creative-v12.json', json.dumps(metadata, indent=2, default=str).encode(), 'application/json')
+        upload_creative_file(release, 'creative-v12-contact-sheet.jpg', (work / 'contact-sheet.jpg').read_bytes(), 'image/jpeg')
+    public = delivery_url(tag, url, now)
+    ledger['manual_content'] = item
+    ledger['manual_video'] = public
+    ledger.setdefault('manual_posts', {})
+    save(release, ledger)
+    for service, channel in slot_channels(tag).items():
+        inp = {'channelId': channel, 'text': caption(item, service, tag), 'assets': [{'video': {'url': public}}],
+               'metadata': native_metadata(service, item), 'schedulingType': 'automatic', 'mode': 'shareNow',
+               'needsApproval': False, 'aiAssisted': True}
+        result = buffer('mutation($input:CreatePostInput!){createPost(input:$input){... on PostActionSuccess{post{' + POST_FIELDS + '}} ... on MutationError{message}}}', {'input': inp})['createPost']
+        if 'post' not in result:
+            print('::warning::Buffer refused ' + service + ': ' + str(result.get('message')), flush=True)
+            continue
+        ledger['manual_posts'][service] = result['post']
+        save(release, ledger)
+        print('SHARED NOW: ' + tag + '/' + service + '/' + result['post']['id'] + ' ' + str(item.get('title')), flush=True)
+
+
 def test_3d(now):
     """Render one real deal video in the 3D style to ./test-3d (uploaded as a run artifact). No posting."""
     from entertainment import _deal_item
@@ -1308,7 +1352,7 @@ def review():
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument('--mode', choices=['scheduled', 'preflight', 'bootstrap', 'smoke', 'audit', 'review', 'prepare', 'prime', 'refresh-media', 'rerender-3d', 'redo-delivery', 'test-3d', 'upgrade-creative', 'growth-test', 'viewer-response'], default='scheduled')
+    p.add_argument('--mode', choices=['scheduled', 'preflight', 'bootstrap', 'smoke', 'audit', 'review', 'prepare', 'prime', 'refresh-media', 'rerender-3d', 'redo-delivery', 'post-now', 'test-3d', 'upgrade-creative', 'growth-test', 'viewer-response'], default='scheduled')
     p.add_argument('--request-topic', default='')
     p.add_argument('--request-id', default='')
     p.add_argument('--request-subject', default='')
@@ -1336,6 +1380,9 @@ def main():
         return
     if args.mode == 'rerender-3d':
         rerender_3d(now)
+        return
+    if args.mode == 'post-now':
+        post_now(now)
         return
     if args.mode == 'redo-delivery':
         redo_delivery(now)

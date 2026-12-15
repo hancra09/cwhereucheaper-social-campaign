@@ -52,7 +52,7 @@ class CreativeSafety(unittest.TestCase):
   deal=deals.find_deal(dt.date(2026,12,2),'am',fetcher=lambda q:html,now=now)
   self.assertEqual((deal['cheap']['shop'],deal['dear']['shop'],deal['gap']),('Takealot','Pick n Pay',15.99))
   story=deals.deal_story(deal)
-  self.assertIn('R264 at Takealot vs R279.99 at Pick n Pay, each with the shop',story['caption'])
+  self.assertIn('R264 at Takealot (R189 + R75 delivery) vs R279.99 at Pick n Pay (R279.99 + free delivery), with each shop',story['caption'])
   self.assertIn('confirm at the shop',story['caption'])
   self.assertIn('1 Dec, 06:49',story['caption'])
   self.assertEqual(story['setup'][0],'JACOBS KRONUNG 200G')

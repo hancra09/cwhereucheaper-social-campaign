@@ -769,7 +769,7 @@ def rerender_3d(now, *, limit=2):
 REDO_ASSET = 'video-creative-v11.mp4'  # v11 (15 Dec 2026): deal prices include delivery
 
 
-def redo_delivery(now, *, limit=2):
+def redo_delivery(now, *, limit=2, asset=REDO_ASSET, flag='delivery_redo', meta='creative-v11'):
     """Owner 15 Dec 2026: "delete all the videos and create new videos that now include delivery
     fees added to price". For every still-scheduled slot in the next 48 hours: pick the slot's item
     again (deals now compare price + delivery), render a new 3D video, and replace the video and
@@ -780,14 +780,14 @@ def redo_delivery(now, *, limit=2):
         tag = day.strftime('%Y%m%d') + '-' + slot
         release = read_release(tag)
         ledger = json.loads(release['body'] or '{}') if release else {}
-        if not ledger.get('posts') or ledger.get('delivery_redo'):
+        if not ledger.get('posts') or ledger.get(flag):
             continue
         if ledger.get('growth_test') or ledger.get('growth_test_pending') or (ledger.get('content') or {}).get('response_request_id'):
             continue
         due = dt.datetime.combine(day, SLOTS[slot], SAST)
         if due < now + dt.timedelta(minutes=50):
             continue
-        existing = next((a for a in release.get('assets', []) if a['name'] == REDO_ASSET), None)
+        existing = next((a for a in release.get('assets', []) if a['name'] == asset), None)
         if not existing and done >= limit:
             break
         item = scheduled_item(day, slot)
@@ -796,16 +796,16 @@ def redo_delivery(now, *, limit=2):
         else:
             from creative_engine import render_video
             with tempfile.TemporaryDirectory(prefix='cwuc-redo-') as directory:
-                work = Path(directory); video = work / REDO_ASSET
+                work = Path(directory); video = work / asset
                 try:
                     metadata = render_video(item, tag, video, work)
                 except ValueError as error:
                     print('REDO FAILED for ' + tag + ': ' + str(error), flush=True)
                     done += 1
                     continue
-                url = upload_creative_file(release, REDO_ASSET, video.read_bytes(), 'video/mp4')['browser_download_url']
-                upload_creative_file(release, 'creative-v11.json', json.dumps(metadata, indent=2, default=str).encode(), 'application/json')
-                upload_creative_file(release, 'creative-v11-contact-sheet.jpg', (work / 'contact-sheet.jpg').read_bytes(), 'image/jpeg')
+                url = upload_creative_file(release, asset, video.read_bytes(), 'video/mp4')['browser_download_url']
+                upload_creative_file(release, meta + '.json', json.dumps(metadata, indent=2, default=str).encode(), 'application/json')
+                upload_creative_file(release, meta + '-contact-sheet.jpg', (work / 'contact-sheet.jpg').read_bytes(), 'image/jpeg')
             done += 1
         ledger.setdefault('pre_delivery', {'content': ledger.get('content'), 'video': ledger.get('video')})
         ledger['content'] = item
@@ -831,7 +831,7 @@ def redo_delivery(now, *, limit=2):
             ledger['posts'][service] = after
             save(release, ledger)
             print('NEW VIDEO scheduled: ' + tag + '/' + service + '/' + after['id'] + ' ' + str(item.get('title')), flush=True)
-        ledger['delivery_redo'] = True
+        ledger[flag] = True
         ledger['delivery_video'] = public
         save(release, ledger)
 
@@ -1365,7 +1365,7 @@ def review():
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument('--mode', choices=['scheduled', 'preflight', 'bootstrap', 'smoke', 'audit', 'review', 'prepare', 'prime', 'refresh-media', 'rerender-3d', 'redo-delivery', 'post-now', 'ad-video', 'test-3d', 'upgrade-creative', 'growth-test', 'viewer-response'], default='scheduled')
+    p.add_argument('--mode', choices=['scheduled', 'preflight', 'bootstrap', 'smoke', 'audit', 'review', 'prepare', 'prime', 'refresh-media', 'rerender-3d', 'redo-delivery', 'redo-parts', 'post-now', 'ad-video', 'test-3d', 'upgrade-creative', 'growth-test', 'viewer-response'], default='scheduled')
     p.add_argument('--request-topic', default='')
     p.add_argument('--request-id', default='')
     p.add_argument('--request-subject', default='')
@@ -1402,6 +1402,10 @@ def main():
         return
     if args.mode == 'redo-delivery':
         redo_delivery(now)
+        return
+    if args.mode == 'redo-parts':
+        # Owner 15 Dec 2026 18:51: queued videos show item price + delivery fee and the total.
+        redo_delivery(now, limit=3, asset='video-creative-v13.mp4', flag='parts_redo', meta='creative-v13')
         return
     if args.mode == 'test-3d':
         test_3d(now)

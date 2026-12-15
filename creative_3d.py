@@ -282,6 +282,11 @@ def build_spec(cfg, narration, photo):
         'beats': beats, 'duration': duration, 'captions': lines, 'legal': legal[:3], 'seed': sum(map(ord, cfg.get('title', 'x'))) % 1000,
         'end': [['Search free.', 'white'], ['Link in bio.', 'sun']] if not cfg.get('giveaway') else [[end_head.title(), 'white'], ['Link in bio.', 'sun']],
     })
+    # Paid ads (owner 15 Dec 2026): their own end card and price note; the ad's button replaces "link in bio".
+    if cfg.get('end_card'):
+        spec['end'] = [list(row) for row in cfg['end_card']]
+    if cfg.get('legal_note'):
+        spec['legal'] = [cfg['legal_note']] + [line for line in spec['legal'] if 'Illustrative' not in line][:2]
     return spec
 
 

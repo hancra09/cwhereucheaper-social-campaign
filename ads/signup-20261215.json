@@ -1,0 +1,57 @@
+{
+  "slot": "ad-signup-20261215",
+  "content": {
+    "title": "Your usual shopping, watched for free",
+    "creative_version": "creative-v8",
+    "theme": "signup-ad",
+    "format": "pov",
+    "asset": "basket.png",
+    "style": "Playful",
+    "is_example": false,
+    "site_query": "paul mitchell shampoo",
+    "tags": [
+      [
+        "EVERYTHINGHAIR",
+        "R520"
+      ],
+      [
+        "SPLUSH",
+        "R383"
+      ]
+    ],
+    "beats": [
+      [
+        "YOUR SHOPPING. CHEAPER.",
+        "Not twenty litres of oil. Just the things you buy every month."
+      ],
+      [
+        "SAME SHAMPOO. R137 APART.",
+        "Same shampoo, delivery included: R520 at one shop, R383 at another."
+      ],
+      [
+        "WE EMAIL YOU",
+        "Save your items. We check the shops every day and email you when it's cheaper."
+      ],
+      [
+        "DELIVERY INCLUDED",
+        "Every price includes the shop's delivery fee. No nasty surprises."
+      ],
+      [
+        "FREE \u00b7 10 SECONDS",
+        "Sign up free. No password needed."
+      ]
+    ],
+    "end_card": [
+      [
+        "Sign up free.",
+        "white"
+      ],
+      [
+        "Tap below.",
+        "sun"
+      ]
+    ],
+    "legal_note": "Prices incl. each shop's standard delivery, checked 15 Dec 2026. Prices change; confirm at the shop.",
+    "script": "Not twenty litres of oil. Just the things you buy every month. Same shampoo, delivery included: R520 at one shop, R383 at another. Save your items. We check the shops every day and email you when it's cheaper. Every price includes the shop's delivery fee. No nasty surprises. Sign up free. No password needed."
+  }
+}

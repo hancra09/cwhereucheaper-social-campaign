@@ -880,6 +880,19 @@ def post_now(now, *, slot='early'):
         print('SHARED NOW: ' + tag + '/' + service + '/' + result['post']['id'] + ' ' + str(item.get('title')), flush=True)
 
 
+def ad_video(now):
+    """Owner 15 Dec 2026: a paid-ad video aimed at sign-ups. Renders ads/<REQUEST_SUBJECT>.json to
+    ./test-3d (kept as a run artifact). Nothing is posted; the ad itself is set up separately."""
+    from creative_engine import render_video
+    name = re.sub(r'[^a-z0-9-]', '', os.environ.get('REQUEST_SUBJECT', '').strip().lower()) or 'signup-20261215'
+    data = json.loads((ROOT / 'ads' / (name + '.json')).read_text())
+    out = ROOT / 'test-3d'
+    out.mkdir(exist_ok=True)
+    meta = render_video(data['content'], data['slot'], out / 'test-3d.mp4', out)
+    (out / 'result.json').write_text(json.dumps(meta, indent=2, default=str))
+    print('AD VIDEO:', data['content']['title'], flush=True)
+
+
 def test_3d(now):
     """Render one real deal video in the 3D style to ./test-3d (uploaded as a run artifact). No posting."""
     from entertainment import _deal_item
@@ -1352,7 +1365,7 @@ def review():
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument('--mode', choices=['scheduled', 'preflight', 'bootstrap', 'smoke', 'audit', 'review', 'prepare', 'prime', 'refresh-media', 'rerender-3d', 'redo-delivery', 'post-now', 'test-3d', 'upgrade-creative', 'growth-test', 'viewer-response'], default='scheduled')
+    p.add_argument('--mode', choices=['scheduled', 'preflight', 'bootstrap', 'smoke', 'audit', 'review', 'prepare', 'prime', 'refresh-media', 'rerender-3d', 'redo-delivery', 'post-now', 'ad-video', 'test-3d', 'upgrade-creative', 'growth-test', 'viewer-response'], default='scheduled')
     p.add_argument('--request-topic', default='')
     p.add_argument('--request-id', default='')
     p.add_argument('--request-subject', default='')
@@ -1380,6 +1393,9 @@ def main():
         return
     if args.mode == 'rerender-3d':
         rerender_3d(now)
+        return
+    if args.mode == 'ad-video':
+        ad_video(now)
         return
     if args.mode == 'post-now':
         post_now(now)

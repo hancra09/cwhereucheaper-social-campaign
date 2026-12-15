@@ -194,7 +194,8 @@ def _parts(x):
     if x.get('total') is None:
         return ''
     fee = round(float(x['total']) - float(x['price']), 2)
-    return f"{_fmt(x['price'])} + free delivery" if fee < 0.005 else f"{_fmt(x['price'])} + {_fmt(fee)} delivery"
+    short = lambda v: _fmt(v).replace('.00', '')
+    return f"{short(x['price'])} + free delivery" if fee < 0.005 else f"{short(x['price'])} + {short(fee)} delivery"
 
 
 def _short(name, limit=34):

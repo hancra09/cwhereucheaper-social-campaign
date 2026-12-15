@@ -100,14 +100,14 @@ function drawScreen(t) {
   g.fillStyle = INK; fit(g, q, "500", 44, w - 150); g.fillText(q.slice(0, n) + (Math.floor(t * 2) % 2 && n < q.length ? "|" : ""), 70, 355);
   S.rows.forEach(([shop, price, tag, parts], i) => {
     const a = s0 + 1.0 + i * .3, p = easeOut(prog(t, a, a + .5)); if (p <= 0) return;
-    const y = 450 + i * 230, x = 36 + (1 - p) * 700, col = tag ? GREEN : PINK, tx = prodOK ? 130 : 30;
+    const y = 450 + i * 230, x = 36 + (1 - p) * 700, col = tag ? GREEN : PINK, pw = Math.min(156 * ratio, 170), tx = prodOK ? 24 + pw + 20 : 30;
     g.globalAlpha = p; g.fillStyle = "#fff"; rr(g, x, y, w - 72, 200, 30); g.fill(); g.lineWidth = 6; g.strokeStyle = NAVY; g.stroke();
-    if (prodOK) g.drawImage(prodImg, x + 24, y + 22, 156 * ratio, 156);
-    g.fillStyle = INK; fit(g, label, "700", 40, 380); g.fillText(label, x + tx, y + 56);
+    if (prodOK) g.drawImage(prodImg, x + 24, y + 22 + (156 - pw / ratio) / 2, pw, pw / ratio);
+    g.fillStyle = INK; fit(g, label, "700", 40, w - 72 - tx - (tag ? 240 : 40)); g.fillText(label, x + tx, y + 56);
     g.font = "500 36px Inter"; g.fillStyle = "#4A5A6A"; g.fillText((/^usual/i.test(shop) ? "" : "at ") + shop, x + tx, y + 100);
-    if (parts) { fit(g, parts, "500", 26, w - 72 - tx - 250); g.fillStyle = "#4A5A6A"; g.fillText(parts, x + tx, y + 136); }
-    g.font = "800 60px Bricolage"; g.fillStyle = col; g.textAlign = "right"; g.fillText(price, x + w - 110, y + 150); g.textAlign = "left";
-    if (tag) { g.fillStyle = SUN; rr(g, x + tx, y + 148, 190, 40, 20); g.fill(); g.fillStyle = INK; g.font = "700 26px Inter"; g.fillText(tag, x + tx + 22, y + 176); }
+    if (parts) { fit(g, parts, "600", 26, w - 72 - tx - 40); g.fillStyle = INK; g.fillText(parts, x + tx, y + 182); }
+    g.font = "800 60px Bricolage"; g.fillStyle = col; g.textAlign = "right"; g.fillText(price, x + w - 110, y + 140); g.textAlign = "left";
+    if (tag) { g.fillStyle = SUN; rr(g, x + w - 72 - 210, y + 18, 186, 40, 20); g.fill(); g.fillStyle = INK; g.font = "700 26px Inter"; g.fillText(tag, x + w - 72 - 188, y + 46); }
     g.globalAlpha = 1;
   });
   screenTex.needsUpdate = true;

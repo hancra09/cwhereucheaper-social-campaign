@@ -42,6 +42,8 @@ AUDIT_DAYS = 7
 DAILY_RENDER_LIMIT = 3
 # Slots the owner has retired: they can no longer run and the audit should stop failing on them.
 RETIRED_SLOTS = {
+    '20261215-early': 'Owner deleted the three failed posts on 2026-12-15 09:14 SAST: the video file had been '
+                      'dropped from the delivery cache (v2-v8 only rule), so all three failed at 08:00.',
     '20261203-am': 'Owner approved 2026-12-06 08:46 SAST: render cut off by the 28-minute workflow '
                    'limit on 1 Dec (run 46756293404); nothing was sent; too late to post.',
     '20261211-early': 'Owner reported 2026-12-11 08:49 SAST: narration ran past the 28-second limit '

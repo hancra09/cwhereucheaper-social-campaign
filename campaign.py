@@ -795,7 +795,12 @@ def redo_delivery(now, *, limit=2):
             from creative_engine import render_video
             with tempfile.TemporaryDirectory(prefix='cwuc-redo-') as directory:
                 work = Path(directory); video = work / REDO_ASSET
-                metadata = render_video(item, tag, video, work)
+                try:
+                    metadata = render_video(item, tag, video, work)
+                except ValueError as error:
+                    print('REDO FAILED for ' + tag + ': ' + str(error), flush=True)
+                    done += 1
+                    continue
                 url = upload_creative_file(release, REDO_ASSET, video.read_bytes(), 'video/mp4')['browser_download_url']
                 upload_creative_file(release, 'creative-v11.json', json.dumps(metadata, indent=2, default=str).encode(), 'application/json')
                 upload_creative_file(release, 'creative-v11-contact-sheet.jpg', (work / 'contact-sheet.jpg').read_bytes(), 'image/jpeg')

@@ -272,7 +272,8 @@ def deal_story(deal):
         return None
     gap_s = money(gap)
     # Owner 14 Dec 2026 (3D video ads): short, punchy, the saving said in rand.
-    hook = ('SAME ITEM. DIFFERENT PRICE.', f'Same {name}. Two shops. Very different prices.')
+    spoken = ' '.join(re.split(r'[,|(]', name)[0].split()[:5])  # long names pushed narration past 28 s
+    hook = ('SAME ITEM. DIFFERENT PRICE.', f'Same {spoken}. Two shops. Very different prices.')
     # Owner 15 Dec 2026: both figures include delivery; kept short so the narration stays under 28 s.
     setup = (short_name(name), f"With delivery: {dear['shop']} {money(dear['total'])}, {cheap['shop']} {money(cheap['total'])}.")
     reveal = (f"{gap_s} CHEAPER", f"That's {gap_s} cheaper at {cheap['shop']}.")

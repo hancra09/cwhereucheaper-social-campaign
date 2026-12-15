@@ -103,7 +103,7 @@ function drawScreen(t) {
     const y = 450 + i * 230, x = 36 + (1 - p) * 700, col = tag ? GREEN : PINK, pw = Math.min(156 * ratio, 170), tx = prodOK ? 24 + pw + 20 : 30;
     g.globalAlpha = p; g.fillStyle = "#fff"; rr(g, x, y, w - 72, 200, 30); g.fill(); g.lineWidth = 6; g.strokeStyle = NAVY; g.stroke();
     if (prodOK) g.drawImage(prodImg, x + 24, y + 22 + (156 - pw / ratio) / 2, pw, pw / ratio);
-    g.fillStyle = INK; fit(g, label, "700", 40, w - 72 - tx - (tag ? 240 : 40)); g.fillText(label, x + tx, y + 56);
+    g.fillStyle = INK; const maxL = w - 72 - tx - (tag ? 250 : 40); fit(g, label, "700", 40, maxL); let lab = label; while (lab.length > 4 && g.measureText(lab).width > maxL) lab = lab.slice(0, -2) + "…"; g.fillText(lab, x + tx, y + 56);
     g.font = "500 36px Inter"; g.fillStyle = "#4A5A6A"; g.fillText((/^usual/i.test(shop) ? "" : "at ") + shop, x + tx, y + 100);
     if (parts) { fit(g, parts, "600", 26, w - 72 - tx - 40); g.fillStyle = INK; g.fillText(parts, x + tx, y + 182); }
     g.font = "800 60px Bricolage"; g.fillStyle = col; g.textAlign = "right"; g.fillText(price, x + w - 110, y + 140); g.textAlign = "left";

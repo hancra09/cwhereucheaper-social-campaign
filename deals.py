@@ -220,6 +220,23 @@ def money(v):
     return f'R{v:.2f}'.replace('.00', '') if v == int(v) else f'R{v:.2f}'
 
 
+def fee_of(x):
+    """Delivery fee in rand (0 = free), from the listing's price and delivered total."""
+    if x.get('total') is None:
+        return None
+    return round(float(x['total']) - float(x['price']), 2)
+
+
+def parts(x, spoken=False):
+    """Owner 15 Dec 2026 (evening): show both prices. 'R440 + R80 delivery' / 'R383 + free delivery'."""
+    fee = fee_of(x)
+    if fee is None:
+        return money(x['price'])
+    if spoken:
+        return f"{money(x['price'])}, free delivery" if fee < 0.005 else f"{money(x['price'])} plus {money(fee)} delivery"
+    return f"{money(x['price'])} + free delivery" if fee < 0.005 else f"{money(x['price'])} + {money(fee)} delivery"
+
+
 def find_deal(day, slot, *, fetcher=None, now=None):
     if fetcher is None:
         if not live_enabled():
@@ -275,15 +292,17 @@ def deal_story(deal):
     spoken = ' '.join(re.split(r'[,|(]', name)[0].split()[:5])  # long names pushed narration past 28 s
     hook = ('SAME ITEM. DIFFERENT PRICE.', f'Same {spoken}. Two shops. Very different prices.')
     # Owner 15 Dec 2026: both figures include delivery; kept short so the narration stays under 28 s.
-    setup = (short_name(name), f"With delivery: {dear['shop']} {money(dear['total'])}, {cheap['shop']} {money(cheap['total'])}.")
-    reveal = (f"{gap_s} CHEAPER", f"That's {gap_s} cheaper at {cheap['shop']}.")
+    # Owner 15 Dec 2026 (evening): item price and delivery fee both said, then the saving on the totals.
+    setup = (short_name(name), f"{dear['shop']}: {parts(dear, True)}. {cheap['shop']}: {parts(cheap, True)}.")
+    reveal = (f"{gap_s} CHEAPER", f"That's {gap_s} cheaper at {cheap['shop']}, delivery included.")
     return {
         'title': f'Same {name}, {gap_s} apart',
         'hook': hook, 'setup': setup, 'reveal': reveal,
         'tags': ((dear['shop'][:18].upper(), money(dear['total'])), (cheap['shop'][:18].upper(), money(cheap['total']))),
         'compare': (((dear['shop'][:18].upper(), money(dear['total'])), (cheap['shop'][:18].upper(), money(cheap['total']))), 1),
-        'caption': (f"{name}: {money(cheap['total'])} at {cheap['shop']} vs {money(dear['total'])} at {dear['shop']}, "
-                    f"each with the shop's standard delivery fee "
+        'caption': (f"{name}: {money(cheap['total'])} at {cheap['shop']} ({parts(cheap)}) vs "
+                    f"{money(dear['total'])} at {dear['shop']} ({parts(dear)}), "
+                    f"with each shop's standard delivery fee, "
                     f"on CWhereUCheaper (checked {absolute(cheap['checked'], deal['found_sast'])} and "
                     f"{absolute(dear['checked'], deal['found_sast'])}). Prices and stock change, "
                     "so confirm at the shop. Search anything free, link in bio."),

@@ -57,7 +57,8 @@ function cardFace(opt) {
     if (opt.photo && prodOK) { const jh = 250, jw = jh * ratio; g.drawImage(prodImg, w / 2 - jw / 2, 40, jw, jh); y = 375; }
     if (opt.top) { fit(g, opt.top, "800", 64, w - 80); g.fillStyle = opt.fg; g.fillText(opt.top, w / 2, y - (opt.photo && prodOK ? 0 : 0)); y += 90; }
     fit(g, opt.shop, "800", 74, w - 80); g.fillStyle = opt.fg; g.fillText(opt.shop, w / 2, y); y += 155;
-    fit(g, opt.price, "800", 132, w - 60); g.fillStyle = opt.accent; g.fillText(opt.price, w / 2, y); y += 110;
+    fit(g, opt.price, "800", 132, w - 60); g.fillStyle = opt.accent; g.fillText(opt.price, w / 2, y); y += opt.parts ? 70 : 110;
+    if (opt.parts) { fit(g, opt.parts, "600", 36, w - 70); g.fillStyle = INK; g.fillText(opt.parts, w / 2, y); y += 70; }
     if (opt.line) { fit(g, opt.line, "600", 40, w - 70); g.fillStyle = opt.fg; g.fillText(opt.line, w / 2, y); y += 75; }
     if (opt.small) { fit(g, opt.small, "500", 34, w - 70); g.fillStyle = opt.smallColor || "#5B6B7C"; g.fillText(opt.small, w / 2, y); }
   });
@@ -70,9 +71,9 @@ function makeCard(front, backTex) {
   grp.scale.setScalar(.8); scene.add(grp); return grp;
 }
 const label = S.product.short || "";
-const dear = makeCard(cardFace({ bg: "#FFFFFF", fg: INK, accent: PINK, shop: S.dear.shop, price: S.dear.price, line: label, small: S.dear.when, photo: true }),
+const dear = makeCard(cardFace({ bg: "#FFFFFF", fg: INK, accent: PINK, shop: S.dear.shop, price: S.dear.price, parts: S.dear.parts, line: label, small: S.dear.when, photo: true }),
   cardFace({ bg: "#DDE6EF", fg: INK, accent: INK, shop: "", price: "" }));
-const cheap = makeCard(cardFace({ bg: "#FFFFFF", fg: INK, accent: GREEN, shop: S.cheap.shop, price: S.cheap.price, line: label, small: S.cheap.when, photo: true }),
+const cheap = makeCard(cardFace({ bg: "#FFFFFF", fg: INK, accent: GREEN, shop: S.cheap.shop, price: S.cheap.price, parts: S.cheap.parts, line: label, small: S.cheap.when, photo: true }),
   cardFace({ bg: SUN, fg: INK, accent: INK, top: S.flip.top, shop: S.flip.shop, price: S.flip.price, line: S.flip.line, small: S.flip.small, smallColor: INK }));
 
 // Coins.
@@ -97,15 +98,16 @@ function drawScreen(t) {
   const q = S.query, n = Math.floor(clamp((t - s0 - .2) / .8) * q.length);
   g.fillStyle = "#fff"; rr(g, 36, 290, w - 72, 100, 28); g.fill(); g.lineWidth = 6; g.strokeStyle = NAVY; g.stroke();
   g.fillStyle = INK; fit(g, q, "500", 44, w - 150); g.fillText(q.slice(0, n) + (Math.floor(t * 2) % 2 && n < q.length ? "|" : ""), 70, 355);
-  S.rows.forEach(([shop, price, tag], i) => {
+  S.rows.forEach(([shop, price, tag, parts], i) => {
     const a = s0 + 1.0 + i * .3, p = easeOut(prog(t, a, a + .5)); if (p <= 0) return;
     const y = 450 + i * 230, x = 36 + (1 - p) * 700, col = tag ? GREEN : PINK, tx = prodOK ? 130 : 30;
     g.globalAlpha = p; g.fillStyle = "#fff"; rr(g, x, y, w - 72, 200, 30); g.fill(); g.lineWidth = 6; g.strokeStyle = NAVY; g.stroke();
     if (prodOK) g.drawImage(prodImg, x + 24, y + 22, 156 * ratio, 156);
-    g.fillStyle = INK; fit(g, label, "700", 40, 380); g.fillText(label, x + tx, y + 64);
-    g.font = "500 36px Inter"; g.fillStyle = "#4A5A6A"; g.fillText((/^usual/i.test(shop) ? "" : "at ") + shop, x + tx, y + 120);
+    g.fillStyle = INK; fit(g, label, "700", 40, 380); g.fillText(label, x + tx, y + 56);
+    g.font = "500 36px Inter"; g.fillStyle = "#4A5A6A"; g.fillText((/^usual/i.test(shop) ? "" : "at ") + shop, x + tx, y + 100);
+    if (parts) { fit(g, parts, "500", 26, w - 72 - tx - 250); g.fillStyle = "#4A5A6A"; g.fillText(parts, x + tx, y + 136); }
     g.font = "800 60px Bricolage"; g.fillStyle = col; g.textAlign = "right"; g.fillText(price, x + w - 110, y + 150); g.textAlign = "left";
-    if (tag) { g.fillStyle = SUN; rr(g, x + tx, y + 140, 190, 44, 22); g.fill(); g.fillStyle = INK; g.font = "700 28px Inter"; g.fillText(tag, x + tx + 22, y + 171); }
+    if (tag) { g.fillStyle = SUN; rr(g, x + tx, y + 148, 190, 40, 20); g.fill(); g.fillStyle = INK; g.font = "700 26px Inter"; g.fillText(tag, x + tx + 22, y + 176); }
     g.globalAlpha = 1;
   });
   screenTex.needsUpdate = true;

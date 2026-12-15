@@ -390,14 +390,16 @@ class QuickPriceDeals(unittest.TestCase):
         import datetime as _dt
         import deals
         data = {'groups': [{'name': 'Nescafe Gold 200g', 'full': 'Nescafe Gold Instant Coffee 200 g',
-                            'offers': [{'shop': 'Amazon', 'price': 139.95, 'seen': '2026-12-14 13:01'},
-                                       {'shop': 'Takealot', 'price': 209.0, 'seen': '2026-12-14 02:29'}]}]}
+                            'offers': [{'shop': 'Amazon', 'price': 139.95, 'seen': '2026-12-14 13:01', 'total': None},
+                                       {'shop': 'Takealot', 'price': 209.0, 'seen': '2026-12-14 02:29', 'total': 284.0},
+                                       {'shop': 'Makro', 'price': 199.0, 'seen': '2026-12-14 03:00', 'total': 269.0}]}]}
         listings = deals.parse_quick(data)
-        self.assertEqual([x['checked'] for x in listings], ['14 Dec, 13:01', '14 Dec, 02:29'])
+        self.assertEqual([x['checked'] for x in listings], ['14 Dec, 13:01', '14 Dec, 02:29', '14 Dec, 03:00'])
         now = _dt.datetime(2026, 12, 14, 15, tzinfo=c.SAST)
         cheap, dear, gap = deals.best_pair(listings, now)
-        self.assertEqual((cheap['shop'], dear['shop'], gap), ('Amazon', 'Takealot', 69.05))
+        # Owner 15 Dec 2026: Amazon's delivery is unconfirmed, so it is left out; Makro vs Takealot with delivery.
+        self.assertEqual((cheap['shop'], dear['shop'], gap), ('Makro', 'Takealot', 15.0))
         deals.USED.clear()
         found = deals.find_deal(now.date(), 'pm', fetcher=lambda q: listings, now=now)
-        self.assertEqual(found['gap'], 69.05)
+        self.assertEqual(found['gap'], 15.0)
         deals.USED.clear()

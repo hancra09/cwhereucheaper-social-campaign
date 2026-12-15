@@ -231,16 +231,17 @@ def build_spec(cfg, narration, photo):
         spec = {
             'kind': 'deal',
             'product': {'name': name, 'short': short, 'photo': photo and photo['file'], 'ratio': photo and photo['ratio']},
-            'dear': {'shop': dear['shop'], 'price': _fmt(dear['price']), 'when': _date(deal['found_sast'], dear.get('checked', ''))},
-            'cheap': {'shop': cheap['shop'], 'price': _fmt(cheap['price']), 'when': _date(deal['found_sast'], cheap.get('checked', ''))},
-            'flip': {'top': 'CHEAPEST', 'shop': cheap['shop'], 'price': _fmt(cheap['price']), 'line': 'save ' + _fmt(gap), 'small': 'same item, same size'},
+            # Owner 15 Dec 2026: the shown prices are price + each shop's delivery fee.
+            'dear': {'shop': dear['shop'], 'price': _fmt(dear.get('total') or dear['price']), 'when': _date(deal['found_sast'], dear.get('checked', ''))},
+            'cheap': {'shop': cheap['shop'], 'price': _fmt(cheap.get('total') or cheap['price']), 'when': _date(deal['found_sast'], cheap.get('checked', ''))},
+            'flip': {'top': 'CHEAPEST', 'shop': cheap['shop'], 'price': _fmt(cheap.get('total') or cheap['price']), 'line': 'save ' + _fmt(gap), 'small': 'delivery included'},
             'hook': [['SAME ITEM.', 'white'], ['DIFFERENT PRICE.', 'sun']],
-            'reveal': [[f'R{int(gap)} CHEAPER', 'sun'], ['same item · same size', 'white']],
-            'rows': [[cheap['shop'], _fmt(cheap['price']), 'Cheapest'], [dear['shop'], _fmt(dear['price']), '']],
+            'reveal': [[f'R{int(gap)} CHEAPER', 'sun'], ['with delivery', 'white']],
+            'rows': [[cheap['shop'], _fmt(cheap.get('total') or cheap['price']), 'Cheapest'], [dear['shop'], _fmt(dear.get('total') or dear['price']), '']],
             'query': (cfg.get('site_query') or deal.get('query') or short).lower()[:28],
         }
         when = ' and '.join(dict.fromkeys(x.replace('checked ', '') for x in (spec['dear']['when'], spec['cheap']['when'])))
-        legal.insert(0, f"Prices: CWhereUCheaper checks, {when}. Prices change; confirm at the shop.")
+        legal.insert(0, f"Prices incl. each shop's standard delivery: CWhereUCheaper checks, {when}. Prices change; confirm at the shop.")
     else:
         tags = cfg.get('tags') or ()
         example = bool(cfg.get('is_example'))

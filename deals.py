@@ -103,8 +103,12 @@ def parse(html):
         price = re.search(r'R\s?(\d[\d,]*\.\d{2})', rest)
         if not (item['name'] and shop and price):
             continue
+        value = float(price.group(1).replace(',', ''))
+        fee = re.search(r'\+ R\s?(\d[\d ,]*(?:\.\d{2})?) delivery', rest)
+        total = (value + float(fee.group(1).replace(',', '').replace(' ', '')) if fee
+                 else value if re.search(r'\bfree delivery\b', rest) else None)
         out.append({'name': item['name'], 'shop': shop.group(1).strip(), 'checked': shop.group(2).strip(),
-                    'price': float(price.group(1).replace(',', '')),
+                    'price': value, 'total': None if total is None else round(total, 2),
                     'regional': bool(re.search(r'\bonly\b', rest, re.I))})
     return out
 
@@ -137,22 +141,23 @@ def best_pair(listings, now, exclude=()):
     groups = {}
     for x in listings:
         k = key(x['name'])
-        if k and k not in exclude and not x['regional'] and recent(x['checked'], now):
+        if (k and k not in exclude and not x['regional'] and recent(x['checked'], now)
+                and x.get('total') is not None):
             groups.setdefault(k, []).append(x)
     best = None
     for items in groups.values():
         by_shop = {}
         for x in items:
-            if x['shop'] not in by_shop or x['price'] < by_shop[x['shop']]['price']:
+            if x['shop'] not in by_shop or x['total'] < by_shop[x['shop']]['total']:
                 by_shop[x['shop']] = x
         if len(by_shop) < 2:
             continue
-        cheap = min(by_shop.values(), key=lambda x: x['price'])
-        dear = max(by_shop.values(), key=lambda x: x['price'])
-        gap = round(dear['price'] - cheap['price'], 2)
-        if dear['price'] > 2 * cheap['price']:
+        cheap = min(by_shop.values(), key=lambda x: x['total'])
+        dear = max(by_shop.values(), key=lambda x: x['total'])
+        gap = round(dear['total'] - cheap['total'], 2)
+        if max(dear['price'], cheap['price']) > 2 * min(dear['price'], cheap['price']):
             continue  # over 2x apart is almost always a different size or pack, not a real gap
-        if gap >= MIN_GAP and gap >= MIN_GAP_SHARE * dear['price'] and (not best or gap > best[2]):
+        if gap >= MIN_GAP and gap >= MIN_GAP_SHARE * dear['total'] and (not best or gap > best[2]):
             best = (cheap, dear, gap)
     return best
 
@@ -196,7 +201,11 @@ def parse_quick(data):
                 price = float(offer['price'])
             except (KeyError, TypeError, ValueError):
                 continue
+            total = offer.get('total')
             out.append({'name': name, 'shop': str(offer.get('shop') or '').strip(), 'price': price,
+                        # Owner 15 Dec 2026: compare price + delivery; None = fee not confirmed (never used).
+                        'total': float(total) if isinstance(total, (int, float)) else None,
+                        'delivery': offer.get('delivery'),
                         'checked': f"{seen.day} {seen.strftime('%b')}, {seen.strftime('%H:%M')}",
                         'regional': False})
     return [x for x in out if x['name'] and x['shop']]
@@ -232,8 +241,8 @@ def find_deal(day, slot, *, fetcher=None, now=None):
         if pair:
             cheap, dear, gap = pair
             USED.add(key(cheap['name']))
-            print(f'DEAL ALERT {day}-{slot}: {query}: {cheap["name"]} {cheap["shop"]} R{cheap["price"]} vs '
-                  f'{dear["shop"]} R{dear["price"]}', flush=True)
+            print(f'DEAL ALERT {day}-{slot}: {query}: {cheap["name"]} {cheap["shop"]} R{cheap["total"]} vs '
+                  f'{dear["shop"]} R{dear["total"]} (with delivery)', flush=True)
             return {'query': query, 'asset': asset, 'cheap': cheap, 'dear': dear, 'gap': gap,
                     'found_sast': now.isoformat(timespec='minutes')}
     print(f'DEAL ALERT {day}-{slot}: none found ({", ".join(tried)}); story bank used', flush=True)
@@ -264,14 +273,16 @@ def deal_story(deal):
     gap_s = money(gap)
     # Owner 14 Dec 2026 (3D video ads): short, punchy, the saving said in rand.
     hook = ('SAME ITEM. DIFFERENT PRICE.', f'Same {name}. Two shops. Very different prices.')
-    setup = (short_name(name), f"{dear['shop']}: {money(dear['price'])}. {cheap['shop']}: {money(cheap['price'])}.")
-    reveal = (f"{gap_s} CHEAPER", f"That's {gap_s} cheaper at {cheap['shop']}, for the exact same product.")
+    setup = (short_name(name), f"With delivery, {dear['shop']}: {money(dear['total'])}. "
+                               f"{cheap['shop']}: {money(cheap['total'])}.")
+    reveal = (f"{gap_s} CHEAPER", f"That's {gap_s} cheaper at {cheap['shop']}, delivery included, for the exact same product.")
     return {
         'title': f'Same {name}, {gap_s} apart',
         'hook': hook, 'setup': setup, 'reveal': reveal,
-        'tags': ((dear['shop'][:18].upper(), money(dear['price'])), (cheap['shop'][:18].upper(), money(cheap['price']))),
-        'compare': (((dear['shop'][:18].upper(), money(dear['price'])), (cheap['shop'][:18].upper(), money(cheap['price']))), 1),
-        'caption': (f"{name}: {money(cheap['price'])} at {cheap['shop']} vs {money(dear['price'])} at {dear['shop']} "
+        'tags': ((dear['shop'][:18].upper(), money(dear['total'])), (cheap['shop'][:18].upper(), money(cheap['total']))),
+        'compare': (((dear['shop'][:18].upper(), money(dear['total'])), (cheap['shop'][:18].upper(), money(cheap['total']))), 1),
+        'caption': (f"{name}: {money(cheap['total'])} at {cheap['shop']} vs {money(dear['total'])} at {dear['shop']}, "
+                    f"each with the shop's standard delivery fee "
                     f"on CWhereUCheaper (checked {absolute(cheap['checked'], deal['found_sast'])} and "
                     f"{absolute(dear['checked'], deal['found_sast'])}). Prices and stock change, "
                     "so confirm at the shop. Search anything free, link in bio."),

@@ -6,8 +6,8 @@ import deals
 import stories
 
 DEAL = {'query': 'jacobs kronung', 'gap': 59.42, 'found_sast': '2026-12-14T15:00+02:00',
-        'cheap': {'shop': 'Amazon', 'price': 150.57, 'name': 'Jacobs Kronung Instant Coffee 200g', 'checked': '14 Dec, 01:44'},
-        'dear': {'shop': 'Pick n Pay', 'price': 209.99, 'name': 'Jacobs Kronung Instant Coffee 200g', 'checked': '12 Dec, 05:23'}}
+        'cheap': {'shop': 'Amazon', 'price': 150.57, 'total': 150.57, 'name': 'Jacobs Kronung Instant Coffee 200g', 'checked': '14 Dec, 01:44'},
+        'dear': {'shop': 'Pick n Pay', 'price': 134.99, 'total': 209.99, 'name': 'Jacobs Kronung Instant Coffee 200g', 'checked': '12 Dec, 05:23'}}
 NARRATION = {'cuts': [0, 3.4, 8.0, 11.6, 14.8, 16.8]}
 
 

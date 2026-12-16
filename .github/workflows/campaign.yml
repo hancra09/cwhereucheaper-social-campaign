@@ -22,7 +22,7 @@ on:
         description: Campaign action
         type: choice
         default: preflight
-        options: [preflight, bootstrap, smoke, audit, scheduled, prepare, review, prime, refresh-media, rerender-3d, redo-delivery, redo-parts, post-now, ad-video, test-3d, upgrade-creative, growth-test, viewer-response]
+        options: [preflight, bootstrap, smoke, audit, scheduled, prepare, review, prime, refresh-media, rerender-3d, redo-delivery, redo-parts, post-now, ad-video, test-3d, upgrade-creative, growth-test, viewer-response, dropclub]
 
       request_topic:
         description: Allowed research topic
@@ -79,7 +79,7 @@ jobs:
           key: cwuc-kokoro-model-files-v1.1-${{ runner.os }}-${{ runner.arch }}
       - name: Check campaign safety guards
         run: |
-          python3 -m unittest -q test_campaign.py test_creative.py test_response.py test_product_response.py test_comparison_response.py test_response_schedule.py test_daily_limit.py test_giveaway.py test_buffer_economy.py test_tiktok_search.py test_creative_3d.py > safety-fixture-output.log
+          python3 -m unittest -q test_campaign.py test_creative.py test_response.py test_product_response.py test_comparison_response.py test_response_schedule.py test_daily_limit.py test_giveaway.py test_buffer_economy.py test_tiktok_search.py test_creative_3d.py test_dropclub.py > safety-fixture-output.log
           (cd comment-monitor && python3 -m unittest -q test_native_verifier.py test_health_signal.py test_monitor_status.py)
       - name: Install video validation tools
         # 14 Dec 2026: apt once hung for 20+ minutes and held up every queued run.

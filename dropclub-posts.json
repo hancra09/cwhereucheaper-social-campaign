@@ -1,0 +1,22 @@
+{
+  "note": "Owner 16 Dec 2026 09:04: yes, add Drop Club slots to the automatic posting. One Drop Club video a day at 15:00 SAST on every connected channel. Videos are served from the Drop Club's own media store.",
+  "time": "15:00",
+  "posts": [
+    {"id": "dc-20261217-kit", "date": "2026-12-17", "title": "School lunches, sorted for January",
+     "caption": "Cooler bag + lunch box + 500ml bottle in one parcel. Green, red or blue. R249 at The Drop Club SA – reserve now, pay later (nothing to pay today).",
+     "video": "76c2c35c-b3c6-47d2-8789-0d6f422420b8", "slug": "back-to-school-lunch-kit-cooler-bag-lunch-box-bottle",
+     "hashtags": "#BackToSchool #LunchBox #SouthAfrica"},
+    {"id": "dc-20261218-cooler", "date": "2026-12-18", "title": "Keep lunch cool, wherever you go",
+     "caption": "Soft insulated cooler bag with a zip top and padded handles. Charcoal or navy. R129 at The Drop Club SA – reserve now, pay later.",
+     "video": "f8e6b888-d0d7-4378-a68b-868dff7a6050", "slug": "insulated-lunch-cooler-bag",
+     "hashtags": "#CoolerBag #SummerSA #SouthAfrica"},
+    {"id": "dc-20261219-flask", "date": "2026-12-19", "title": "Hot coffee on the go",
+     "caption": "500ml stainless steel flask with a cup lid and a zip carry case with strap. R249 at The Drop Club SA – reserve now, pay later.",
+     "video": "f3daf503-30ff-44ef-80d2-02a1d17e59aa", "slug": "500ml-stainless-steel-flask-cup-carry-case",
+     "hashtags": "#RoadTrip #CoffeeLovers #SouthAfrica"},
+    {"id": "dc-20261220-umbrella", "date": "2026-12-20", "title": "Sun or rain, you're covered",
+     "caption": "Compact umbrella that folds small for your bag, with a silver UV-coated underside. Black, sand or navy. R199 at The Drop Club SA – reserve now, pay later.",
+     "video": "34e4ef6b-c79a-4fe4-af60-a5a30871cf66", "slug": "compact-uv-umbrella-sun-and-rain",
+     "hashtags": "#UVUmbrella #SummerSA #SouthAfrica"}
+  ]
+}

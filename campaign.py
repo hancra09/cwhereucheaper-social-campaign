@@ -1363,9 +1363,22 @@ def review():
     print('Weekly content review: ' + report['status'] + '. Raw metrics were not written to public storage.')
 
 
+def dropclub_ahead(now, *, strict=False):
+    """Owner 16 Dec 2026 09:04: Drop Club videos in the automatic posting. Never blocks the campaign."""
+    import dropclub
+    try:
+        made = dropclub.schedule(now, gh=gh, buffer=buffer, channels=CHANNELS, post_fields=POST_FIELDS,
+                                 existing_posts=existing_posts)
+        print('Drop Club posts created: ' + str(made), flush=True)
+    except Exception as exc:
+        if strict:
+            raise
+        print('::warning::Drop Club scheduling skipped: ' + type(exc).__name__ + ': ' + str(exc)[:200], flush=True)
+
+
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument('--mode', choices=['scheduled', 'preflight', 'bootstrap', 'smoke', 'audit', 'review', 'prepare', 'prime', 'refresh-media', 'rerender-3d', 'redo-delivery', 'redo-parts', 'post-now', 'ad-video', 'test-3d', 'upgrade-creative', 'growth-test', 'viewer-response'], default='scheduled')
+    p.add_argument('--mode', choices=['scheduled', 'preflight', 'bootstrap', 'smoke', 'audit', 'review', 'prepare', 'prime', 'refresh-media', 'rerender-3d', 'redo-delivery', 'redo-parts', 'post-now', 'ad-video', 'test-3d', 'upgrade-creative', 'growth-test', 'viewer-response', 'dropclub'], default='scheduled')
     p.add_argument('--request-topic', default='')
     p.add_argument('--request-id', default='')
     p.add_argument('--request-subject', default='')
@@ -1431,6 +1444,9 @@ def main():
         return
     global _BUFFER_CACHE_ON
     _BUFFER_CACHE_ON = True
+    dropclub_ahead(now, strict=args.mode == 'dropclub')
+    if args.mode == 'dropclub':
+        return
     if not ahead_work_pending(now):
         print('All slots in the next 48 hours are already scheduled; Buffer not contacted.')
         return

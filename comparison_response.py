@@ -3,7 +3,7 @@ import datetime as dt
 import hashlib
 import json
 import re
-from product_response import normalize, requested_retailers, complete_title_and_context, research as product_research
+from product_response import delivery_note, normalize, requested_retailers, complete_title_and_context, research as product_research
 
 SAST=dt.timezone(dt.timedelta(hours=2))
 
@@ -53,7 +53,7 @@ def build(evidence):
     name=a['product'];
     if len(name)>65:raise ValueError('Product name too long')
     return {'title':'R'+a['price']+' vs R'+b['price']+': '+name,
-      'script':f"On {date}, Animals First listed {name} for R{a['price']}. Turf Pet Hyper listed the same item for R{b['price']}. These are item prices at those two stores before delivery. Prices and availability can change, so check both pages before buying.",
-      'caption':f"Two-store check at {time} SAST on {date}: {name}. Animals First: R{a['price']}; Turf Pet Hyper: R{b['price']}. Item prices only; delivery and availability may change. Sources: {a['url']} {b['url']}",
+      'script':f"On {date}, Animals First listed {name} for R{a['price']}. Turf Pet Hyper listed the same item for R{b['price']}. These are prices at the two stores before delivery. Neither publishes a fixed delivery fee; it depends on your address, so add it at checkout before you decide.",
+      'caption':f"Two-store check at {time} SAST on {date}: {name}. Animals First: R{a['price']}, {delivery_note('Animals First',a['price'])}; Turf Pet Hyper: R{b['price']}, {delivery_note('Turf Pet Hyper',b['price'])}. Prices and availability may change. Sources: {a['url']} {b['url']}",
       'style':'Educational','theme':'shopping-check','growth_hashtags':'#PriceComparison #SmartShopping #SouthAfrica','creative_version':'creative-v2',
       'evidence_checked_sast':evidence['checked_sast'],'evidence_comparison_subject':evidence['subject'],'evidence_comparison_signature':evidence['signature']}

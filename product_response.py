@@ -10,6 +10,25 @@ import urllib.request
 from html.parser import HTMLParser
 
 ORIGIN='https://www.cwhereucheaper.co.za'
+# 35.6 (owner 16 Dec 2026): viewer-request videos now say what delivery adds. Terms from each
+# shop's own pages, checked 16 Dec 2026. None of these four publishes one fixed fee.
+DELIVERY_TERMS={
+ 'Superb Hyper':{'free_over':None,'spoken':'Superb Hyper delivers in parts of KwaZulu-Natal, and adds its delivery charge at checkout','short':'delivery (KZN areas only) is added at checkout'},
+ 'Mopani':{'free_over':600,'spoken':'Mopani delivers free over R600; below that, delivery depends on your address','short':'free delivery over R600, otherwise by address at checkout'},
+ 'Animals First':{'free_over':None,'spoken':'Animals First adds a delivery charge, locally in Bloemfontein or by courier nationwide','short':'delivery charge added (Bloemfontein local or The Courier Guy nationwide)'},
+ 'Turf Pet Hyper':{'free_over':None,'spoken':'Turf Pet Hyper charges delivery by weight, size and address','short':'delivery charged by weight, size and address at checkout'},
+}
+
+
+def delivery_note(retailer,price,spoken=False):
+    terms=DELIVERY_TERMS.get(retailer)
+    if not terms:return 'Delivery is added at checkout.' if spoken else 'delivery added at checkout'
+    over=terms['free_over']
+    if over is not None and float(price)>=over:
+        return f'At this price, {retailer} delivers free.' if spoken else 'free delivery at this price'
+    return (terms['spoken']+'.') if spoken else terms['short']
+
+
 HOSTS={'superbhyper.co.za':('superbhyper','Superb Hyper'),'mopani.co.za':('mopani','Mopani'),'animalsfirst.co.za':('animalsfirst','Animals First'),'turfhyper.co.za':('turfhyper','Turf Pet Hyper')}
 SAST=dt.timezone(dt.timedelta(hours=2))
 
@@ -208,8 +227,8 @@ def build(evidence):
     product=evidence['product']; retailer=evidence['retailer']; price=evidence['price']
     if len(product)>70:raise ValueError('Product title is too long for a clear video')
     return {'title':'R'+price+': '+product,
-      'script':f"On {date}, the {retailer} product page listed {product} at R{price}. That is the item price before delivery or other charges. Prices and availability can change, so check the retailer page before you buy.",
-      'caption':f"Price check at {time} SAST on {date}: {retailer} displayed {product} at R{price}. Item price only; delivery and availability may change. Verify before buying: {evidence['url']}",
+      'script':f"On {date}, the {retailer} product page listed {product} at R{price}{'' if 'free' in delivery_note(retailer,price) else ', before delivery'}. {delivery_note(retailer,price,True)} Prices can change, so check the page before you buy.",
+      'caption':f"Price check at {time} SAST on {date}: {retailer} displayed {product} at R{price} before delivery ({delivery_note(retailer,price)}). Prices and availability may change. Verify before buying: {evidence['url']}",
       'style':'Educational','theme':'shopping-check','growth_hashtags':'#PriceCheck #SmartShopping #SouthAfrica',
       'creative_version':'creative-v2','evidence_checked_sast':evidence['checked_sast'],
       'evidence_product_id':evidence['product_id'],'evidence_price':price,

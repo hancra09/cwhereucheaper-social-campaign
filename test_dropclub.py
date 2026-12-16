@@ -51,6 +51,12 @@ class DropClubTest(unittest.TestCase):
                     self.assertNotIn('utm_campaign=' + name, text)
                 self.assertIn('AI narration', text)
 
+    def test_tiktok_caption_starts_with_search_phrase(self):
+        for p in dropclub.plan():
+            if p.get('search'):
+                self.assertTrue(dropclub.caption(p, 'tiktok').startswith(p['search'] + '\n'))
+                self.assertTrue(dropclub.caption(p, 'facebook').startswith(p['title']))
+
     def test_schedules_once_per_channel_and_never_twice(self):
         now = dt.datetime(2026, 12, 16, 16, 0, tzinfo=SAST)
         self.assertEqual(self.run_at(now), 6)  # 17 and 18 Dec are inside 48 hours

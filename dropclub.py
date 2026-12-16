@@ -30,7 +30,8 @@ def caption(p, service):
     link = f"{BASE}/product/{p['slug']}?utm_source={service}&utm_medium=organic_social&utm_campaign=dropclub&utm_content={p['id']}"
     disclosure = 'AI narration. Pre-order: we order once you reserve, delivery from January.'
     if service == 'tiktok':
-        return f"{p['title']}\n\n{p['caption']}\nLink in bio.\n{disclosure} {p['hashtags']} #DropClubSA"
+        first = f"{p['search']}\n{p['title']}" if p.get('search') else p['title']
+        return f"{first}\n\n{p['caption']}\nLink in bio.\n{disclosure} {p['hashtags']} #DropClubSA"
     return f"{p['title']}\n\n{p['caption']}\n{link}\n{disclosure} {p['hashtags']} #DropClubSA"
 
 

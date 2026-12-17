@@ -1108,8 +1108,12 @@ def prepare_ahead(now):
     budget = render_budget(now)
     for day, slot in future_slots(now):
         tag = day.strftime('%Y%m%d') + '-' + slot
+        if tag in RETIRED_SLOTS:
+            continue  # owner-approved retirement; its Buffer posts are kept as drafts
         release = read_release(tag)
         ledger = json.loads(release['body'] or '{}') if release else {}
+        if ledger.get('retired'):
+            continue
         item = ledger.get('content') or scheduled_item(day, slot)
         if mix_wait(item, day, slot, now, ledger):
             continue

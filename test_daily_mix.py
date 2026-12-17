@@ -78,6 +78,13 @@ class DailyMix(unittest.TestCase):
         self.assertTrue(C.mix_wait(item, dt.date(2026, 12, 21), 'early', early, {}))
         self.assertFalse(C.mix_wait(item, dt.date(2026, 12, 21), 'early', late, {}))
 
+    def test_library_slot_pending_even_when_render_budget_is_used(self):
+        from unittest.mock import patch
+        now = dt.datetime(2026, 12, 17, 23, 50, tzinfo=C.SAST)
+        with patch.object(C, 'read_release', return_value=None), \
+             patch.object(C, 'render_budget', return_value={'a': 1, 'b': 1, 'c': 1}):
+            self.assertTrue(C.ahead_work_pending(now))
+
     def test_fifteen_hundred_dropclub_posts_stop(self):
         import dropclub
         self.assertTrue(all(p['due'].date() < D.MIX_FROM for p in dropclub.plan()))

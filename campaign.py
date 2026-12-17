@@ -1073,7 +1073,8 @@ def ahead_work_pending(now):
                 return True  # a near-term legacy card may still be upgraded
             if due < now + dt.timedelta(hours=MIN_LEAD_HOURS) or ledger.get('retired') or tag in RETIRED_SLOTS:
                 continue
-            if day >= MIX_FROM and mix_wait(ledger.get('content') or scheduled_item(day, slot), day, slot, now, ledger):
+            mix_content = (ledger.get('content') or scheduled_item(day, slot)) if day >= MIX_FROM else {}
+            if mix_content and mix_wait(mix_content, day, slot, now, ledger):
                 continue
             video_ready = bool(ledger.get('video') or (release and
                 any(a['name'] == 'video.mp4' for a in release.get('assets', []))))
@@ -1086,7 +1087,7 @@ def ahead_work_pending(now):
                     continue
                 if not recorded and daily_limit_refused(ledger, service):
                     continue
-                if not video_ready and not posts:
+                if not video_ready and not posts and mix_content.get('mix_kind') not in LIBRARY_KINDS:
                     if budget is None:
                         budget = render_budget(now)
                     if tag not in budget and len(budget) >= DAILY_RENDER_LIMIT:

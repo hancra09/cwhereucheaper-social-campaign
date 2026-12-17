@@ -1292,7 +1292,11 @@ def audit():
         publish_response_evidence(now,relevant)
     except Exception as exc:
         evidence_error=type(exc).__name__
-    failed = [p for p in relevant if p['status'] in ('error', 'needs_approval', 'draft')]
+    def retired_draft(post):
+        # A post the owner (or Claude, on his standing approval) took out of the schedule for a
+        # retired slot is kept as a Buffer draft for the record; it is not a publishing failure.
+        return post['status'] == 'draft' and any('utm_content=' + tag in (post.get('text') or '') for tag in RETIRED_SLOTS)
+    failed = [p for p in relevant if p['status'] in ('error', 'needs_approval', 'draft') and not retired_draft(p)]
     cutoff = now - dt.timedelta(minutes=15)
     day = max(START, cutoff.date() - dt.timedelta(days=AUDIT_DAYS - 1))
     while day <= cutoff.date():

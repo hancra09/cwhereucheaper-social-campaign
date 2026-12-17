@@ -4,3 +4,4 @@ last-run.json
 audit.json
 *.key
 .env*
+!mix-library/*.mp4

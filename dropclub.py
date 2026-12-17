@@ -19,7 +19,10 @@ def plan():
     data = json.loads((ROOT / 'dropclub-posts.json').read_text())
     hh, mm = (int(x) for x in data['time'].split(':'))
     out = []
+    from daily_mix import MIX_FROM
     for p in data['posts']:
+        if dt.date.fromisoformat(p['date']) >= MIX_FROM:
+            continue  # owner 17 Dec 2026: from 19 Dec Drop Club videos go out in the 18:30 daily mix
         due = dt.datetime.combine(dt.date.fromisoformat(p['date']), dt.time(hh, mm), SAST)
         out.append({**p, 'due': due})
     assert len({p['id'] for p in out}) == len(out), 'Duplicate Drop Club post id'

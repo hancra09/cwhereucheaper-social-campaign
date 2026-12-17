@@ -37,7 +37,8 @@ class DropClubTest(unittest.TestCase):
 
     def test_plan_is_valid(self):
         posts = dropclub.plan()
-        self.assertGreaterEqual(len(posts), 4)
+        # From 19 Dec 2026 Drop Club videos go out in the 18:30 daily mix, so the 15:00 list ends on 18 Dec.
+        self.assertGreaterEqual(len(posts), 2)
         for p in posts:
             self.assertEqual(p['due'].hour, 15)
             self.assertNotIn('woolworth', json.dumps(p, default=str).lower())

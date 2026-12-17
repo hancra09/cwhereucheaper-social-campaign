@@ -42,6 +42,10 @@ AUDIT_DAYS = 7
 DAILY_RENDER_LIMIT = 3
 # Slots the owner has retired: they can no longer run and the audit should stop failing on them.
 RETIRED_SLOTS = {
+    '20261217-pm': 'Claude audit 2026-12-17: January Pro draw post, but the draw ended on 16 Dec '
+                   '(release 35.5). Moved to Buffer drafts before it went out.',
+    '20261218-pm': 'Claude audit 2026-12-17: January Pro draw post, but the draw ended on 16 Dec '
+                   '(release 35.5). Moved to Buffer drafts before it went out.',
     '20261215-early': 'Owner deleted the three failed posts on 2026-12-15 09:14 SAST: the video file had been '
                       'dropped from the delivery cache (v2-v8 only rule), so all three failed at 08:00.',
     '20261203-am': 'Owner approved 2026-12-06 08:46 SAST: render cut off by the 28-minute workflow '
@@ -609,7 +613,9 @@ def giveaway_rules_live():
     from entertainment import GIVEAWAY_RULES_URL
     try:
         page = request(GIVEAWAY_RULES_URL).decode('utf-8', 'replace')
-        live = 'January Pro draw' in page and '31 December 2026' in page
+        # Release 35.5 (16 Dec 2026) ended the draw early; never advertise an ended draw.
+        live = ('January Pro draw' in page and '31 December 2026' in page
+                and 'draw has ended' not in page.lower())
     except (urllib.error.URLError, OSError, ValueError):
         live = False
     return live

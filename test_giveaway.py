@@ -19,7 +19,10 @@ class Giveaway(unittest.TestCase):
     def test_only_the_evening_slot_from_26_november_to_31_december(self):
         self.assertFalse(c.is_giveaway_slot(dt.date(2026, 11, 25), 'pm'))
         self.assertTrue(c.is_giveaway_slot(dt.date(2026, 11, 26), 'pm'))
-        self.assertTrue(c.is_giveaway_slot(dt.date(2026, 12, 31), 'pm'))
+        self.assertTrue(c.is_giveaway_slot(dt.date(2026, 12, 16), 'pm'))
+        # Draw ended early on 16 Dec 2026: no draw posts after that.
+        self.assertFalse(c.is_giveaway_slot(dt.date(2026, 12, 17), 'pm'))
+        self.assertFalse(c.is_giveaway_slot(dt.date(2026, 12, 31), 'pm'))
         self.assertFalse(c.is_giveaway_slot(dt.date(2027, 1, 1), 'pm'))
         for slot in ('early', 'am'):
             self.assertFalse(c.is_giveaway_slot(dt.date(2026, 12, 10), slot))

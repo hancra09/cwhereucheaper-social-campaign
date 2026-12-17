@@ -360,7 +360,10 @@ def episode_item(item, day, slot):
 import datetime as _dt
 
 GIVEAWAY_FROM = _dt.date(2026, 11, 26)
-GIVEAWAY_TO = _dt.date(2026, 12, 31)
+# Owner ended the draw early on 16 Dec 2026 (release 35.5: everyone gets Pro free), so the
+# last draw post was 16 Dec. The rules page keeps the original dates for the record.
+GIVEAWAY_TO = _dt.date(2026, 12, 16)
+GIVEAWAY_CLOSE = _dt.date(2026, 12, 31)
 GIVEAWAY_SLOT = 'pm'
 GIVEAWAY_POLICY = 'january-pro-draw-20261124'
 GIVEAWAY_RULES_URL = 'https://www.cwhereucheaper.co.za/pro/january-draw'
@@ -459,9 +462,9 @@ def is_giveaway_slot(day, slot):
 
 
 def giveaway_version(day):
-    if day == GIVEAWAY_TO:
+    if day == GIVEAWAY_CLOSE:
         return GIVEAWAY_LAST_DAY
-    if day >= GIVEAWAY_TO - _dt.timedelta(days=6):
+    if day >= GIVEAWAY_CLOSE - _dt.timedelta(days=6):
         return GIVEAWAY_FINAL_WEEK
     return GIVEAWAY_VERSIONS[(day - GIVEAWAY_FROM).days % len(GIVEAWAY_VERSIONS)]
 
@@ -470,7 +473,7 @@ def giveaway_item(day, slot):
     title, fmt, asset, story = giveaway_version(day)
     if title == GIVEAWAY_FINAL_WEEK[0]:
         # A countdown keeps each final-week day distinct for the repeat check.
-        left = (GIVEAWAY_TO - day).days
+        left = (GIVEAWAY_CLOSE - day).days
         words = ('one', 'two', 'three', 'four', 'five', 'six')[left - 1]
         plural = 'day' if left == 1 else 'days'
         title = f'{words.capitalize()} {plural} left to enter'

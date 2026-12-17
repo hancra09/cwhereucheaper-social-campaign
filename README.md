@@ -4,6 +4,10 @@ Owner-authorized promotion for https://www.cwhereucheaper.co.za.
 
 Three distinct videos daily, each published to TikTok @cwhereucheaper.co, YouTube @CwhereUcheaper and the existing CwhereUcheaper Facebook Page. Publication slots: **08:00, 12:30 and 18:30 SAST**, starting 8 November 2026 and continuing until paused. These are trial times, not proven audience peaks. GitHub scheduled runs can be delayed.
 
+## Daily mix (from 19 December 2026)
+
+Owner, 17 Dec 2026. Each day: **08:00** today's top price drops from /savings in one video (made the evening before, `mix_deals.py`); **12:30** *Susie the Shopper*, one episode a day (made in advance, `mix-library/susie-epNN.mp4`); **18:30** No. 21 Paper Lane and The Drop Club (Brightnook) on alternate evenings (`mix-library/`). The 15:00 Drop Club posts stop from 19 Dec. Slot choice and captions: `daily_mix.py`; library list: `mix-library.json`. A Susie slot waits (warning, nothing posted) when its episode file is not in the library yet.
+
 ## Content
 
 The original 90 scripts, exact 8 November–7 December mapping, captions and tracking links are preserved. From 8 December, monthly JSON plans supply content. The factory combines curated evergreen shopping lessons with varied original hooks, reminders and calls to action. No paid text API is used. These are controlled variations of reviewed educational material; no daily live market research or unconstrained AI writer is claimed. Scripts make no unverified retailer price, stock, discount or savings claim.

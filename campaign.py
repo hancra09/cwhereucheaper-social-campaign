@@ -16,6 +16,7 @@ import urllib.request
 from content_factory import build_month, theme_for, validate_plan
 from entertainment import VERSION as ENTERTAINMENT_VERSION, episode_item, fingerprint, giveaway_item, is_giveaway_slot, select_opening
 from media_delivery import publish as publish_delivery
+from daily_mix import MIX_FROM, mix_item, caption as mix_caption, LIBRARY_KINDS, EARLY_LEAD_HOURS
 
 SAST = dt.timezone(dt.timedelta(hours=2))
 START = dt.date(2026, 11, 8)
@@ -141,6 +142,10 @@ def campaign_item(day, slot):
 
 
 def scheduled_item(day, slot):
+    # Owner 17 Dec 2026: from 19 Dec the day is deals 08:00, Susie the Shopper 12:30 and
+    # Paper Lane / Drop Club 18:30 (daily_mix.py).
+    if day >= MIX_FROM:
+        return mix_item(day, slot, ENTERTAINMENT_VERSION)
     # Owner request 24 Nov 2026: the evening slot promotes the January Pro draw to 31 Dec.
     if is_giveaway_slot(day, slot):
         if giveaway_rules_live():
@@ -375,7 +380,8 @@ def creative_asset(item, release, ledger, *, new_slot=False):
             '--pattern',metadata_name,'--output','-'], stderr=subprocess.PIPE, timeout=60))
         if existing.get('digest') and existing['digest'] != 'sha256:'+metadata.get('sha256',''):
             raise RuntimeError('Creative video checksum differs from reviewed provenance')
-        if metadata.get('voice') != 'af_heart' or metadata.get('creative_version') != version:
+        if ((metadata.get('voice') != 'af_heart' and metadata.get('mix_kind') != item.get('mix_kind'))
+                or metadata.get('creative_version') != version):
             raise RuntimeError('Creative provenance does not match approved voice/style')
         if new_slot and item.get('creative_policy') and (
                 metadata.get('creative_policy') != item['creative_policy']
@@ -388,7 +394,8 @@ def creative_asset(item, release, ledger, *, new_slot=False):
     if ledger.get('creative_attempted') and ledger.get('creative_attempt_version') == version:
         raise RuntimeError('Previous creative edit has no stored result; review rather than looping renders.')
     if new_slot:
-        reserve_render(ledger['slot'], dt.datetime.now(SAST))
+        if item.get('mix_kind') not in LIBRARY_KINDS:  # library videos are copied, not rendered
+            reserve_render(ledger['slot'], dt.datetime.now(SAST))
         ledger['render_attempted'] = True
     # Editing an existing scheduled slot adds no new slot or Reels-service job.
     ledger['creative_attempted'] = True
@@ -396,6 +403,8 @@ def creative_asset(item, release, ledger, *, new_slot=False):
     ledger['creative_attempt_run'] = os.environ.get('GITHUB_RUN_ID')
     save(release, ledger)
     from creative_engine import render_video
+    if item.get('mix_kind'):
+        from daily_mix import render_mix as render_video
     with tempfile.TemporaryDirectory(prefix='cwuc-creative-') as directory:
         work = Path(directory); video = work / filename
         metadata = render_video(item, ledger['slot'], video, work)
@@ -592,6 +601,8 @@ def landing_path(item):
 
 
 def caption(item, service, tag):
+    if item.get('mix_kind'):
+        return mix_caption(item, service, tag)
     if item.get('creative_version') in ('creative-v3', ENTERTAINMENT_VERSION):
         tracking = f'{ORIGIN}{landing_path(item)}utm_source={service}&utm_medium=organic_social&utm_campaign=retention_first_story&utm_content={tag}'
         disclosure = 'AI narration and illustrative visuals.'
@@ -907,6 +918,13 @@ def test_3d(now):
     out.mkdir(exist_ok=True)
     day = now.date() + dt.timedelta(days=1)
     subject = os.environ.get('REQUEST_SUBJECT', '').strip()
+    if subject == 'mix-deals':  # the 08:00 daily-mix deals video, as it would be made now
+        from daily_mix import render_mix
+        item = mix_item(max(day, MIX_FROM), 'early', ENTERTAINMENT_VERSION)
+        meta = render_mix(item, 'test-mix', out / 'test-3d.mp4', out)
+        (out / 'result.json').write_text(json.dumps(meta, indent=2, default=str))
+        print('TEST MIX DEALS VIDEO:', json.dumps(meta.get('deals'))[:600], flush=True)
+        return
     if subject:
         import deals
         deals.QUERIES = [(subject, 'basket.png')]  # test one named product only
@@ -960,7 +978,8 @@ _REF_MARKER = re.compile(r'\bref \d{8}-(?:early|am|pm)(?=\s|\)|$)')
 
 def campaign_posts(posts):
     return [p for p in posts if any('utm_campaign=' + name in (p.get('text') or '')
-        for name in ('30_day_shopping_tips', 'evergreen_shopping_tips', 'entertainment_trial', 'retention_first_story'))
+        for name in ('30_day_shopping_tips', 'evergreen_shopping_tips', 'entertainment_trial', 'retention_first_story',
+                     'daily_deals', 'daily_susie', 'daily_paperlane', 'daily_dropclub'))
         or _REF_MARKER.search(p.get('text') or '')]
 
 
@@ -974,6 +993,19 @@ def future_slots(now):
             if earliest <= due <= latest:
                 yield day, slot
         day += dt.timedelta(days=1)
+
+
+def mix_wait(item, day, slot, now, ledger):
+    """True when a daily-mix slot must not be prepared yet."""
+    if not item.get('mix_kind'):
+        return False
+    if item.get('mix_hold'):
+        print('::warning::' + item['mix_hold'] + '; slot ' + day.strftime('%Y%m%d') + '-' + slot + ' waits', flush=True)
+        return True
+    due = dt.datetime.combine(day, SLOTS[slot], SAST)
+    if item['mix_kind'] == 'deals' and not ledger.get('video') and due - now > dt.timedelta(hours=EARLY_LEAD_HOURS):
+        return True  # deal prices must be fresh: made the evening before at the earliest
+    return False
 
 
 def fresh_story(item, day, slot):
@@ -992,7 +1024,7 @@ def fresh_story(item, day, slot):
         release = read_release(tag)
         ledger = json.loads(release['body'] or '{}') if release else {}
         content = ledger.get('content') or {}
-        if not content.get('script') or not content.get('title'):
+        if not content.get('script') or not content.get('title') or content.get('mix_kind'):
             continue
         if not any(p.get('status') in ('scheduled','sending','sent') for p in ledger.get('posts',{}).values()):
             continue
@@ -1041,6 +1073,8 @@ def ahead_work_pending(now):
                 return True  # a near-term legacy card may still be upgraded
             if due < now + dt.timedelta(hours=MIN_LEAD_HOURS) or ledger.get('retired') or tag in RETIRED_SLOTS:
                 continue
+            if day >= MIX_FROM and mix_wait(ledger.get('content') or scheduled_item(day, slot), day, slot, now, ledger):
+                continue
             video_ready = bool(ledger.get('video') or (release and
                 any(a['name'] == 'video.mp4' for a in release.get('assets', []))))
             if (ledger.get('render_attempted') and not video_ready and not posts
@@ -1076,6 +1110,8 @@ def prepare_ahead(now):
         release = read_release(tag)
         ledger = json.loads(release['body'] or '{}') if release else {}
         item = ledger.get('content') or scheduled_item(day, slot)
+        if mix_wait(item, day, slot, now, ledger):
+            continue
         matches = {service: slot_post_matches(posts, channel, caption(item, service, tag),
                                               (ledger.get('posts') or {}).get(service))
                    for service, channel in slot_channels(tag).items()}
@@ -1125,9 +1161,12 @@ def prepare_ahead(now):
                             or not (ledger.get('video') or '').endswith(f'/video-{ENTERTAINMENT_VERSION}.mp4')):
             print('CREATIVE HOLD: older media not reused for '+tag, flush=True)
             continue
-        if not video_ready and tag not in budget and len(budget) >= DAILY_RENDER_LIMIT:
+        if (not video_ready and tag not in budget and len(budget) >= DAILY_RENDER_LIMIT
+                and item.get('mix_kind') not in LIBRARY_KINDS):
             continue
-        if not video_ready and not ledger.get('posts'):
+        if not video_ready and not ledger.get('posts') and item.get('mix_kind'):
+            run(day, slot, now=now, request_item=item)
+        elif not video_ready and not ledger.get('posts'):
             if not item.get('creative_policy'):
                 print('CREATIVE HOLD: unrendered older reservation '+tag, flush=True)
                 continue

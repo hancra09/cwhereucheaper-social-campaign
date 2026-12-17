@@ -130,6 +130,7 @@ class CampaignSafety(unittest.TestCase):
                 self.assertEqual(set(slots), set(c.SLOTS))
             previous.update(scripts)
 
+    @patch.object(c, 'MIX_FROM', dt.date(2099, 1, 1))  # monthly plans are only used before the daily mix
     def test_next_year_uses_saved_plan_and_missing_plan_stops_before_services(self):
         with tempfile.TemporaryDirectory() as directory, patch.object(c, 'ROOT', Path(directory)):
             day = dt.date(2027, 1, 15)

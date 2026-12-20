@@ -1,6 +1,7 @@
 {
-  "review_date": "2026-12-14",
+  "review_date": "2026-12-20",
   "preferred_themes": [
+    "checkout",
     "shopping-check"
   ],
   "rule": "Use reviewed themes for at most two of five future slots; freeze existing plans."

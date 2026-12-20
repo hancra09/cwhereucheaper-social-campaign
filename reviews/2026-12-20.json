@@ -1,0 +1,48 @@
+{
+  "week_ending": "2026-12-20",
+  "preferred_themes": [
+    "checkout",
+    "shopping-check"
+  ],
+  "examples": [
+    {
+      "channel": "tiktok",
+      "title": "Cheapest Sunfoil Cooking Oil, 4 x 5L in South Africa",
+      "public_post": "https://tiktok.com/@cwhereucheaper.co/video/7720520209253125397",
+      "theme": "shopping-check"
+    },
+    {
+      "channel": "tiktok",
+      "title": "Cheapest Aquafresh Fresh & Minty Toothpaste 100ml in South Africa",
+      "public_post": "https://tiktok.com/@cwhereucheaper.co/video/7720149044122733825",
+      "theme": "shopping-check"
+    },
+    {
+      "channel": "facebook",
+      "title": "R25 cheaper. R36 taxi.",
+      "public_post": "https://www.facebook.com/reel/1494620909287027/",
+      "theme": "shopping-check"
+    },
+    {
+      "channel": "facebook",
+      "title": "Same Sunfoil Cooking Oil, 4 x 5L, R400 apart",
+      "public_post": "https://www.facebook.com/reel/1680941716844951/",
+      "theme": "shopping-check"
+    },
+    {
+      "channel": "instagram",
+      "title": "R99 a month for free delivery?",
+      "public_post": "https://www.instagram.com/reel/DhC9-ynJkm4/",
+      "theme": "checkout"
+    },
+    {
+      "channel": "instagram",
+      "title": "R25 cheaper. R36 taxi.",
+      "public_post": "https://www.instagram.com/reel/DhAZKAABc_g/",
+      "theme": "shopping-check"
+    }
+  ],
+  "basis": "Within-channel post metrics, not measured website conversions",
+  "notes": "Early Buffer metrics can lag or be unavailable. Preserve variety; no raw metrics stored.",
+  "status": "signals_available"
+}

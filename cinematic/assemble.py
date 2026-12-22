@@ -215,7 +215,7 @@ def main():
             tops.append(layer([(d['top'][0], 84, True, (255, 255, 255), 2), (d['top'][1], 50, True, GOLD, 2)], 270))
             bottoms.append(layer([(d['bottom'][0], 54, True, (255, 255, 255), 2)] + [(x, 34, False, SOFT, 2) for x in d['bottom'][1:]], 1462, 840, panel=True))
             continue
-        tops.append(layer([(d['name'], 74, True, (255, 255, 255), 3), ('at ' + d['shop'], 56, True, GOLD, 1)], 270))
+        tops.append(layer([(d['name'], 74, True, (255, 255, 255), 2), ('at ' + d['shop'], 54, True, GOLD, 1)], 258))
         bottoms.append(layer([(f"{d['below']}% below its usual {d['usual']}", 54, True, (255, 255, 255), 1),
                               (d['total'], 38, False, SOFT, 2), (f"{stamp(d)} · usual price: our checks since {d['since']}", 28, False, SOFT, 2),
                               ('Illustration, not the exact pack', 26, False, (174, 185, 204), 1)], 1462, 840, panel=True))

@@ -65,6 +65,9 @@ class Film(unittest.TestCase):
             self.assertEqual(kinds.kind_for(name)[0], 'parcel', name)
         self.assertEqual(kinds.kind_for('PlayStation 5 Dualsense Cosmic Red controller')[0], 'controller')
 
+    def test_named_colour_is_used(self):
+        self.assertEqual(kinds.kind_for('Karcher K 2 Premium Pressure Washer Black')[1]['color'], kinds.COLOURS['black'])
+
     def test_price_change_is_noticed(self):
         plan = {'deals': self.deals()[:3]}
         self.assertTrue(pick.still_true(plan, self.deals()))

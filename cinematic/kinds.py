@@ -25,9 +25,18 @@ KINDS = [
 ]
 
 
+# Models that can take the colour named in the deal, so a black item is never shown orange.
+COLOURS = {'black': (.014, .015, .018), 'red': (.36, .008, .020), 'blue': (.010, .055, .36), 'white': (.80, .81, .84), 'green': (.012, .20, .05),
+           'pink': (.70, .10, .30), 'purple': (.12, .03, .34), 'yellow': (.80, .42, .010), 'grey': (.16, .17, .19), 'silver': (.42, .43, .46)}
+
+
 def kind_for(name):
     if not NOT_THE_ITEM.search(name):
         for pattern, kind, options in KINDS:
             if re.search(pattern, name, re.I):
+                if kind in ('pressure_washer', 'controller'):
+                    named = [c for c in COLOURS if re.search(r'\b' + c + r'\b', name, re.I)]
+                    if len(named) == 1:
+                        options = {**options, 'color': COLOURS[named[0]]}
                 return kind, options
     return 'parcel', {}

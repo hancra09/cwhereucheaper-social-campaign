@@ -252,7 +252,7 @@ class Studio:
         for o in parts:
             o.location = Vector(o.location) + off
             o.parent = self.root
-        big = max(self.half[0] * 2 / 2.6, self.half[2] * 2 / 2.75, 1e-3)
+        big = max(self.half[0] * 2 / 2.6, self.half[2] * 2 / 2.45, 1e-3)
         self.scale = min(1.25, 1 / big)
         self.root.scale = (self.scale,) * 3
         self.half = self.half * self.scale

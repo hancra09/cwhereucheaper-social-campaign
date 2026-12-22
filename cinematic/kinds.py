@@ -2,9 +2,14 @@
 import re
 
 NOT_THE_ITEM = re.compile(r'\b(compatible|accessor|spare|replacement|attachment|nozzle|lance|hose|liners?|cover|case|stand|bracket|cable|holder|for iphone|kit)\b', re.I)
+# Sold on their own, although their names hold a word from the list above.
+CLEAR = [
+    (r'\b\d+ ?m\b.*\b(pressure )?washer hose', 'hose', {}),
+]
 KINDS = [
     (r'\bpressure (washer|cleaner)', 'pressure_washer', {}),
     (r'\bwasher dryer|washing machine|front loader', 'washer', {}),
+    (r'\blopper\b', 'lopper', {}),
     (r'\bair ?fryer', 'air_fryer', {}),
     (r'\bkettle', 'kettle', {}),
     (r'\bpower ?bank|portable charger', 'power_bank', {}),
@@ -31,6 +36,9 @@ COLOURS = {'black': (.014, .015, .018), 'red': (.36, .008, .020), 'blue': (.010,
 
 
 def kind_for(name):
+    for pattern, kind, options in CLEAR:
+        if re.search(pattern, name, re.I):
+            return kind, options
     if not NOT_THE_ITEM.search(name):
         for pattern, kind, options in KINDS:
             if re.search(pattern, name, re.I):

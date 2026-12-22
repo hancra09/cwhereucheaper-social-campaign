@@ -73,11 +73,15 @@ def key(deal):
     return re.sub(r'[^a-z0-9]+', ' ', deal['name'].lower()).strip()
 
 
+def saved(deal):
+    return rand(deal['usual']) - rand(deal['price_label'])
+
+
 def choose(deals, used, now, count=COUNT):
     """Fresh, real drops: a mix of shops and products, nothing shown the day before."""
     fresh = [d for d in deals if now - dt.datetime.fromisoformat(d['checked']) < dt.timedelta(hours=36)
              and key(d) not in used and rand(d['price_label']) < rand(d['usual'])]
-    fresh.sort(key=lambda d: (d['kind'] == 'parcel', -d['below']))
+    fresh.sort(key=lambda d: (d['kind'] == 'parcel', -saved(d)))
     out = []
     for strict in (3, 2, 1, 0):
         for d in fresh:
@@ -92,8 +96,7 @@ def choose(deals, used, now, count=COUNT):
             out.append(d)
     if len(out) < count:
         raise SystemExit(f'Only {len(out)} proven deals today; the film is held and the planned video stays.')
-    # biggest ticket first: it is the strongest opening picture
-    return sorted(out, key=lambda d: -rand(d['price_label']))
+    return sorted(out, key=lambda d: -saved(d))      # most rand saved opens the film
 
 
 def fetch():

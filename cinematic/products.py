@@ -416,6 +416,46 @@ def nappies(words_=('NAPPIES',)):
     return bag(words_, (24, 130, 190), (255, 255, 255), (255, 200, 40), 2.1, 2.0, 1.3)
 
 
+def lopper():
+    """Long-handled bypass lopper standing on its grips, blades up."""
+    red, grip, blade = plastic((.50, .020, .016), .3), rubber(), material('blade', (.20, .21, .23), Metallic=1, Roughness=.38)
+    parts = []
+    for s in (-1, 1):
+        parts += [pipe([(s * .50, 0, .75), (s * .44, 0, 1.0), (s * .26, 0, 1.4), (s * .10, 0, 1.68), (s * .03, 0, 1.80)], .062, red),
+                  pipe([(s * .54, 0, .03), (s * .57, 0, .2), (s * .56, 0, .5), (s * .49, 0, .82)], .098, grip)]
+        parts += [ring(.099, .012, (s * .562, 0, z), grip) for z in (.20, .28, .36, .44, .52)]
+    # curved cutting blade and the hooked anvil blade, as flat plates
+    def plate(outline, y, mat):
+        n, t = len(outline), .022
+        v = [(x, y - t, z) for x, z in outline] + [(x, y + t, z) for x, z in outline]
+        f = [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, i + n, (i + 1) % n + n, (i + 1) % n) for i in range(n)]
+        return mesh('blade', v, f, mat, False)
+    u = np.linspace(0, 1, 24)
+    edge = [(-.10 - .30 * math.sin(math.pi * .55 * t), 1.72 + .73 * t) for t in u]
+    back = [(.10 - .22 * t * t, 1.72 + .73 * t) for t in u[::-1]]
+    hook_out = [(.10 + .34 * math.sin(math.pi * .80 * t), 1.72 + .62 * t) for t in u]
+    hook_in = [(.02 + .22 * math.sin(math.pi * .85 * t), 1.72 + .58 * t) for t in u[::-1]]
+    parts += [plate(edge + back, -.035, blade), plate(hook_out + hook_in, .03, black(.3)),
+              cyl(.13, .17, (0, 0, 1.78), black(.3), (math.pi / 2, 0, 0)), cyl(.07, .20, (0, 0, 1.78), steel(), (math.pi / 2, 0, 0))]
+    return parts
+
+
+def hose():
+    """Coiled pressure-washer hose with its two end fittings."""
+    k, yellow = material('hose', (.013, .014, .016), Roughness=.38, Coat_Weight=.4), plastic((.80, .42, .010), .3)
+    parts, R = [], .86
+    for row, (dr, count) in enumerate(((0, 5), (-.125, 4), (.125, 4))):
+        for i in range(count):
+            y = (i - (count - 1) / 2) * .135
+            parts.append(ring(R + dr + .012 * math.sin(i * 2.1 + row), .066, (.012 * math.cos(i * 1.7), y, 1.06), k, (math.pi / 2 + .02 * math.sin(i + row), 0, 0)))
+    for a in (.6, 2.55, 4.70):         # ties
+        parts.append(box((.40, .78, .07), (R * math.cos(a), 0, 1.06 + R * math.sin(a)), yellow, .03, (0, -a, 0)))
+    for s in (-1, 1):
+        parts += [pipe([(s * .80, -.36, .75), (s * .62, -.44, .45), (s * .42, -.52, .42), (s * .30, -.54, .62), (s * .27, -.54, .86)], .062, k),
+                  cyl(.105, .26, (s * .27, -.54, .98), yellow, bevel=.03), cyl(.072, .20, (s * .27, -.54, 1.19), steel(.18)), ring(.075, .014, (s * .27, -.54, 1.24), black())]
+    return parts
+
+
 def parcel():
     c = material('card', (.36, .20, .095), Roughness=.72)
     t = material('tape', (.55, .36, .18), Roughness=.25, Coat_Weight=.6)

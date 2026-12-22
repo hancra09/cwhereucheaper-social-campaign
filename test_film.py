@@ -56,13 +56,20 @@ class Film(unittest.TestCase):
         # its price was checked more than 36 hours ago
         self.assertNotIn('Karcher K 2 Pressure Washer', [d['name'] for d in chosen])
 
+    def test_most_rand_saved_opens_the_film(self):
+        chosen = pick.choose(self.deals(), set(), NOW)
+        savings = [pick.saved(d) for d in chosen]
+        self.assertEqual(savings, sorted(savings, reverse=True))
+
     def test_too_few_deals_holds_the_film(self):
         with self.assertRaises(SystemExit):
             pick.choose(self.deals()[:2], set(), NOW)
 
     def test_unclear_products_get_a_parcel(self):
-        for name in ('20M Washer Hose Accessories compatible with Karcher K2', 'Ingco Long Pruning Lopper', 'Air fryer liners 100 pack', 'Garden chair'):
+        for name in ('Hose nozzle for pressure washer', 'Lopper replacement blade', 'Air fryer liners 100 pack', 'Garden chair'):
             self.assertEqual(kinds.kind_for(name)[0], 'parcel', name)
+        self.assertEqual(kinds.kind_for('20M Washer Hose Accessories compatible with Karcher K2')[0], 'hose')
+        self.assertEqual(kinds.kind_for('Ingco Long Pruning Lopper, 725 mm Size')[0], 'lopper')
         self.assertEqual(kinds.kind_for('PlayStation 5 Dualsense Cosmic Red controller')[0], 'controller')
 
     def test_named_colour_is_used(self):

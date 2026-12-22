@@ -16,7 +16,8 @@ from scipy.signal import butter, fftconvolve, sosfilt
 
 HERE = Path(__file__).parent
 W, H, FPS = 1080, 1920, 24
-SHOT, HIT, PRICE_HIT, END = 108, 7, 46, 58
+CLOSE, SHOT, HIT, PRICE_HIT, END = 30, 108, 7, 46, 58
+OPEN = CLOSE / FPS        # seconds of close-up before the first deal
 GOLD, SOFT = (255, 194, 58), (223, 230, 242)
 SR = 48000
 SPOKEN = {'can': 'Energy drink', 'jug': 'Washing liquid', 'pill_bottle': 'Vitamins', 'tube': 'Toothpaste', 'washer': 'A washing machine',
@@ -110,8 +111,8 @@ def voice(plan, total):
     from kokoro_onnx import Kokoro
     k = Kokoro(str(root / 'kokoro-v1.0.onnx'), str(root / 'voices-v1.0.bin'))
     ends = 0
-    lines = [(i * SHOT / FPS + .25, d.get('say') or f"{spoken_name(d)}. {spoken_rand(d['price_label'])}, at {d['shop']}.") for i, d in enumerate(plan['deals'])]
-    lines.append((len(plan['deals']) * SHOT / FPS + .15, plan.get('end_say', 'Check before you buy.')))
+    lines = [(OPEN + i * SHOT / FPS + .25, d.get('say') or f"{spoken_name(d)}. {spoken_rand(d['price_label'])}, at {d['shop']}.") for i, d in enumerate(plan['deals'])]
+    lines.append((OPEN + len(plan['deals']) * SHOT / FPS + .15, plan.get('end_say', 'Check before you buy.')))
     for start, line in lines:
         for speed in (1.0, 1.1, 1.2, 1.3):
             a, sr = k.create(line, voice='bf_emma', lang='en-gb', speed=speed)
@@ -166,8 +167,13 @@ def sound(count, total, talk):
         x = np.sin(2 * np.pi * f * t)
         add(lp(x + .4 * np.sign(x), 500) * (.7 + .3 * np.sin(2 * np.pi * t / 4.5)), 0, .045, p)
     chords = ((220, 277.2, 329.6), (246.9, 311.1, 370), (261.6, 329.6, 392))
+    u = tt(OPEN + .3)
+    add(bp(nz(OPEN + .3), 300, 6000) * (u / u[-1]) ** 3, 0, .20)
+    for i in range(6):      # single drops during the close-up
+        v, f = tt(.06), 900 + 900 * rng.random()
+        add(np.sin(2 * np.pi * (f * v + f * 5 * v * v)) * np.exp(-v * 60), .12 + i * .19, .10, rng.uniform(-.6, .6))
     for i in range(count):
-        a, b = (i * SHOT + HIT) / FPS, (i * SHOT + PRICE_HIT) / FPS
+        a, b = (CLOSE + i * SHOT + HIT) / FPS, (CLOSE + i * SHOT + PRICE_HIT) / FPS
         u = tt(.8)
         add(bp(nz(.8), 400, 5000) * (u / .8) ** 4, b - .8, .22)
         boom(a, .7); splash(a, 1); metal(a, .6); boom(b, .85); splash(b, .7); metal(b, 1.5)
@@ -200,12 +206,13 @@ def main():
     plan, frames, out = json.loads(Path(sys.argv[1]).read_text()), Path(sys.argv[2]), Path(sys.argv[3])
     deals = plan['deals']
     names = [[frames / f'd{d}-{i:03d}.png' for i in range(SHOT)] for d in range(len(deals))]
-    missing = [p.name for row in names for p in row if not p.exists()]
+    close = [frames / f'dc-{i:03d}.png' for i in range(CLOSE)]
+    missing = [p.name for row in [close] + names for p in row if not p.exists()]
     assert not missing, f'{len(missing)} pictures missing: {missing[:5]}'
     for row in names:       # a black or blank picture means the render failed
         for i in (30, 90):
             assert np.asarray(Image.open(row[i]).convert('L')).std() > 12, f'{row[i].name} looks empty'
-    total = (len(deals) * SHOT + END) / FPS
+    total = (CLOSE + len(deals) * SHOT + END) / FPS
     day = dt.date.fromisoformat(plan['day'])
     badge = logo(74)
     own = plan.get('words')          # our own product films bring their own words
@@ -235,6 +242,11 @@ def main():
                                '-i', str(wav), '-vf', 'noise=alls=5:allf=t,format=yuv420p', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-ar', '48000',
                                '-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-maxrate', '14M', '-bufsize', '28M', '-c:a', 'aac', '-b:a', '192k',
                                '-movflags', '+faststart', '-shortest', str(out)], stdin=subprocess.PIPE)
+        for i, p in enumerate(close):
+            f = Image.open(p).convert('RGB').resize((W, H), Image.LANCZOS)
+            f.paste(badge, ((W - badge.width) // 2, 96), badge)
+            put(f, hook, 1)
+            ff.stdin.write(f.tobytes())
         for d, row in enumerate(names):
             for i, p in enumerate(row):
                 f = Image.open(p).convert('RGB').resize((W, H), Image.LANCZOS)

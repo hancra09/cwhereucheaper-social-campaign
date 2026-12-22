@@ -6,8 +6,8 @@ from pathlib import Path
 
 
 def frames_for(plan, part, parts):
-    from studio import SHOT
-    every = [(d, i) for d in range(len(plan['deals'])) for i in range(SHOT)]
+    from studio import CLOSE, SHOT
+    every = [('c', i) for i in range(CLOSE)] + [(d, i) for d in range(len(plan['deals'])) for i in range(SHOT)]
     # whole runs of frames stay together, so each machine builds as few products as possible
     n = len(every)
     return every[part * n // parts:(part + 1) * n // parts]
@@ -25,13 +25,14 @@ def main():
         path = out / f'd{d}-{i:03d}.png'
         if (only and i not in only) or path.exists():
             continue
-        if current != d:
-            deal = plan['deals'][d]
+        n = 0 if d == 'c' else d
+        if current != n:
+            deal = plan['deals'][n]
             studio = Studio(w, h, samples)
-            studio.deal(deal['kind'], deal.get('options') or {}, deal['price_label'], seed=d * 31)
-            current = d
+            studio.deal(deal['kind'], deal.get('options') or {}, deal['price_label'], seed=n * 31)
+            current = n
         t = time.time()
-        studio.frame(i, path)
+        (studio.closeup if d == 'c' else studio.frame)(i, path)
         print('frame', d, i, round(time.time() - t, 1), flush=True)
 
 

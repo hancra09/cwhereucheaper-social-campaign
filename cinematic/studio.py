@@ -14,6 +14,7 @@ HERE = Path(__file__).parent
 products.FONT = str(HERE / 'assets' / 'bric800.ttf')
 FPS, HIT, PRICE_HIT = 24, 7, 46
 SHOT = 108                       # frames for one deal (4.5 s)
+CLOSE = 30                       # the film opens on a slow close-up of the first product
 
 io = lambda x: (lambda q: q * q * (3 - 2 * q))(min(1, max(0, x)))
 lerp = lambda a, b, t: a + (b - a) * t
@@ -268,6 +269,7 @@ class Studio:
         if o.dimensions.x > 3.35:
             cu.size *= 3.35 / o.dimensions.x
         self.seed = seed
+        self.dew_objs = d
         # back edge of the numbers stays clear of the product
         self.price_y = -self.half[1] - .62
         self.sets = {'A': splash.product_splash(self.half[0], self.half[1], seed), 'B': splash.price_splash(min(1.7, o.dimensions.x / 2), seed)}
@@ -292,6 +294,32 @@ class Studio:
         self.s.collection.objects.link(o)
         o.location = loc
         self.water[name] = o
+
+    def closeup(self, i, path):
+        """Slow slide over the wet surface, close enough to see every drop."""
+        u = i / CLOSE
+        self.price.hide_render = True
+        self._water('A', -1, (0, 0, 0))
+        self._water('B', -1, (0, 0, 0))
+        self.ring_a.outputs[0].default_value = 0
+        self.root.location = (0, 0, 0)
+        self.root.rotation_euler = (0, 0, -.30 + .30 * u)
+        hi = self.half[2] * 2
+        z = lerp(.72, .56, u) * hi
+        front = -self.half[1]
+        pos = (lerp(-.55, .25, u), front - 2.1, z + .10)
+        tgt = (lerp(-.10, .08, u), front, z)
+        self.cam.location = pos
+        self.cam.rotation_euler = (Vector(tgt) - Vector(pos)).to_track_quat('-Z', 'Y').to_euler()
+        self.cam.data.lens, self.cam.data.dof.aperture_fstop = 60, 4.0
+        # focus on whatever is really in front of the camera
+        bpy.context.view_layer.update()
+        way = (Vector(tgt) - Vector(pos)).normalized()
+        hit, where, *_ = self.s.ray_cast(bpy.context.evaluated_depsgraph_get(), Vector(pos), way)
+        self.cam.data.dof.focus_distance = (where - Vector(pos)).length if hit else 2.1
+        self.s.render.filepath = str(path)
+        bpy.ops.render.render(write_still=True)
+        self.price.hide_render = False
 
     def frame(self, i, path):
         k, p = i - HIT, i - PRICE_HIT

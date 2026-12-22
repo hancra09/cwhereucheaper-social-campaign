@@ -107,6 +107,18 @@ class Film(unittest.TestCase):
             self.assertIn('Pictures are illustrations', e['text'])
         self.assertEqual(saved[-1]['before_film']['video'], 'old.mp4')
 
+    def test_approved_film_of_23_december_is_never_replaced(self):
+        with patch.object(C, 'read_release', side_effect=AssertionError('not needed')):
+            self.assertIsNone(F.make_plan(dt.date(2026, 12, 23), '/dev/null', NOW))
+            with self.assertRaises(SystemExit):
+                F.swap({'day': '2026-12-23', 'deals': []}, 'film.mp4', dt.datetime(2026, 12, 23, 4, 30, tzinfo=C.SAST))
+
+    def test_christmas_posts_are_made_on_the_23rd(self):
+        day = dt.date(2026, 12, 25)
+        item = D.mix_item(day, 'early', 'creative-v8')
+        self.assertFalse(C.mix_wait(item, day, 'early', dt.datetime(2026, 12, 23, 14, 13, tzinfo=C.SAST), {}))
+        self.assertTrue(C.mix_wait(item, day, 'early', dt.datetime(2026, 12, 23, 9, 0, tzinfo=C.SAST), {}))
+
     def test_changed_price_or_late_run_never_swaps(self):
         with self.assertRaises(SystemExit):
             self.swap(PAGE.replace('R42', 'R46'))

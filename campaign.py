@@ -16,7 +16,7 @@ import urllib.request
 from content_factory import build_month, theme_for, validate_plan
 from entertainment import VERSION as ENTERTAINMENT_VERSION, episode_item, fingerprint, giveaway_item, is_giveaway_slot, select_opening
 from media_delivery import publish as publish_delivery
-from daily_mix import MIX_FROM, mix_item, caption as mix_caption, LIBRARY_KINDS, EARLY_LEAD_HOURS
+from daily_mix import MIX_FROM, mix_item, caption as mix_caption, LIBRARY_KINDS, EARLY_LEAD_HOURS, EARLY_LEAD_BY_DAY
 
 SAST = dt.timezone(dt.timedelta(hours=2))
 START = dt.date(2026, 11, 8)
@@ -1003,7 +1003,7 @@ def mix_wait(item, day, slot, now, ledger):
         print('::warning::' + item['mix_hold'] + '; slot ' + day.strftime('%Y%m%d') + '-' + slot + ' waits', flush=True)
         return True
     due = dt.datetime.combine(day, SLOTS[slot], SAST)
-    if item['mix_kind'] == 'deals' and not ledger.get('video') and due - now > dt.timedelta(hours=EARLY_LEAD_HOURS):
+    if item['mix_kind'] == 'deals' and not ledger.get('video') and due - now > dt.timedelta(hours=EARLY_LEAD_BY_DAY.get(day, EARLY_LEAD_HOURS)):
         return True  # deal prices must be fresh: made the evening before at the earliest
     return False
 

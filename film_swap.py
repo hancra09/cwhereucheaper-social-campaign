@@ -20,6 +20,9 @@ sys.path.insert(0, str(Path(__file__).parent / 'cinematic'))
 import pick  # noqa: E402
 
 FIRST_VERSION = 20           # films are stored as video-creative-v20.mp4, v21, ... on the slot's release
+FIRST_FILM = dt.date(2026, 12, 24)   # 23 Dec has the film the owner approved on 22 Dec; it is never replaced
+SHOWN_BEFORE = {dt.date(2026, 12, 23): ['Karcher K 2 Premium Pressure Washer Black',
+                                        'OMO Stain Removal Auto Washing Liquid Detergent with Comfort Freshness 3L']}
 MIN_LEAD = dt.timedelta(minutes=20)
 
 
@@ -44,9 +47,12 @@ def film_item(plan, before):
 
 
 def make_plan(day, out, now):
+    if day < FIRST_FILM:
+        return None
     release, ledger = ledger_for(day)
     _, earlier = ledger_for(day - dt.timedelta(days=1))
     used = {pick.key(d) for d in ((earlier.get('film') or {}).get('plan') or {}).get('deals', [])}
+    used |= {pick.key({'name': n}) for n in SHOWN_BEFORE.get(day - dt.timedelta(days=1), [])}
     deals = pick.parse(pick.fetch(), now)
     current = (ledger.get('film') or {}).get('plan')
     if current and pick.still_true(current, deals):
@@ -58,6 +64,8 @@ def make_plan(day, out, now):
 
 def swap(plan, video, now):
     day = dt.date.fromisoformat(plan['day'])
+    if day < FIRST_FILM:
+        raise SystemExit('The approved film of 23 Dec stays.')
     tag = tag_for(day)
     release, ledger = ledger_for(day)
     if not ledger.get('posts'):

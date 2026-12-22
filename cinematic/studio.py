@@ -319,7 +319,7 @@ class Studio:
         # close on the product as it lands, then back to make room for the price
         x = lerp(-.8, .45, u) * (1 - w) + .10 * w
         pos = (x, lerp(lerp(-9.0, -8.3, u), -11.1, w), lerp(lerp(.7, .95, u), 1.6, w))
-        tgt = (0, 0, lerp(lerp(1.50, 1.58, u), 1.92, w))
+        tgt = (0, 0, lerp(lerp(1.30, 1.36, u), 1.52, w))   # leaves room for words under the price
         self.cam.location = pos
         self.cam.rotation_euler = (Vector(tgt) - Vector(pos)).to_track_quat('-Z', 'Y').to_euler()
         self.cam.data.lens, self.cam.data.dof.aperture_fstop = 50, 3.0

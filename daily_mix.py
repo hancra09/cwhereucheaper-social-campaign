@@ -23,6 +23,7 @@ LIBRARY_DIR = ROOT / 'mix-library'   # videos made in advance, kept in this repo
 REPO = 'hancra09/cwhereucheaper-social-campaign'
 ORIGIN = 'https://www.cwhereucheaper.co.za'
 EARLY_LEAD_HOURS = 19     # posts exist by mid-afternoon, so the cinematic film can go in (film_swap.py)
+EARLY_LEAD_BY_DAY = {dt.date(2026, 12, 25): 43}   # Christmas Day is ready by the afternoon of 23 Dec
 DEALS_COUNT = 5
 LIBRARY_KINDS = ('susie', 'dropclub', 'paperlane')
 

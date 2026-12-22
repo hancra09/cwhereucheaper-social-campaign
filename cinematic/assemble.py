@@ -38,10 +38,11 @@ def wrap(d, words, f, width):
     return lines + [cur]
 
 
-def layer(rows, y, width=900):
+def layer(rows, y, width=900, panel=False):
     """rows: (text, size, heavy, colour, most lines). Words shrink to fit; they are never cut off."""
     im = Image.new('RGBA', (W, H))
     d = ImageDraw.Draw(im)
+    top = y
     for words, size, heavy, colour, most in rows:
         f = font(size, heavy)
         lines = wrap(d, words, f, width)
@@ -53,6 +54,10 @@ def layer(rows, y, width=900):
             d.text((W / 2, y), x, font=f, fill=colour, anchor='ma')
             y += int(size * 1.12)
         y += int(size * .22)
+    if panel:       # small words need a calm background
+        plate = Image.new('RGBA', (W, H))
+        ImageDraw.Draw(plate).rounded_rectangle((70, top - 34, W - 70, y + 22), 36, fill=(3, 10, 24, 205), outline=(255, 194, 58, 90), width=2)
+        return Image.alpha_composite(plate, im)
     small = im.resize((W // 4, H // 4)).getchannel('A').filter(ImageFilter.GaussianBlur(5))
     shade = Image.new('RGBA', (W, H), (0, 4, 12, 255))
     shade.putalpha(small.resize((W, H)).point(lambda v: min(255, int(v * 1.5))))
@@ -208,12 +213,12 @@ def main():
     for d in deals:
         if own:
             tops.append(layer([(d['top'][0], 84, True, (255, 255, 255), 2), (d['top'][1], 50, True, GOLD, 2)], 270))
-            bottoms.append(layer([(d['bottom'][0], 54, True, (255, 255, 255), 2)] + [(x, 32, False, SOFT, 2) for x in d['bottom'][1:]], 1490, 860))
+            bottoms.append(layer([(d['bottom'][0], 54, True, (255, 255, 255), 2)] + [(x, 34, False, SOFT, 2) for x in d['bottom'][1:]], 1462, 840, panel=True))
             continue
         tops.append(layer([(d['name'], 74, True, (255, 255, 255), 3), ('at ' + d['shop'], 56, True, GOLD, 1)], 270))
         bottoms.append(layer([(f"{d['below']}% below its usual {d['usual']}", 54, True, (255, 255, 255), 1),
-                              (d['total'], 34, False, SOFT, 2), (f"{stamp(d)} · usual price from our checks since {d['since']}", 27, False, SOFT, 2),
-                              ('Illustration, not the exact pack', 24, False, (174, 185, 204), 1)], 1490, 860))
+                              (d['total'], 38, False, SOFT, 2), (f"{stamp(d)} · usual price: our checks since {d['since']}", 28, False, SOFT, 2),
+                              ('Illustration, not the exact pack', 26, False, (174, 185, 204), 1)], 1462, 840, panel=True))
     if own:
         hook = layer([(own['hook'], 38, False, SOFT, 1)], 205)
         end = layer([(own['end'][0], 104, True, (255, 255, 255), 2), (own['end'][1], 76, True, GOLD, 2)] + [(x, 34, False, SOFT, 2) for x in own['end'][2:]], 800)

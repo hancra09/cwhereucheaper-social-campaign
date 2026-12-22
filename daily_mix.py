@@ -22,7 +22,7 @@ POLICY = 'daily-mix-20261217'
 LIBRARY_DIR = ROOT / 'mix-library'   # videos made in advance, kept in this repository
 REPO = 'hancra09/cwhereucheaper-social-campaign'
 ORIGIN = 'https://www.cwhereucheaper.co.za'
-EARLY_LEAD_HOURS = 14     # deal prices are checked at most ~14 hours before 08:00
+EARLY_LEAD_HOURS = 19     # posts exist by mid-afternoon, so the cinematic film can go in (film_swap.py)
 DEALS_COUNT = 5
 LIBRARY_KINDS = ('susie', 'dropclub', 'paperlane')
 
@@ -100,9 +100,21 @@ def parse_deals(page):
         usual = next((p[8:] for p in parts if p.startswith('usually ')), '')
         save = grab(r'<span class="save">(.*?)</span>')
         checked = grab(r'<small>(.*?)</small>')
+        if not usual:       # layout since Dec 2026: 'x% below its usual price of R45 in our checks'
+            proof = re.search(r'below its usual price of (R[\d ,]+(?:\.\d\d)?) in our checks', grab(r'<p>(.*?)</p>'))
+            if not proof or re.search(r'cheaper at ', block):
+                continue
+            usual = proof.group(1).strip()
+            amount = lambda label: float(re.sub(r'[R ,]', '', label))
+            save = f'R{amount(usual) - amount(price):.2f}'.replace('.00', '') + ' cheaper than usual'
+            shop = shop.replace('.co.za', '')
         if not (name and price.startswith('R') and shop and 'woolworths' not in (name + shop).lower()):
             continue
         deals.append({'name': name, 'price': price, 'shop': shop, 'usual': usual, 'save': save, 'checked': checked})
+    # An item another shop beats on one card is not a deal on any other card either.
+    beaten = {html.unescape(re.sub(r'<[^>]+>', '', n)).strip().lower() for b in re.findall(r'<article class="h3-deal">(.*?)</article>', page, re.S)
+              if re.search(r'cheaper at ', b) for n in re.findall(r'<h3>(.*?)</h3>', b, re.S)}
+    deals = [d for d in deals if d['name'].lower() not in beaten]
     seen, out = set(), []
     for d in deals:
         key = d['name'].lower()

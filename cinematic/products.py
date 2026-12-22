@@ -1,0 +1,432 @@
+"""Realistic, unbranded product models. No shop photos, logos or copied labels are used.
+
+Every builder returns a list of objects standing on z=0, centred on x=y=0, front towards -y,
+about 2.7 units tall at most. kinds.py decides which model fits a deal name."""
+import math
+
+import bpy
+import numpy as np
+from mathutils import Vector
+from PIL import Image, ImageDraw, ImageFont
+
+FONT = None          # set by studio.py
+TMP = '/tmp'
+
+
+def material(name, color=(.8, .8, .8), **k):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    b = m.node_tree.nodes['Principled BSDF']
+    b.inputs['Base Color'].default_value = (*color, 1)
+    for a, v in k.items():
+        b.inputs[a.replace('_', ' ')].default_value = v
+    return m
+
+
+def add(me_or_obj, mat=None, smooth=True):
+    o = me_or_obj
+    if mat:
+        o.data.materials.clear()
+        o.data.materials.append(mat)
+    if smooth:
+        o.data.shade_smooth()
+    return o
+
+
+def mesh(name, v, f, mat, smooth=True):
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(map(float, p)) for p in v], [], f)
+    me.update()
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    return add(o, mat, smooth)
+
+
+def box(size, loc, mat, bevel=.05, rot=(0, 0, 0)):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=loc, rotation=rot)
+    o = bpy.context.object
+    o.scale = size
+    bpy.ops.object.transform_apply(location=False, rotation=False)
+    if bevel:
+        m = o.modifiers.new('b', 'BEVEL')
+        m.width = min(bevel, min(size) * .49)
+        m.segments = 5
+        m.harden_normals = False
+        bpy.ops.object.modifier_apply(modifier='b')
+    add(o, mat)
+    o.data.set_sharp_from_angle(angle=.7)
+    return o
+
+
+def cyl(r, h, loc, mat, rot=(0, 0, 0), bevel=.02, seg=72):
+    bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=h, location=loc, rotation=rot, vertices=seg)
+    o = bpy.context.object
+    if bevel:
+        m = o.modifiers.new('b', 'BEVEL')
+        m.width = min(bevel, h * .45)
+        m.segments = 4
+        m.limit_method = 'ANGLE'
+        bpy.ops.object.modifier_apply(modifier='b')
+    add(o, mat)
+    o.data.set_sharp_from_angle(angle=.7)
+    return o
+
+
+def ball(r, loc, mat, scale=(1, 1, 1)):
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=loc, segments=48, ring_count=28)
+    o = bpy.context.object
+    o.scale = scale
+    return add(o, mat)
+
+
+def ring(R, r, loc, mat, rot=(0, 0, 0), scale=(1, 1, 1)):
+    bpy.ops.mesh.primitive_torus_add(major_radius=R, minor_radius=r, location=loc, rotation=rot, major_segments=72, minor_segments=16)
+    o = bpy.context.object
+    o.scale = scale
+    return add(o, mat)
+
+
+def pipe(points, r, mat, cyclic=False):
+    c = bpy.data.curves.new('pipe', 'CURVE')
+    c.dimensions = '3D'
+    s = c.splines.new('NURBS')
+    s.points.add(len(points) - 1)
+    for p, q in zip(s.points, points):
+        p.co = (*q, 1)
+    s.use_endpoint_u = not cyclic
+    s.use_cyclic_u = cyclic
+    s.order_u = 4
+    c.bevel_depth = r
+    c.bevel_resolution = 6
+    c.resolution_u = 12
+    c.use_fill_caps = True
+    o = bpy.data.objects.new('pipe', c)
+    bpy.context.scene.collection.objects.link(o)
+    c.materials.append(mat)
+    return o
+
+
+def loft(rows, mat, seg=96, power=2.0, uv=True):
+    """rows: (z, half width x, half depth y, centre x). Superellipse cross-section."""
+    v, f = [], []
+    w = seg + 1
+    for z, a, b, cx in rows:
+        for i in range(w):
+            t = 2 * math.pi * i / seg
+            s, c = math.sin(t), -math.cos(t)
+            e = 2 / power
+            v.append((cx + a * math.copysign(abs(s) ** e, s), b * math.copysign(abs(c) ** e, c), z))
+    for j in range(len(rows) - 1):
+        for i in range(seg):
+            q = j * w + i
+            f.append((q, q + 1, q + w + 1, q + w))
+    f.append(tuple(range(seg))[::-1])
+    f.append(tuple((len(rows) - 1) * w + i for i in range(seg)))
+    o = mesh('loft', v, f, mat)
+    u = o.data.uv_layers.new(name='UV')
+    z0, z1 = rows[0][0], rows[-1][0]
+    for p in o.data.polygons:
+        if len(p.vertices) == 4:
+            for li, vi in zip(p.loop_indices, p.vertices):
+                u.data[li].uv = ((vi % w) / seg + .5, (v[vi][2] - z0) / (z1 - z0))
+    o.data.set_sharp_from_angle(angle=1.0)
+    return o
+
+
+def smooth_rows(keys, n=60):
+    k = np.array(keys, float)
+    d = np.r_[0, np.cumsum(np.hypot(np.diff(k[:, 0]), np.diff(k[:, 1])) + 1e-4)]
+    t = np.linspace(0, d[-1], n)
+    out = []
+    for q in range(4):
+        out.append(np.interp(t, d, k[:, q]))
+    a = np.stack(out, 1)
+    for _ in range(2):
+        a[1:-1] = (a[:-2] + 2 * a[1:-1] + a[2:]) / 4
+    return [tuple(r) for r in a]
+
+
+def label(lines, size, bg, fg, band=None, name='label', wrap=1):
+    """A plain label with generic words only. Repeated `wrap` times round the pack."""
+    W, H = size
+    im = Image.new('RGB', (W * wrap, H), bg)
+    d = ImageDraw.Draw(im)
+    for k in range(wrap):
+        x0 = k * W
+        if band:
+            d.rectangle([x0, int(H * .70), x0 + W, int(H * .84)], fill=band)
+        y = H * .22
+        for text, scale in lines:
+            f = ImageFont.truetype(FONT, int(H * scale))
+            while d.textlength(text, font=f) > W * .84:
+                f = ImageFont.truetype(FONT, int(f.size * .94))
+            d.text((x0 + W / 2, y), text, font=f, fill=fg, anchor='mt')
+            y += f.size * 1.12
+    p = f'{TMP}/{name}.png'
+    im.save(p)
+    return p
+
+
+def textured(path, rough=.3, metal=0.0, coat=.6):
+    m = material('tex', Roughness=rough, Metallic=metal, Coat_Weight=coat, Coat_Roughness=.06)
+    n = m.node_tree
+    t = n.nodes.new('ShaderNodeTexImage')
+    t.image = bpy.data.images.load(path)
+    n.links.new(t.outputs[0], n.nodes['Principled BSDF'].inputs['Base Color'])
+    return m
+
+
+def decal(path, w, h, loc, rot=(math.pi / 2, 0, 0), rough=.3):
+    o = mesh('decal', [(-w / 2, -h / 2, 0), (w / 2, -h / 2, 0), (w / 2, h / 2, 0), (-w / 2, h / 2, 0)], [(0, 1, 2, 3)], textured(path, rough), False)
+    u = o.data.uv_layers.new(name='UV')
+    for i, c in enumerate([(0, 0), (1, 0), (1, 1), (0, 1)]):
+        u.data[i].uv = c
+    o.location = loc
+    o.rotation_euler = rot
+    return o
+
+
+def words(text, size, loc, mat, rot=(math.pi / 2, 0, 0), extrude=.004):
+    c = bpy.data.curves.new('t', 'FONT')
+    c.body = text
+    c.font = bpy.data.fonts.load(FONT, check_existing=True)
+    c.size = size
+    c.extrude = extrude
+    c.align_x = 'CENTER'
+    c.align_y = 'CENTER'
+    o = bpy.data.objects.new('t', c)
+    bpy.context.scene.collection.objects.link(o)
+    c.materials.append(mat)
+    o.location = loc
+    o.rotation_euler = rot
+    return o
+
+
+# ------------------------------------------------------------------ common finishes
+def black(r=.28): return material('black', (.012, .013, .016), Roughness=r, Coat_Weight=.5, Coat_Roughness=.08)
+def rubber(): return material('rubber', (.010, .010, .011), Roughness=.62)
+def steel(r=.22): return material('steel', (.62, .64, .67), Metallic=1, Roughness=r)
+def chrome(): return material('chrome', (.86, .87, .89), Metallic=1, Roughness=.07)
+def glass(): return material('glass', (.02, .025, .03), Roughness=.02, Coat_Weight=1, Coat_Roughness=.01)
+def plastic(c, r=.27): return material('plastic', c, Roughness=r, Coat_Weight=.5, Coat_Roughness=.08, Subsurface_Weight=.05, Subsurface_Radius=(.1, .1, .1))
+def glow(c, e): return material('glow', c, Emission_Color=(*c, 1), Emission_Strength=e)
+
+
+# ------------------------------------------------------------------ the models
+def can(hue=(.01, .10, .42)):
+    body = [(.03, .40), (.10, .455), (.20, .50), (.30, .527), (.40, .53), (2.28, .53), (2.34, .527), (2.42, .51), (2.50, .48), (2.545, .455)]
+    keys = [(z, r, r, 0) for z, r in body]
+    p = label([('COLD', .15), ('DRINK', .15)], (800, 1500), tuple(int(255 * c ** .45) for c in hue), (240, 244, 250), (232, 23, 93), 'can', 3)
+    parts = [loft(keys, textured(p, .22, .9, 1), 128)]
+    a = steel(.18)
+    parts += [cyl(.455, .03, (0, 0, 2.55), a), ring(.462, .022, (0, 0, 2.575), a), ring(.40, .02, (0, 0, .03), a), ring(.10, .026, (0, .02, 2.60), a, scale=(.75, 1, .6))]
+    return parts
+
+
+def jug(words_=('LAUNDRY', 'LIQUID'), color=(.012, .12, .62)):
+    m = plastic(color)
+    rows = smooth_rows([(0, .70, .36, 0), (.03, .80, .42, 0), (.12, .84, .45, 0), (1.35, .84, .45, 0), (1.72, .76, .43, .02), (2.0, .52, .36, .12), (2.18, .30, .27, .20), (2.26, .24, .24, .22), (2.34, .24, .24, .22)], 80)
+    parts = [loft(rows, m, 120, 3.0)]
+    parts.append(pipe([(-.35, 0, 1.62), (-.62, 0, 1.95), (-.60, 0, 2.28), (-.15, 0, 2.36), (.16, 0, 2.16)], .115, m))
+    cap = plastic((.72, .02, .12))
+    parts.append(cyl(.33, .40, (.22, 0, 2.46), cap, bevel=.05))
+    for i in range(28):
+        a = i * math.tau / 28
+        parts.append(cyl(.012, .30, (.22 + .333 * math.cos(a), .333 * math.sin(a), 2.45), cap, bevel=0, seg=8))
+    p = label([(w, .22) for w in words_], (900, 820), (247, 248, 250), (8, 52, 95), (232, 23, 93), 'jug')
+    parts.append(front_label(p, 1.18, 1.02, (0, .78), .84, .45, 3.0))
+    return parts
+
+
+def front_label(path, w, h, centre, a, b, power, lift=.008, taper=None):
+    """A label that follows a superellipse pack front."""
+    n = 40
+    v, f = [], []
+    cx, cz = centre
+    for j in (0, 1):
+        for i in range(n + 1):
+            x = (i / n - .5) * w
+            y = -b * (max(0, 1 - abs((x) / a) ** power)) ** (1 / power)
+            v.append((cx + x, y - lift, cz + (j - .5) * h))
+    for i in range(n):
+        f.append((i, i + 1, n + 2 + i, n + 1 + i))
+    o = mesh('lab', v, f, textured(path, .32))
+    u = o.data.uv_layers.new(name='UV')
+    for p in o.data.polygons:
+        for li, vi in zip(p.loop_indices, p.vertices):
+            u.data[li].uv = ((vi % (n + 1)) / n, vi // (n + 1))
+    return o
+
+
+def pill_bottle(words_=('VITAMINS',), cap=(.9, .9, .92)):
+    m = material('amber', (.30, .075, .006), Roughness=.09, Coat_Weight=1, Transmission_Weight=.35, IOR=1.45)
+    rows = smooth_rows([(0, .56, .56, 0), (.05, .64, .64, 0), (.12, .66, .66, 0), (1.5, .66, .66, 0), (1.72, .56, .56, 0), (1.80, .44, .44, 0), (1.92, .44, .44, 0)], 70)
+    c = plastic(cap, .35)
+    parts = [loft(rows, m, 120), cyl(.52, .46, (0, 0, 2.08), c, bevel=.05)]
+    for i in range(48):
+        a = i * math.tau / 48
+        parts.append(cyl(.012, .34, (.523 * math.cos(a), .523 * math.sin(a), 2.06), c, bevel=0, seg=8))
+    p = label([(w, .20) for w in words_], (2400, 700), (250, 250, 250), (8, 52, 95), (255, 150, 30), 'pill')
+    im = Image.open(p)
+    wrap = Image.new('RGB', im.size, (250, 250, 250))
+    part = im.crop((int(im.width * .28), 0, int(im.width * .72), im.height))
+    wrap.paste(im.crop((0, 0, 200, im.height)).resize(im.size))
+    wrap.paste(part, ((im.width - part.width) // 2, 0))
+    wrap.save(p)
+    parts.append(loft([(.30, .666, .666, 0), (1.36, .666, .666, 0)], textured(p, .4), 128))
+    return parts
+
+
+def bag(words_=('SUGAR',), color=(238, 232, 220), ink=(20, 90, 60), band=(31, 155, 87), w=1.55, h=2.25, d=.95):
+    p = label([(t, .15) for t in words_], (1100, 1500), color, ink, band, 'bag')
+    n, k = 64, 84
+    v, f, uv = [], [], []
+    for side in (-1, 1):
+        base = len(v)
+        for j in range(k + 1):
+            for i in range(n + 1):
+                a, b = i / n * 2 - 1, j / k * 2 - 1
+                bul = max(0, 1 - abs(a) ** 3.4) ** .5 * max(0, 1 - abs(b * (.94 if b < 0 else 1)) ** (8 if b < 0 else 3.4)) ** .5
+                x = a * w / 2 * (1 - .06 * (1 - abs(b)))
+                y = side * (d / 2 * bul * (1.05 - .2 * b) + .012) + .03 * math.sin(a * 8 + b * 5) * (1 - bul) + side * .014 * math.sin(a * 13 - b * 9) * bul
+                v.append((x, y, (b + 1) * h / 2))
+                uv.append((i / n, j / k))
+        for j in range(k):
+            for i in range(n):
+                q = base + j * (n + 1) + i
+                t = (q, q + 1, q + n + 2, q + n + 1)
+                f.append(t if side < 0 else t[::-1])
+    o = mesh('bag', v, f, textured(p, .42, coat=.35))
+    u = o.data.uv_layers.new(name='UV')
+    for q in o.data.polygons:
+        for li, vi in zip(q.loop_indices, q.vertices):
+            u.data[li].uv = uv[vi]
+    return [o, box((w * 1.0, .05, .10), (0, 0, h - .05), plastic((.75, .72, .65), .5), .02)]
+
+
+def tube(words_=('TOOTH', 'PASTE'), color=(200, 16, 46)):
+    p = label([(t, .14) for t in words_], (620, 1500), color, (255, 255, 255), (250, 250, 250), 'tube', 3)
+    rows = []
+    for i in range(60):
+        q = i / 59
+        z = .42 + q * 2.2
+        rows.append((z, .40 + .16 * q, max(.02, .40 * (1 - q ** 1.7)), 0))
+    c = plastic((.93, .93, .95), .3)
+    parts = [loft(rows, textured(p, .25), 110), box((1.13, .035, .16), (0, 0, 2.66), textured(p, .25), .01), cyl(.40, .05, (0, 0, .43), c), cyl(.36, .42, (0, 0, .21), c, bevel=.05)]
+    for i in range(36):
+        a = i * math.tau / 36
+        parts.append(cyl(.011, .30, (.362 * math.cos(a), .362 * math.sin(a), .21), c, bevel=0, seg=8))
+    return parts
+
+
+def washer():
+    s = material('body', (.30, .32, .35), Metallic=.75, Roughness=.30, Coat_Weight=.4)
+    b = black(.2)
+    parts = [box((2.3, 2.0, 2.62), (0, 0, 1.36), s, .07), box((2.16, .05, .40), (0, -1.0, 2.40), b, .02)]
+    parts += [cyl(.13, .12, (.05, -1.07, 2.40), chrome(), (math.pi / 2, 0, 0)), box((.50, .02, .20), (.70, -1.03, 2.40), glass(), .01), words('0:47', .17, (.70, -1.045, 2.40), glow((.10, .9, .75), 5)), box((.62, .03, .26), (-.72, -1.03, 2.40), s, .02)]
+    z = 1.18
+    parts += [ring(.80, .10, (0, -1.02, z), chrome(), (math.pi / 2, 0, 0)), ring(.66, .07, (0, -1.03, z), b, (math.pi / 2, 0, 0))]
+    drum = material('drum', (.06, .08, .10), Metallic=.6, Roughness=.25)
+    parts.append(cyl(.68, .04, (0, -1.0, z), drum, (math.pi / 2, 0, 0)))
+    g = ball(.63, (0, -.99, z), glass(), (1, .20, 1))
+    parts.append(g)
+    parts.append(box((.07, .10, .34), (-.83, -1.10, z), chrome(), .03))
+    for x in (-.9, .9):
+        parts.append(cyl(.09, .1, (x, -.8, .05), rubber()))
+    return parts
+
+
+def power_bank():
+    b = material('soft', (.018, .020, .026), Roughness=.36, Coat_Weight=.25)
+    parts = [box((1.32, .34, 2.5), (0, 0, 1.25), b, .16), box((1.2, .02, .012), (0, -.171, 2.05), steel(), .004)]
+    for i in range(4):
+        parts.append(ball(.026, (-.18 + i * .12, -.172, 1.86), glow((.35, .75, 1), 14)))
+    parts += [box((.30, .10, .11), (-.30, 0, 2.475), steel(), .045), box((.36, .13, .11), (.26, 0, 2.475), steel(), .01), words('20 000 mAh', .15, (0, -.176, .42), steel(.3))]
+    return parts
+
+
+def pressure_washer(color=(.62, .20, .012)):
+    y, k = plastic(color, .3), rubber()
+    parts = [loft(smooth_rows([(.32, .56, .46, 0), (.40, .62, .52, 0), (1.35, .58, .48, 0), (1.62, .46, .38, 0), (1.72, .30, .25, 0)], 50), y, 100, 3.6), box((1.36, 1.02, .30), (0, 0, .34), black(.4), .10)]
+    for x in (-.80, .80):
+        parts += [cyl(.36, .20, (x, .18, .36), k, (0, math.pi / 2, 0), .05), cyl(.20, .22, (x, .18, .36), steel(), (0, math.pi / 2, 0))]
+    parts += [pipe([(-.46, .30, 1.3), (-.46, .38, 2.2), (-.44, .40, 2.62), (0, .40, 2.70), (.44, .40, 2.62), (.46, .38, 2.2), (.46, .30, 1.3)], .055, black(.35)), box((.70, .05, .56), (0, -.50, 1.02), black(.2), .05), cyl(.13, .09, (0, -.56, 1.02), steel(), (math.pi / 2, 0, 0))]
+    for i in range(4):
+        parts.append(ring(.40 + .012 * (i % 2), .038, (.0, -.66 - .012 * i, .40 + i * .012), k, (math.pi / 2 - .15 + i * .03, 0, 0), (1, 1, 1)))
+    g = black(.35)
+    parts += [pipe([(.62, -.42, 2.25), (.70, -.55, 1.5), (.80, -.66, .55)], .045, g), box((.13, .16, .62), (.62, -.40, 2.05), g, .05, (.25, 0, 0)), cyl(.075, .22, (.81, -.68, .46), plastic(color), (.12, -.1, 0))]
+    return parts
+
+
+def controller(color=(.36, .008, .020)):
+    m, b = material('shell', color, Metallic=.35, Roughness=.26, Coat_Weight=.6), black(.3)
+    half = [(0, 2.02), (.45, 2.04), (.82, 2.10), (1.12, 1.98), (1.28, 1.60), (1.40, 1.05), (1.44, .55), (1.32, .26), (1.08, .24), (.90, .52), (.74, .86), (.50, .98), (.20, .98)]
+    pts = half + [(-x, z) for x, z in half[::-1] if x]
+    c = bpy.data.curves.new('pad', 'CURVE')
+    c.dimensions, c.fill_mode, c.extrude, c.bevel_depth, c.bevel_resolution, c.resolution_u = '2D', 'BOTH', .06, .20, 8, 16
+    s = c.splines.new('BEZIER')
+    s.bezier_points.add(len(pts) - 1)
+    for p, (x, z) in zip(s.bezier_points, pts):
+        p.co = (x * .87, (z - 1.1) * .84 + 1.1, 0)
+        p.handle_left_type = p.handle_right_type = 'AUTO'
+    s.use_cyclic_u = True
+    o = bpy.data.objects.new('pad', c)
+    bpy.context.scene.collection.objects.link(o)
+    c.materials.append(m)
+    o.rotation_euler = (math.pi / 2, 0, 0)
+    fy = -.26
+    out = [o, box((.96, .06, .52), (0, fy, 1.70), black(.22), .10), box((.30, .05, .07), (0, fy - .01, 1.30), b, .03)]
+    for x in (-.40, .40):
+        out += [cyl(.25, .08, (x, fy, 1.18), b, (math.pi / 2, 0, 0)), cyl(.10, .20, (x, fy - .08, 1.18), b, (math.pi / 2, 0, 0)), cyl(.19, .07, (x, fy - .17, 1.18), rubber(), (math.pi / 2, 0, 0), .03), ring(.15, .022, (x, fy - .205, 1.18), b, (math.pi / 2, 0, 0))]
+    btn = material('btn', (.7, .7, .74), Roughness=.2, Coat_Weight=1)
+    for i in range(4):
+        a = i * math.pi / 2
+        out.append(cyl(.080, .10, (.86 + .19 * math.cos(a), fy, 1.62 + .19 * math.sin(a)), btn, (math.pi / 2, 0, 0)))
+    out += [box((.13, .09, .42), (-.86, fy, 1.62), b, .04), box((.42, .09, .13), (-.86, fy, 1.62), b, .04)]
+    for x in (-.84, .84):
+        out.append(box((.46, .34, .13), (x, .02, 2.12), b, .06))
+    return out
+
+
+def air_fryer():
+    m = black(.25)
+    rows = smooth_rows([(.06, .92, .92, 0), (.12, 1.02, 1.02, 0), (1.3, 1.06, 1.06, 0), (2.1, .98, .98, 0), (2.42, .78, .78, 0), (2.52, .45, .45, 0)], 80)
+    parts = [loft(rows, m, 120, 2.8), cyl(.90, .08, (0, 0, .05), rubber())]
+    parts += [ring(1.045, .012, (0, 0, 1.42), chrome()), box((.20, .62, .20), (0, -1.28, .92), m, .09), box((.34, .10, .62), (0, -1.05, .92), steel(), .05)]
+    s = box((.92, .05, .42), (0, -.99, 1.96), glass(), .06, (-.16, 0, 0))
+    parts += [s, words('180°', .24, (-.02, -1.030, 1.955), glow((.55, .85, 1), 6), (math.pi / 2 - .16, 0, 0))]
+    return parts
+
+
+def kettle():
+    s = steel(.16)
+    k = black(.3)
+    rows = smooth_rows([(.18, .84, .84, 0), (.24, .88, .88, 0), (1.0, .80, .80, 0), (1.9, .58, .58, 0), (2.06, .52, .52, 0)], 70)
+    return [loft(rows, s, 120), cyl(.90, .16, (0, 0, .09), k, bevel=.04), cyl(.53, .07, (0, 0, 2.09), k), ball(.10, (0, 0, 2.20), k), pipe([(.50, 0, 1.98), (.95, 0, 2.08), (1.22, 0, 1.75), (1.20, 0, 1.1), (.98, 0, .62), (.80, 0, .56)], .085, k), pipe([(-.55, 0, 1.55), (-.80, 0, 1.80), (-.98, 0, 1.98)], .13, s)]
+
+
+def jar(words_=('COFFEE',), fill=(.055, .018, .006)):
+    g = material('jar', fill, Roughness=.05, Coat_Weight=1, Coat_Roughness=.01)
+    rows = smooth_rows([(0, .62, .62, 0), (.06, .74, .74, 0), (.9, .78, .78, 0), (1.55, .70, .70, 0), (1.80, .56, .56, 0), (1.92, .54, .54, 0)], 60)
+    p = label([(t, .24) for t in words_], (1200, 760), (190, 24, 30), (255, 246, 230), (240, 190, 90), 'jar')
+    return [loft(rows, g, 120, 2.6), cyl(.60, .40, (0, 0, 2.12), material('lid', (.55, .33, .06), Metallic=1, Roughness=.25), bevel=.05), front_label(p, 1.05, .74, (0, .92), .785, .785, 2.6)]
+
+
+def nappies(words_=('NAPPIES',)):
+    return bag(words_, (24, 130, 190), (255, 255, 255), (255, 200, 40), 2.1, 2.0, 1.3)
+
+
+def parcel():
+    c = material('card', (.36, .20, .095), Roughness=.72)
+    t = material('tape', (.55, .36, .18), Roughness=.25, Coat_Weight=.6)
+    parts = [box((2.2, 1.7, 1.75), (0, 0, .875), c, .02), box((.34, 1.706, 1.757), (0, 0, .876), t, .005)]
+    p = label([('TODAY\'S', .24), ('DEAL', .30)], (700, 500), (250, 250, 248), (8, 52, 95), (232, 23, 93), 'parcel')
+    parts.append(decal(p, .82, .58, (.62, -.862, 1.12)))
+    return parts
+
+
+# name pattern -> model. First match wins; the pattern must describe the item itself.
+
+
+def build(kind, options):
+    return globals()[kind](**options)

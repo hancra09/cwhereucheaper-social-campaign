@@ -1,0 +1,33 @@
+"""Which model fits a deal name. Anything unclear gets a plain parcel, never a wrong product."""
+import re
+
+NOT_THE_ITEM = re.compile(r'\b(compatible|accessor|spare|replacement|attachment|nozzle|lance|hose|liners?|cover|case|stand|bracket|cable|holder|for iphone|kit)\b', re.I)
+KINDS = [
+    (r'\bpressure (washer|cleaner)', 'pressure_washer', {}),
+    (r'\bwasher dryer|washing machine|front loader', 'washer', {}),
+    (r'\bair ?fryer', 'air_fryer', {}),
+    (r'\bkettle', 'kettle', {}),
+    (r'\bpower ?bank|portable charger', 'power_bank', {}),
+    (r'\b(dualsense|xbox|gamepad|wireless) .*controller', 'controller', {}),
+    (r'\btoothpaste|colgate (triple|total|optic white|max)(?!.*brush)', 'tube', {}),
+    (r'\bwashing liquid|laundry (liquid|detergent)|auto liquid|fabric softener', 'jug', {}),
+    (r'\bdishwashing liquid', 'jug', {'words_': ('DISH', 'LIQUID'), 'color': (.02, .36, .06)}),
+    (r'\bbrown sugar', 'bag', {'words_': ('BROWN', 'SUGAR'), 'color': (214, 160, 92), 'ink': (74, 36, 10), 'band': (120, 62, 22)}),
+    (r'\bsugar\b', 'bag', {'words_': ('WHITE', 'SUGAR')}),
+    (r'\brice\b', 'bag', {'words_': ('RICE',)}),
+    (r'\bwashing powder', 'bag', {'words_': ('WASHING', 'POWDER'), 'color': (20, 70, 170), 'ink': (255, 255, 255), 'band': (232, 23, 93)}),
+    (r'\bdog food', 'bag', {'words_': ('DOG', 'FOOD'), 'color': (120, 32, 30), 'ink': (255, 240, 214), 'band': (240, 180, 60), 'h': 2.6}),
+    (r'\bcat food|whiskas', 'bag', {'words_': ('CAT', 'FOOD'), 'color': (88, 46, 140), 'ink': (255, 255, 255), 'band': (255, 200, 40)}),
+    (r'\b(vitamin|ashwagandha|tablets|capsules|supplement)', 'pill_bottle', {}),
+    (r'\b(instant )?coffee\b', 'jar', {}),
+    (r'\bnappies|nappy', 'nappies', {}),
+    (r'\benergy drink|cool ?drink|\bcans?\b', 'can', {}),
+]
+
+
+def kind_for(name):
+    if not NOT_THE_ITEM.search(name):
+        for pattern, kind, options in KINDS:
+            if re.search(pattern, name, re.I):
+                return kind, options
+    return 'parcel', {}

@@ -1,0 +1,126 @@
+"""Cinematic 08:00 film (owner, 22 Dec 2026): choose what to film, then put the finished film
+into the posts that are already scheduled. Same post ids, same times, three posts a day.
+
+The older deals video is still made first by campaign.py, so the slot is never empty: if a film
+fails any check, nothing is swapped and that video goes out.
+
+  python film_swap.py plan --day 2026-12-24     -> plan.json, or "keep" when the film is still right
+  python film_swap.py swap --plan p.json --video film.mp4
+"""
+import argparse
+import datetime as dt
+import json
+import os
+import sys
+from pathlib import Path
+
+import campaign as C
+
+sys.path.insert(0, str(Path(__file__).parent / 'cinematic'))
+import pick  # noqa: E402
+
+FIRST_VERSION = 20           # films are stored as video-creative-v20.mp4, v21, ... on the slot's release
+MIN_LEAD = dt.timedelta(minutes=20)
+
+
+def tag_for(day):
+    return day.strftime('%Y%m%d') + '-early'
+
+
+def ledger_for(day):
+    release = C.read_release(tag_for(day))
+    return release, json.loads((release or {}).get('body') or '{}')
+
+
+def film_item(plan, before):
+    day = dt.date.fromisoformat(plan['day'])
+    label = f'{day.day} {day:%b}'
+    lines = [f"{d['name']}: {d['price_label']} at {d['shop']}, usually {d['usual']}. {d['total']}." for d in plan['deals']]
+    dates = sorted({dt.datetime.fromisoformat(d['checked']).date() for d in plan['deals']})
+    stamps = ' and '.join(f'{x.day} {x:%b}' for x in dates)
+    return {**before, 'title': f"{len(plan['deals'])} real price drops in South Africa ({label})",
+            'caption': '\n'.join(lines),
+            'disclosure': f'Prices checked {stamps} and can change. Pictures are illustrations. AI voice.'}
+
+
+def make_plan(day, out, now):
+    release, ledger = ledger_for(day)
+    _, earlier = ledger_for(day - dt.timedelta(days=1))
+    used = {pick.key(d) for d in ((earlier.get('film') or {}).get('plan') or {}).get('deals', [])}
+    deals = pick.parse(pick.fetch(), now)
+    current = (ledger.get('film') or {}).get('plan')
+    if current and pick.still_true(current, deals):
+        return None
+    plan = {'day': day.isoformat(), 'made': now.isoformat(), 'deals': pick.choose(deals, used, now)}
+    Path(out).write_text(json.dumps(plan, indent=2) + '\n')
+    return plan
+
+
+def swap(plan, video, now):
+    day = dt.date.fromisoformat(plan['day'])
+    tag = tag_for(day)
+    release, ledger = ledger_for(day)
+    if not ledger.get('posts'):
+        print('No scheduled posts yet for ' + tag + '; a later run puts the film in.')
+        return 0
+    due = dt.datetime.combine(day, C.SLOTS['early'], C.SAST)
+    if due < now + MIN_LEAD:
+        raise SystemExit('Too close to 08:00 to change ' + tag + '; the planned video stays.')
+    # The prices must still be on the page at the moment of the swap.
+    if not pick.still_true(plan, pick.parse(pick.fetch(), now)):
+        raise SystemExit('A price changed while the film was made; the planned video stays until the next run.')
+    names = {a['name'] for a in release.get('assets', [])}
+    version = next(n for n in range(FIRST_VERSION, 100) if f'video-creative-v{n}.mp4' not in names)
+    asset = f'video-creative-v{version}.mp4'
+    url = C.upload_creative_file(release, asset, Path(video).read_bytes(), 'video/mp4')['browser_download_url']
+    public = C.delivery_url(tag, url, now)
+    item = film_item(plan, ledger.get('content') or {})
+    ledger.setdefault('before_film', {'content': ledger.get('content'), 'video': ledger.get('video'),
+                                      'delivery_video': ledger.get('delivery_video')})
+    C._BUFFER_CACHE.clear()
+    posts = {p['id']: p for p in C.existing_posts(now=now)}
+    changed = 0
+    for service, recorded in list(ledger['posts'].items()):
+        before = posts.get((recorded or {}).get('id'))
+        if not before or before['status'] != 'scheduled':
+            print('SKIP: no scheduled post for ' + tag + '/' + service, flush=True)
+            continue
+        result = C.buffer('mutation($input:EditPostInput!){editPost(input:$input){... on PostActionSuccess{post{' + C.POST_FIELDS + '}} ... on MutationError{message}}}',
+                          {'input': {'id': before['id'], 'text': C.caption(item, service, tag), 'assets': [{'video': {'url': public}}],
+                                     'metadata': C.native_metadata(service, item)}})['editPost']
+        after = result.get('post')
+        if not after:
+            raise RuntimeError('Buffer edit refused for ' + tag + '/' + service + ': ' + str(result.get('message')))
+        if any(after[k] != before[k] for k in ('id', 'channelId', 'dueAt', 'status')):
+            raise RuntimeError('Buffer edit changed the post schedule: ' + tag + '/' + service)
+        ledger['posts'][service] = after
+        changed += 1
+        print('FILM scheduled: ' + tag + '/' + service + '/' + after['id'], flush=True)
+    if changed:
+        ledger.update(content=item, video=url, delivery_video=public, film={'plan': plan, 'asset': asset, 'at': now.isoformat()})
+        C.save(release, ledger)
+    return changed
+
+
+def main():
+    a = argparse.ArgumentParser()
+    a.add_argument('action', choices=['plan', 'swap'])
+    a.add_argument('--day', default='')
+    a.add_argument('--plan', default='plan.json')
+    a.add_argument('--video', default='film.mp4')
+    args = a.parse_args()
+    now = dt.datetime.now(C.SAST)
+    if args.action == 'swap':
+        print('posts changed:', swap(json.loads(Path(args.plan).read_text()), args.video, now))
+        return
+    # Before 08:00 the run is the morning re-check of today's film; after that it is tomorrow's film.
+    day = dt.date.fromisoformat(args.day) if args.day else now.date() + dt.timedelta(days=int(now.hour >= 8))
+    plan = make_plan(day, args.plan, now)
+    print('film for', day, ':', 'keep' if plan is None else [d['name'] for d in plan['deals']])
+    if os.environ.get('GITHUB_OUTPUT'):
+        with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+            f.write('render=' + ('false' if plan is None else 'true') + '\n')
+
+
+if __name__ == '__main__':
+    main()

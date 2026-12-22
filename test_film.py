@@ -1,0 +1,118 @@
+import datetime as dt
+import sys
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import campaign as C
+import daily_mix as D
+import film_swap as F
+
+sys.path.insert(0, str(Path(__file__).parent / 'cinematic'))
+import kinds  # noqa: E402
+import pick  # noqa: E402
+
+NOW = dt.datetime(2026, 12, 23, 15, 40, tzinfo=C.SAST)
+
+
+def card(name, price, shop, usual, below=10, when='checked today, 13:17', extra=''):
+    return (f'<article class="h3-deal"><span class="cd-label cd-real">Real deal</span><h3>{name}</h3><span class="pr"><strong>{price}</strong>'
+            f'<span>at {shop}</span><span class="cd-was">Shop says it was R999</span></span><p>{below}% below its usual price of {usual} in our checks '
+            f'since 2 Nov. We first saw {price} on 10 Dec.</p>{extra}<small>{price} + R75 delivery = R999 · {when}</small></article>')
+
+
+PAGE = ''.join([
+    card('Karcher K 2 Pressure Washer', 'R1 899', 'Makro', 'R2 199', 14, 'checked 21 Dec, 17:39'),
+    card('Vitamin C Tablets', 'R42', 'Takealot', 'R49', 14),
+    card('Colgate Triple Action Toothpaste', 'R33.25', 'Amazon.co.za', 'R45', 26),
+    card('Selati White Sugar', 'R26.06', 'Amazon.co.za', 'R28.95', 10),
+    card('Dualsense Red controller', 'R1 499.99', 'Hirsch&#x27;s', 'R1 699.99', 12),
+    card('Thing', 'R10', 'Woolworths', 'R20', 50),
+    card('Colgate Total', 'R134', 'Takealot', 'R175', 23, extra='<b>R89.01 cheaper at Amazon.co.za, delivery included</b>'),
+])
+
+
+class Film(unittest.TestCase):
+    def deals(self):
+        return pick.parse(PAGE, NOW)
+
+    def test_only_proven_best_prices(self):
+        names = [d['name'] for d in self.deals()]
+        self.assertEqual(len(names), 5)
+        self.assertNotIn('Thing', names)
+        self.assertNotIn('Colgate Total', names)
+
+    def test_check_times_are_real_dates(self):
+        by = {d['name']: d for d in self.deals()}
+        self.assertTrue(by['Karcher K 2 Pressure Washer']['checked'].startswith('2026-12-21T17:39'))
+        self.assertTrue(by['Vitamin C Tablets']['checked'].startswith('2026-12-23T13:17'))
+        self.assertEqual(by['Vitamin C Tablets']['total'], 'R42 + R75 delivery = R999')
+
+    def test_mix_of_shops_and_nothing_from_yesterday(self):
+        used = {pick.key({'name': 'Colgate Triple Action Toothpaste'})}
+        chosen = pick.choose(self.deals(), used, NOW)
+        self.assertEqual(len({d['shop'] for d in chosen}), 3)
+        self.assertNotIn('Colgate Triple Action Toothpaste', [d['name'] for d in chosen])
+        # its price was checked more than 36 hours ago
+        self.assertNotIn('Karcher K 2 Pressure Washer', [d['name'] for d in chosen])
+
+    def test_too_few_deals_holds_the_film(self):
+        with self.assertRaises(SystemExit):
+            pick.choose(self.deals()[:2], set(), NOW)
+
+    def test_unclear_products_get_a_parcel(self):
+        for name in ('20M Washer Hose Accessories compatible with Karcher K2', 'Ingco Long Pruning Lopper', 'Air fryer liners 100 pack', 'Garden chair'):
+            self.assertEqual(kinds.kind_for(name)[0], 'parcel', name)
+        self.assertEqual(kinds.kind_for('PlayStation 5 Dualsense Cosmic Red controller')[0], 'controller')
+
+    def test_price_change_is_noticed(self):
+        plan = {'deals': self.deals()[:3]}
+        self.assertTrue(pick.still_true(plan, self.deals()))
+        self.assertFalse(pick.still_true(plan, pick.parse(PAGE.replace('R42', 'R46'), NOW)))
+
+    def test_fallback_video_reads_the_new_page(self):
+        deals = {d['name']: d for d in D.parse_deals(PAGE)}
+        self.assertEqual(deals['Colgate Triple Action Toothpaste']['save'], 'R11.75 cheaper than usual')
+        self.assertNotIn('Colgate Total', deals)
+
+    def swap(self, page=PAGE, refuse=False, now=NOW):
+        import json
+        post = lambda i, s: {'id': i, 'channelId': s, 'status': 'scheduled', 'dueAt': '2026-12-24T06:00:00Z', 'text': 'old'}
+        posts = [post('1', 'fb'), post('2', 'ig'), post('3', 'tt')]
+        ledger = {'content': D.mix_item(dt.date(2026, 12, 24), 'early', 'creative-v8'), 'video': 'old.mp4',
+                  'posts': dict(zip(('facebook', 'instagram', 'tiktok'), posts))}
+        release = {'id': 9, 'assets': [], 'body': json.dumps(ledger), 'upload_url': 'x'}
+        plan = {'day': '2026-12-24', 'deals': pick.choose(self.deals(), set(), NOW)}
+        edits, saved = [], []
+
+        def buffer(_, v):
+            edits.append(v['input'])
+            if refuse:
+                return {'editPost': {'message': 'no'}}
+            before = next(p for p in posts if p['id'] == v['input']['id'])
+            return {'editPost': {'post': {**before, 'text': v['input']['text']}}}
+        with patch.object(C, 'read_release', return_value=release), patch.object(pick, 'fetch', return_value=page), \
+             patch.object(C, 'upload_creative_file', return_value={'browser_download_url': 'https://x/v20.mp4'}), \
+             patch.object(C, 'delivery_url', return_value='https://public/v20.mp4'), patch.object(C, 'existing_posts', return_value=posts), \
+             patch.object(C, 'buffer', side_effect=buffer), patch.object(C, 'save', side_effect=lambda r, l: saved.append(l)), \
+             patch.object(Path, 'read_bytes', return_value=b'x'):
+            n = F.swap(plan, 'film.mp4', now)
+        return n, edits, saved
+
+    def test_swap_keeps_ids_and_tag_and_records_the_way_back(self):
+        n, edits, saved = self.swap()
+        self.assertEqual((n, [e['id'] for e in edits]), (3, ['1', '2', '3']))
+        for e in edits:
+            self.assertIn('20261224-early', e['text'])
+            self.assertIn('Pictures are illustrations', e['text'])
+        self.assertEqual(saved[-1]['before_film']['video'], 'old.mp4')
+
+    def test_changed_price_or_late_run_never_swaps(self):
+        with self.assertRaises(SystemExit):
+            self.swap(PAGE.replace('R42', 'R46'))
+        with self.assertRaises(SystemExit):
+            self.swap(now=dt.datetime(2026, 12, 24, 7, 50, tzinfo=C.SAST))
+
+
+if __name__ == '__main__':
+    unittest.main()

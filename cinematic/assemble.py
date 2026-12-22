@@ -1,0 +1,252 @@
+"""Join the rendered pictures into the finished film: words, voice, sound, checks.
+
+python assemble.py plan.json frames_dir out.mp4
+"""
+import datetime as dt
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import numpy as np
+import soundfile as sf
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from scipy.signal import butter, fftconvolve, sosfilt
+
+HERE = Path(__file__).parent
+W, H, FPS = 1080, 1920, 24
+SHOT, HIT, PRICE_HIT, END = 108, 7, 46, 58
+GOLD, SOFT = (255, 194, 58), (223, 230, 242)
+SR = 48000
+SPOKEN = {'can': 'Energy drink', 'jug': 'Washing liquid', 'pill_bottle': 'Vitamins', 'tube': 'Toothpaste', 'washer': 'A washing machine',
+          'power_bank': 'A power bank', 'pressure_washer': 'A pressure washer', 'controller': 'A game controller', 'air_fryer': 'An air fryer',
+          'kettle': 'A kettle', 'jar': 'Coffee', 'nappies': 'Nappies', 'parcel': 'And this one'}
+
+
+def font(size, heavy=True):
+    return ImageFont.truetype(str(HERE / 'assets' / ('bric800.ttf' if heavy else 'inter600.ttf')), size)
+
+
+def wrap(d, words, f, width):
+    lines, cur = [], ''
+    for w in words.split():
+        if cur and d.textlength(cur + ' ' + w, font=f) > width:
+            lines.append(cur); cur = w
+        else:
+            cur = (cur + ' ' + w).strip()
+    return lines + [cur]
+
+
+def layer(rows, y, width=900):
+    """rows: (text, size, heavy, colour, most lines). Words shrink to fit; they are never cut off."""
+    im = Image.new('RGBA', (W, H))
+    d = ImageDraw.Draw(im)
+    for words, size, heavy, colour, most in rows:
+        f = font(size, heavy)
+        lines = wrap(d, words, f, width)
+        while (len(lines) > most or max(d.textlength(x, font=f) for x in lines) > width) and size > 22:
+            size -= 2
+            f = font(size, heavy)
+            lines = wrap(d, words, f, width)
+        for x in lines:
+            d.text((W / 2, y), x, font=f, fill=colour, anchor='ma')
+            y += int(size * 1.12)
+        y += int(size * .22)
+    small = im.resize((W // 4, H // 4)).getchannel('A').filter(ImageFilter.GaussianBlur(5))
+    shade = Image.new('RGBA', (W, H), (0, 4, 12, 255))
+    shade.putalpha(small.resize((W, H)).point(lambda v: min(255, int(v * 1.5))))
+    return Image.alpha_composite(shade, im)
+
+
+def logo(height):
+    im = Image.open(HERE / 'assets' / 'cwuc-logo.png').convert('RGBA')
+    im = im.resize((round(im.width * height / im.height), height), Image.LANCZOS)
+    plate = Image.new('RGBA', (im.width + 44, height + 24))
+    ImageDraw.Draw(plate).rounded_rectangle((0, 0, plate.width - 1, plate.height - 1), 20, fill=(255, 248, 236, 255))
+    plate.alpha_composite(im, (22, 12))
+    return plate
+
+
+def stamp(deal):
+    t = dt.datetime.fromisoformat(deal['checked'])
+    return f'checked {t.day} {t:%b}, {t:%H:%M}'
+
+
+def ease(x):
+    x = min(1, max(0, x))
+    return 1 - (1 - x) ** 4
+
+
+def put(frame, im, k, dy=0):
+    if k <= 0:
+        return
+    if k < 1:
+        im = im.copy()
+        im.putalpha(im.getchannel('A').point(lambda v: int(v * k)))
+    frame.paste(im, (0, int(dy)), im)
+
+
+def spoken_rand(label):
+    whole, _, cents = label[1:].replace(' ', '').partition('.')
+    return f'{int(whole)} rand' + (f' {int(cents)}' if cents and int(cents) else '')
+
+
+def spoken_name(deal):
+    if deal['kind'] == 'bag':
+        return ' '.join(deal['options'].get('words_', ('Groceries',))).capitalize()
+    return SPOKEN[deal['kind']]
+
+
+def voice(plan, total):
+    """One short line per deal, spoken as its price lands."""
+    out = np.zeros(int(total * SR))
+    root = Path.home() / '.cache/cwuc-voice-assets'
+    from kokoro_onnx import Kokoro
+    k = Kokoro(str(root / 'kokoro-v1.0.onnx'), str(root / 'voices-v1.0.bin'))
+    ends = 0
+    lines = [(i * SHOT / FPS + .25, f"{spoken_name(d)}. {spoken_rand(d['price_label'])}, at {d['shop']}.") for i, d in enumerate(plan['deals'])]
+    lines.append((len(plan['deals']) * SHOT / FPS + .15, 'Check before you buy.'))
+    for start, line in lines:
+        for speed in (1.0, 1.1, 1.2, 1.3):
+            a, sr = k.create(line, voice='bf_emma', lang='en-gb', speed=speed)
+            loud = np.where(np.abs(a) > .012)[0]
+            a = a[max(0, loud[0] - 300):loud[-1] + 1500]
+            if len(a) / sr < SHOT / FPS - .4:
+                break
+        a = np.interp(np.arange(int(len(a) * SR / sr)) * sr / SR, np.arange(len(a)), a)
+        j = int(max(start, ends + .1) * SR)
+        a = a[:len(out) - j]
+        out[j:j + len(a)] += a / np.abs(a).max() * .8
+        ends = (j + len(a)) / SR
+    return out, [x for _, x in lines]
+
+
+def sound(count, total, talk):
+    rng = np.random.default_rng(4)
+    n = int(total * SR)
+    L = np.zeros((n, 2))
+    tt = lambda d: np.arange(int(SR * d)) / SR
+    bp = lambda x, a, b: sosfilt(butter(2, [a, b], 'bandpass', fs=SR, output='sos'), x)
+    lp = lambda x, a: sosfilt(butter(2, a, 'low', fs=SR, output='sos'), x)
+    nz = lambda d: rng.standard_normal(int(SR * d))
+
+    def add(x, t, g, p=0):
+        i = int(t * SR)
+        if i < 0:
+            x, i = x[-i:], 0
+        x = x[:n - i]
+        L[i:i + len(x), 0] += x * g * (1 - max(0, p))
+        L[i:i + len(x), 1] += x * g * (1 + min(0, p))
+
+    def boom(t0, g):
+        u = tt(1.6)
+        add(np.sin(2 * np.pi * (36 * u + 3.4 * (1 - np.exp(-u * 16)))) * np.exp(-u * 2.8), t0, g)
+        add(lp(nz(.4), 900) * np.exp(-tt(.4) * 14), t0, g * .7)
+
+    def splash(t0, g):
+        u = tt(2.0)
+        add(bp(nz(2.0), 500, 3500) * np.exp(-u * 3.4) * np.minimum(1, u / .02), t0, .38 * g, -.15)
+        add(bp(nz(2.0), 2500, 11000) * np.exp(-u * 2.4) * np.minimum(1, u / .05), t0 + .02, .26 * g, .2)
+        for _ in range(80):
+            q, v, f = rng.exponential(.5) + .1, tt(.05 + .04 * rng.random()), 700 + 2600 * rng.random()
+            add(np.sin(2 * np.pi * (f * v + f * 4 * v * v)) * np.exp(-v * 70), t0 + q, .04 * g, rng.uniform(-.8, .8))
+
+    def metal(t0, g):
+        u = tt(1.1)
+        for f, a in ((1240, 1), (2310, .7), (3170, .5), (4890, .35)):
+            add(np.sin(2 * np.pi * f * u) * np.exp(-u * (5 + f / 900)), t0, .05 * g * a, rng.uniform(-.3, .3))
+    t = tt(total)
+    for f, p in ((55, -.3), (55.4, .3), (82.5, 0), (110.3, .2)):
+        x = np.sin(2 * np.pi * f * t)
+        add(lp(x + .4 * np.sign(x), 500) * (.7 + .3 * np.sin(2 * np.pi * t / 4.5)), 0, .045, p)
+    chords = ((220, 277.2, 329.6), (246.9, 311.1, 370), (261.6, 329.6, 392))
+    for i in range(count):
+        a, b = (i * SHOT + HIT) / FPS, (i * SHOT + PRICE_HIT) / FPS
+        u = tt(.8)
+        add(bp(nz(.8), 400, 5000) * (u / .8) ** 4, b - .8, .22)
+        boom(a, .7); splash(a, 1); metal(a, .6); boom(b, .85); splash(b, .7); metal(b, 1.5)
+        v = tt(2.6)
+        for f in chords[i % 3]:
+            add(np.sin(2 * np.pi * f * v) * np.exp(-v * 1.4) * np.minimum(1, v / .02), b, .04)
+    ir = nz(1.4) * np.exp(-tt(1.4) * 3.8)
+    ir /= np.sqrt((ir ** 2).sum())
+    wet = np.stack([fftconvolve(L[:, c], ir)[:n] for c in (0, 1)], 1)
+    M = np.tanh((L + .25 * wet) * 1.05)
+    w = int(.08 * SR)
+    level = np.sqrt(np.convolve(talk ** 2, np.ones(w) / w, 'same'))
+    M *= (1 - .55 * np.clip(level / .08, 0, 1))[:, None] * .75
+    M += talk[:, None]
+    M[-int(.4 * SR):] *= np.linspace(1, 0, int(.4 * SR))[:, None]
+    return M * .9 / np.abs(M).max()
+
+
+def check(path, seconds):
+    probe = json.loads(subprocess.check_output(['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', str(path)]))
+    v = next(s for s in probe['streams'] if s['codec_type'] == 'video')
+    assert any(s['codec_type'] == 'audio' for s in probe['streams']), 'no sound'
+    assert (v['width'], v['height'], v['codec_name'], v['pix_fmt']) == (W, H, 'h264', 'yuv420p'), 'wrong picture format'
+    assert abs(float(probe['format']['duration']) - seconds) < .2, 'wrong length'
+    assert 1_000_000 < path.stat().st_size < 49_000_000, 'wrong file size'
+    subprocess.run(['ffmpeg', '-v', 'error', '-xerror', '-i', str(path), '-f', 'null', '-'], check=True)
+
+
+def main():
+    plan, frames, out = json.loads(Path(sys.argv[1]).read_text()), Path(sys.argv[2]), Path(sys.argv[3])
+    deals = plan['deals']
+    names = [[frames / f'd{d}-{i:03d}.png' for i in range(SHOT)] for d in range(len(deals))]
+    missing = [p.name for row in names for p in row if not p.exists()]
+    assert not missing, f'{len(missing)} pictures missing: {missing[:5]}'
+    for row in names:       # a black or blank picture means the render failed
+        for i in (30, 90):
+            assert np.asarray(Image.open(row[i]).convert('L')).std() > 12, f'{row[i].name} looks empty'
+    total = (len(deals) * SHOT + END) / FPS
+    day = dt.date.fromisoformat(plan['day'])
+    badge = logo(74)
+    tops, bottoms = [], []
+    for d in deals:
+        tops.append(layer([(d['name'], 74, True, (255, 255, 255), 3), ('at ' + d['shop'], 56, True, GOLD, 1)], 270))
+        bottoms.append(layer([(f"{d['below']}% below its usual {d['usual']}", 54, True, (255, 255, 255), 1),
+                              (d['total'], 34, False, SOFT, 2), (f"{stamp(d)} · usual price from our checks since {d['since']}", 27, False, SOFT, 2),
+                              ('Illustration, not the exact pack', 24, False, (174, 185, 204), 1)], 1490, 860))
+    hook = layer([(f'{len(deals)} real price drops', 40, False, SOFT, 1)], 205)
+    end = layer([('Check before', 118, True, (255, 255, 255), 1), ('you buy.', 118, True, GOLD, 1),
+                 ('cwhereucheaper.co.za', 56, True, (255, 255, 255), 1),
+                 (f'Prices checked before {day.day} {day:%b} and can change. AI voice.', 28, False, SOFT, 2)], 800)
+    talk, lines = voice(plan, total)
+    with tempfile.TemporaryDirectory() as tmp:
+        wav = Path(tmp) / 'mix.wav'
+        sf.write(wav, sound(len(deals), total, talk), SR)
+        ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
+                               '-i', str(wav), '-vf', 'noise=alls=5:allf=t,format=yuv420p', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-ar', '48000',
+                               '-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-maxrate', '14M', '-bufsize', '28M', '-c:a', 'aac', '-b:a', '192k',
+                               '-movflags', '+faststart', '-shortest', str(out)], stdin=subprocess.PIPE)
+        for d, row in enumerate(names):
+            for i, p in enumerate(row):
+                f = Image.open(p).convert('RGB').resize((W, H), Image.LANCZOS)
+                f.paste(badge, ((W - badge.width) // 2, 96), badge)
+                put(f, hook, 1)
+                a = ease((i - 2) / 9)
+                put(f, tops[d], a, (1 - a) * -30)
+                b = ease((i - PRICE_HIT - 5) / 10)
+                put(f, bottoms[d], b, (1 - b) * 40)
+                ff.stdin.write(f.tobytes())
+        last = Image.open(names[-1][-1]).convert('RGB').resize((W // 4, H // 4)).filter(ImageFilter.GaussianBlur(7)).resize((W, H), Image.BICUBIC)
+        dark = last.point(lambda v: int(v * .32))
+        big = logo(150)
+        for i in range(END):
+            k = ease(i / 10)
+            f = Image.blend(last, dark, k)
+            f.paste(big, ((W - big.width) // 2, 560), big)
+            put(f, end, k, (1 - k) * 40)
+            ff.stdin.write(f.tobytes())
+        ff.stdin.close()
+        assert ff.wait() == 0, 'video encoding failed'
+    check(out, total)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(out), '-vf', f'fps={7 / total},scale=270:480,tile=7x1', '-frames:v', '1', str(out.with_suffix('.jpg'))], check=True)
+    out.with_suffix('.json').write_text(json.dumps({**plan, 'spoken': lines, 'seconds': total}, indent=2) + '\n')
+    print('film ready', out, round(total, 1), 's', out.stat().st_size, 'bytes')
+
+
+if __name__ == '__main__':
+    main()

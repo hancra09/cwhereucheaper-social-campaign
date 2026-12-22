@@ -16,6 +16,10 @@ on:
         description: Film date YYYY-MM-DD (empty = next 08:00 slot)
         type: string
         required: false
+      plan_file:
+        description: Ready plan for one of our own products, e.g. steady-sip (never swapped into posts here)
+        type: string
+        required: false
       swap:
         description: Put the film in the scheduled posts
         type: boolean
@@ -25,7 +29,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: cwuc-cinematic-${{ github.ref_name }}
+  group: cwuc-cinematic-${{ github.ref_name }}-${{ inputs.plan_file }}
   cancel-in-progress: false
 
 jobs:
@@ -38,6 +42,7 @@ jobs:
       BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
       GH_TOKEN: ${{ github.token }}
       FILM_DAY: ${{ inputs.day }}
+      PLAN_FILE: ${{ inputs.plan_file }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
@@ -45,7 +50,13 @@ jobs:
           python-version: '3.12'
       - run: python3 -m unittest -q test_film.py
       - id: plan
-        run: python3 film_swap.py plan --day "$FILM_DAY"
+        run: |
+          if [[ -n "$PLAN_FILE" ]]; then
+            cp "cinematic/plans/$(basename "$PLAN_FILE" .json).json" plan.json
+            echo "render=true" >> "$GITHUB_OUTPUT"
+          else
+            python3 film_swap.py plan --day "$FILM_DAY"
+          fi
       - if: steps.plan.outputs.render == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -118,5 +129,5 @@ jobs:
             film.json
           retention-days: 14
       - name: Put the film in the scheduled posts
-        if: github.event_name == 'schedule' || inputs.swap
+        if: github.event_name == 'schedule' || (inputs.swap && !inputs.plan_file)
         run: python3 film_swap.py swap --plan plan.json --video film.mp4

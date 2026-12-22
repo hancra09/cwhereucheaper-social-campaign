@@ -105,8 +105,8 @@ def voice(plan, total):
     from kokoro_onnx import Kokoro
     k = Kokoro(str(root / 'kokoro-v1.0.onnx'), str(root / 'voices-v1.0.bin'))
     ends = 0
-    lines = [(i * SHOT / FPS + .25, f"{spoken_name(d)}. {spoken_rand(d['price_label'])}, at {d['shop']}.") for i, d in enumerate(plan['deals'])]
-    lines.append((len(plan['deals']) * SHOT / FPS + .15, 'Check before you buy.'))
+    lines = [(i * SHOT / FPS + .25, d.get('say') or f"{spoken_name(d)}. {spoken_rand(d['price_label'])}, at {d['shop']}.") for i, d in enumerate(plan['deals'])]
+    lines.append((len(plan['deals']) * SHOT / FPS + .15, plan.get('end_say', 'Check before you buy.')))
     for start, line in lines:
         for speed in (1.0, 1.1, 1.2, 1.3):
             a, sr = k.create(line, voice='bf_emma', lang='en-gb', speed=speed)
@@ -203,16 +203,25 @@ def main():
     total = (len(deals) * SHOT + END) / FPS
     day = dt.date.fromisoformat(plan['day'])
     badge = logo(74)
+    own = plan.get('words')          # our own product films bring their own words
     tops, bottoms = [], []
     for d in deals:
+        if own:
+            tops.append(layer([(d['top'][0], 84, True, (255, 255, 255), 2), (d['top'][1], 50, True, GOLD, 2)], 270))
+            bottoms.append(layer([(d['bottom'][0], 54, True, (255, 255, 255), 2)] + [(x, 32, False, SOFT, 2) for x in d['bottom'][1:]], 1490, 860))
+            continue
         tops.append(layer([(d['name'], 74, True, (255, 255, 255), 3), ('at ' + d['shop'], 56, True, GOLD, 1)], 270))
         bottoms.append(layer([(f"{d['below']}% below its usual {d['usual']}", 54, True, (255, 255, 255), 1),
                               (d['total'], 34, False, SOFT, 2), (f"{stamp(d)} · usual price from our checks since {d['since']}", 27, False, SOFT, 2),
                               ('Illustration, not the exact pack', 24, False, (174, 185, 204), 1)], 1490, 860))
-    hook = layer([(f'{len(deals)} real price drops', 40, False, SOFT, 1)], 205)
-    end = layer([('Check before', 118, True, (255, 255, 255), 1), ('you buy.', 118, True, GOLD, 1),
-                 ('cwhereucheaper.co.za', 56, True, (255, 255, 255), 1),
-                 (f'Prices checked before {day.day} {day:%b} and can change. AI voice.', 28, False, SOFT, 2)], 800)
+    if own:
+        hook = layer([(own['hook'], 38, False, SOFT, 1)], 205)
+        end = layer([(own['end'][0], 104, True, (255, 255, 255), 2), (own['end'][1], 76, True, GOLD, 2)] + [(x, 34, False, SOFT, 2) for x in own['end'][2:]], 800)
+    else:
+        hook = layer([(f'{len(deals)} real price drops', 40, False, SOFT, 1)], 205)
+        end = layer([('Check before', 118, True, (255, 255, 255), 1), ('you buy.', 118, True, GOLD, 1),
+                     ('cwhereucheaper.co.za', 56, True, (255, 255, 255), 1),
+                     (f'Prices checked before {day.day} {day:%b} and can change. AI voice.', 28, False, SOFT, 2)], 800)
     talk, lines = voice(plan, total)
     with tempfile.TemporaryDirectory() as tmp:
         wav = Path(tmp) / 'mix.wav'

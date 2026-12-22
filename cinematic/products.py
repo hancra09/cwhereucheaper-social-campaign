@@ -425,7 +425,31 @@ def parcel():
     return parts
 
 
-# name pattern -> model. First match wins; the pattern must describe the item itself.
+
+
+# ---------------------------------------------------------------- our own Drop Club products
+TUMBLER_COLOURS = {'blue': (.012, .018, .40), 'black': (.012, .012, .014), 'pink': (.80, .045, .40), 'green': (.03, .42, .07), 'yellow': (.90, .50, .012)}
+
+
+def tumbler(colour='blue', x=0, y=0, k=1.0):
+    """Steady Sip Tumbler: tapered double-wall body, clear lid, straw."""
+    body = plastic(TUMBLER_COLOURS[colour], .16)
+    rows = smooth_rows([(0, .40, .40, 0), (.03, .43, .43, 0), (.10, .45, .45, 0), (1.0, .545, .545, 0), (1.9, .60, .60, 0), (2.10, .605, .605, 0), (2.14, .60, .60, 0)], 70)
+    clear = material('lid', (1, 1, 1), Roughness=.03, IOR=1.45, Transmission_Weight=1)
+    straw = material('straw', (.92, .93, .95), Roughness=.12, Transmission_Weight=.35, Coat_Weight=1)
+    parts = [loft(rows, body, 128), ring(.592, .016, (0, 0, 2.14), steel(.15)), cyl(.625, .10, (0, 0, 2.20), clear, bevel=.035), cyl(.55, .05, (0, 0, 2.27), clear, bevel=.02),
+             pipe([(.16, 0, 2.2), (.17, 0, 2.5), (.19, 0, 2.8), (.22, 0, 3.05)], .042, straw)]
+    for o in parts:
+        o.scale = [v * k for v in o.scale]
+        o.location = (o.location.x * k + x, o.location.y * k + y, o.location.z * k)
+    return parts
+
+
+def tumbler_family():
+    out = []
+    for c, x, y in (('black', -.72, .55), ('green', .72, .55), ('blue', -1.42, -.25), ('pink', 0, -.35), ('yellow', 1.42, -.25)):
+        out += tumbler(c, x, y, .78)
+    return out
 
 
 def build(kind, options):

@@ -252,7 +252,7 @@ class Studio:
         for o in parts:
             o.location = Vector(o.location) + off
             o.parent = self.root
-        big = max(self.half[0] * 2 / 2.35, self.half[2] * 2 / 2.75, 1e-3)
+        big = max(self.half[0] * 2 / 2.6, self.half[2] * 2 / 2.75, 1e-3)
         self.scale = min(1.25, 1 / big)
         self.root.scale = (self.scale,) * 3
         self.half = self.half * self.scale
@@ -316,10 +316,10 @@ class Studio:
         for n, (o, an) in enumerate(self.beams):
             o.rotation_euler = (0, -an + .035 * math.sin(i / FPS * .8 + n * 1.7), 0)
         u, w = io(i / 44), io((i - 34) / 30)
-        far = 10.6 + 1.0 * w
-        x = lerp(-.9, .5, u) * (1 - w) + .10 * w
-        pos = (x, lerp(-far, -far + .9, u) - .6 * w, lerp(.8, 1.05, u) + .55 * w)
-        tgt = (0, 0, lerp(1.70, 1.80, u) + .12 * w)
+        # close on the product as it lands, then back to make room for the price
+        x = lerp(-.8, .45, u) * (1 - w) + .10 * w
+        pos = (x, lerp(lerp(-9.0, -8.3, u), -11.1, w), lerp(lerp(.7, .95, u), 1.6, w))
+        tgt = (0, 0, lerp(lerp(1.50, 1.58, u), 1.92, w))
         self.cam.location = pos
         self.cam.rotation_euler = (Vector(tgt) - Vector(pos)).to_track_quat('-Z', 'Y').to_euler()
         self.cam.data.lens, self.cam.data.dof.aperture_fstop = 50, 3.0

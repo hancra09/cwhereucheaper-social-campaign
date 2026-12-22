@@ -1,0 +1,63 @@
+{
+  "day": "2026-12-24",
+  "words": {
+    "hook": "The Drop Club SA  \u00b7  Brightnook",
+    "end": [
+      "Steady Sip Tumbler",
+      "Pre-order now",
+      "R199 + R89.99 delivery = R288.99 for one",
+      "cwhereucheaper.co.za/the-drop-club-sa",
+      "50% deposit \u00b7 delivery from January \u00b7 AI voice"
+    ]
+  },
+  "end_say": "Pre-order on The Drop Club.",
+  "deals": [
+    {
+      "kind": "tumbler",
+      "options": {
+        "colour": "blue"
+      },
+      "price_label": "600ml",
+      "top": [
+        "Cold for longer",
+        "Steady Sip Tumbler"
+      ],
+      "bottom": [
+        "Double wall, lid and straw",
+        "Illustration of the product"
+      ],
+      "say": "Hot day? This tumbler keeps drinks cold for longer."
+    },
+    {
+      "kind": "tumbler_family",
+      "options": {},
+      "price_label": "5 colours",
+      "top": [
+        "Pick your colour",
+        "Steady Sip Tumbler"
+      ],
+      "bottom": [
+        "Blue, black, pink, green, yellow",
+        "Illustration of the product"
+      ],
+      "say": "Double wall, with a lid and a straw. Five colours."
+    },
+    {
+      "kind": "tumbler",
+      "options": {
+        "colour": "pink"
+      },
+      "price_label": "R199",
+      "top": [
+        "Only 10 in this batch",
+        "Steady Sip Tumbler"
+      ],
+      "bottom": [
+        "Reserve with a 50% deposit",
+        "R199 + R89.99 delivery = R288.99",
+        "Pre-order \u00b7 delivery from January \u00b7 illustration of the product"
+      ],
+      "say": "A hundred and ninety nine rand. Only ten in this batch."
+    }
+  ]
+}

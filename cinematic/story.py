@@ -125,6 +125,7 @@ class Stage(Studio):
     sky = (.05, .06, .08)
 
     def _floor(self):
+        _shapes.clear()                     # a new scene starts empty
         self.s.view_settings.exposure = self.exposure
         self.s.view_settings.look = 'AgX - Medium High Contrast'
 

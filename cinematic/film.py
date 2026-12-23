@@ -39,6 +39,9 @@ def main():
     from studio import Studio
     if plan.get('setting') == 'gifts':
         from gifts import Gifts as Studio
+    elif plan.get('setting') in ('till', 'market', 'window'):
+        from places import PLACES
+        Studio = PLACES[plan['setting']]
     studio, current = None, None
     for d, i in frames_for(plan, part, parts):
         path = out / f'd{d}-{i:03d}.png'

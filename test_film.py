@@ -145,6 +145,19 @@ class Film(unittest.TestCase):
 
 
 class Clock(unittest.TestCase):
+    def test_every_place_has_a_scene_and_a_sound(self):
+        import place_sounds
+        import numpy as np
+        scenes = (Path(__file__).parent / 'cinematic' / 'places.py').read_text()
+        self.assertEqual(pick.setting_for(dt.date(2026, 12, 25)), 'gifts')
+        week = [pick.setting_for(dt.date(2026, 12, 26) + dt.timedelta(days=k)) for k in range(8)]
+        self.assertTrue(all(a != b for a, b in zip(week, week[1:])))
+        for place in set(week) - {'studio'}:
+            self.assertIn(f"'{place}':", scenes)
+            self.assertIn(place, place_sounds.OPENING)
+            out = place_sounds.tune(place)(3, 17.2, np.zeros(int(17.2 * 48000)))
+            self.assertTrue(np.isfinite(out).all() and np.abs(out).max() > .5)
+
     def test_skipped_schedule_is_started_once(self):
         import film_clock as F
         at = lambda h, m: dt.datetime(2026, 12, 24, h, m, tzinfo=F.SAST)

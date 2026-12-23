@@ -99,9 +99,14 @@ def choose(deals, used, now, count=COUNT):
     return sorted(out, key=lambda d: -saved(d))      # most rand saved opens the film
 
 
+PLACES = ('till', 'studio', 'market', 'window')       # a new place every morning, in turn
+
+
 def setting_for(day):
-    """Where the film plays. Each new setting gets its own scene; the dark studio is the default."""
-    return {(12, 25): 'gifts'}.get((day.month, day.day), 'studio')
+    """Where the film plays. Christmas has its own scene; after that the places take turns."""
+    if (day.month, day.day) == (12, 25):
+        return 'gifts'
+    return PLACES[(day - dt.date(2026, 12, 26)).days % len(PLACES)] if day > dt.date(2026, 12, 25) else 'studio'
 
 
 def fetch():

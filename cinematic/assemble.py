@@ -14,6 +14,8 @@ import soundfile as sf
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from scipy.signal import butter, fftconvolve, sosfilt
 
+import place_sounds  # noqa: E402
+
 HERE = Path(__file__).parent
 W, H, FPS = 1080, 1920, 24
 CLOSE, SHOT, HIT, PRICE_HIT, END = 30, 108, 7, 46, 58
@@ -320,12 +322,16 @@ def main():
     first = own.get('open', deals[0]['top']) if own else (f'{len(deals)} real price drops', 'Below their usual price')
     if plan.get('setting') == 'gifts' and not own:
         first = ('Merry Christmas!', f'{len(deals)} real price drops to unwrap')
+    place = plan.get('setting') if not own else None
+    if place in place_sounds.OPENING:
+        first = (place_sounds.OPENING[place], f'{len(deals)} real price drops')
     opening = Image.alpha_composite(shaded(), layer([(first[0], 124, True, (255, 255, 255), 2), (first[1], 64, True, GOLD, 2)], 1300))
     opening = Image.alpha_composite(opening, hook)
     talk, lines = voice(plan, total)
+    make_sound = christmas if plan.get('setting') == 'gifts' else place_sounds.tune(place) or sound
     with tempfile.TemporaryDirectory() as tmp:
         wav = Path(tmp) / 'mix.wav'
-        sf.write(wav, (christmas if plan.get('setting') == 'gifts' else sound)(len(deals), total, talk), SR)
+        sf.write(wav, make_sound(len(deals), total, talk), SR)
         ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
                                '-i', str(wav), '-vf', 'noise=alls=5:allf=t,format=yuv420p', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-ar', '48000',
                                '-c:v', 'libx264', '-crf', '20' if own else '18', '-preset', 'medium', '-maxrate', '8M' if own else '14M', '-bufsize', '16M' if own else '28M', '-c:a', 'aac', '-b:a', '192k',

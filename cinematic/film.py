@@ -20,6 +20,8 @@ def main():
     only = set(map(int, sys.argv[8].split(','))) if len(sys.argv) > 8 else None
     out.mkdir(parents=True, exist_ok=True)
     from studio import Studio
+    if plan.get('setting') == 'gifts':
+        from gifts import Gifts as Studio
     studio, current = None, None
     for d, i in frames_for(plan, part, parts):
         path = out / f'd{d}-{i:03d}.png'

@@ -57,7 +57,7 @@ def make_plan(day, out, now):
     current = (ledger.get('film') or {}).get('plan')
     if current and pick.still_true(current, deals):
         return None
-    plan = {'day': day.isoformat(), 'made': now.isoformat(), 'deals': pick.choose(deals, used, now)}
+    plan = {'day': day.isoformat(), 'setting': pick.setting_for(day), 'made': now.isoformat(), 'deals': pick.choose(deals, used, now)}
     Path(out).write_text(json.dumps(plan, indent=2) + '\n')
     return plan
 

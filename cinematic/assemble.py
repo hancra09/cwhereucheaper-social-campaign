@@ -17,6 +17,7 @@ from scipy.signal import butter, fftconvolve, sosfilt
 HERE = Path(__file__).parent
 W, H, FPS = 1080, 1920, 24
 CLOSE, SHOT, HIT, PRICE_HIT, END = 30, 108, 7, 46, 58
+LIFT = 16                  # a present opens at this frame (gifts.py)
 OPEN = CLOSE / FPS        # seconds of close-up before the first deal
 GOLD, SOFT = (255, 194, 58), (223, 230, 242)
 SR = 48000
@@ -141,6 +142,70 @@ def voice(plan, total):
     return out, [x for _, x in lines]
 
 
+CAROL = [(1, 'C5')] + [(b, n) for bar in (
+    ((1, 'F5'), (.5, 'F5'), (.5, 'G5'), (.5, 'F5'), (.5, 'E5')), ((1, 'D5'), (1, 'D5'), (1, 'D5')), ((1, 'G5'), (.5, 'G5'), (.5, 'A5'), (.5, 'G5'), (.5, 'F5')),
+    ((1, 'E5'), (1, 'C5'), (1, 'C5')), ((1, 'A5'), (.5, 'A5'), (.5, 'B5'), (.5, 'A5'), (.5, 'G5')), ((1, 'F5'), (1, 'D5'), (.5, 'C5'), (.5, 'C5')),
+    ((1, 'D5'), (1, 'G5'), (1, 'E5')), ((2, 'F5'),)) for b, n in bar]      # traditional, long out of copyright
+PITCH = {'C5': 523.25, 'D5': 587.33, 'E5': 659.26, 'F5': 698.46, 'G5': 783.99, 'A5': 880.0, 'B5': 932.33}
+
+
+def christmas(count, total, talk):
+    """Music box carol, sleigh bells, rustling paper and a pop as each present opens."""
+    rng = np.random.default_rng(8)
+    n = int(total * SR)
+    L = np.zeros((n, 2))
+    tt = lambda d: np.arange(int(SR * d)) / SR
+    bp = lambda x, a, b: sosfilt(butter(2, [a, b], 'bandpass', fs=SR, output='sos'), x)
+
+    def add(x, t, g, p=0):
+        i = int(t * SR)
+        x = x[:max(0, n - i)]
+        L[i:i + len(x), 0] += x * g * (1 - max(0, p))
+        L[i:i + len(x), 1] += x * g * (1 + min(0, p))
+
+    def pluck(f, t, g, p=0, long=1.6):
+        u = tt(long)
+        add(sum(a * np.sin(2 * np.pi * f * m * u) * np.exp(-u * d) for m, a, d in ((1, 1, 2.6), (2, .35, 4), (4.07, .22, 9), (6.9, .08, 16))) * np.minimum(1, u / .002), t, g, p)
+    beat = (total - .9) / 48
+    t = .05
+    for _ in range(2):
+        for length, note in CAROL:
+            pluck(PITCH[note] * 2, t, .13, rng.uniform(-.25, .25))
+            t += length * beat
+    for bar, root in enumerate((174.6, 146.8, 196.0, 130.8, 220.0, 146.8, 130.8, 174.6) * 2):
+        at = .05 + beat + bar * 3 * beat
+        pluck(root, at, .16, -.1, 2.2)
+        for k in (1, 2):
+            for m in (2, 2.52, 3):
+                pluck(root * m, at + k * beat, .035, .15, .8)
+    for i in range(int((total - 1) / beat)):        # sleigh bells
+        u = tt(.22)
+        add(bp(rng.standard_normal(len(u)), 6500, 13000) * np.exp(-u * 24), .05 + i * beat, .10 if i % 3 == 1 else .05, .3)
+    for i in range(count):
+        a, b = (CLOSE + i * SHOT) / FPS, (CLOSE + i * SHOT + LIFT) / FPS
+        for k in range(5):                          # rustle while it shakes
+            u = tt(.10)
+            add(bp(rng.standard_normal(len(u)), 1800, 9000) * np.exp(-u * 30), a + k * .11, .16, rng.uniform(-.5, .5))
+        u = tt(.35)
+        add(np.sin(2 * np.pi * (180 * u + 9 * (1 - np.exp(-u * 40)))) * np.exp(-u * 16), b, .75)
+        u = tt(.9)
+        add(bp(rng.standard_normal(len(u)), 900, 7000) * np.exp(-u * 5) * np.minimum(1, u / .03), b, .28)
+        for k in range(12):                         # sparkle
+            pluck(1568 * 2 ** (rng.choice([0, 2, 4, 7, 9, 12]) / 12), b + .05 + k * .06, .035, rng.uniform(-.7, .7), .6)
+        c = (CLOSE + i * SHOT + PRICE_HIT) / FPS
+        for f in (1046.5, 1318.5, 1568):
+            pluck(f, c, .11, 0, 1.8)
+    ir = rng.standard_normal(int(SR * 1.1)) * np.exp(-tt(1.1) * 5)
+    ir /= np.sqrt((ir ** 2).sum())
+    M = np.tanh(L + .18 * np.stack([fftconvolve(L[:, c], ir)[:n] for c in (0, 1)], 1))
+    w = int(.08 * SR)
+    level = np.sqrt(np.convolve(talk ** 2, np.ones(w) / w, 'same'))
+    M *= (1 - .6 * np.clip(level / .08, 0, 1))[:, None] * .8
+    M += talk[:, None]
+    M[-int(.4 * SR):] *= np.linspace(1, 0, int(.4 * SR))[:, None]
+    return M * .9 / np.abs(M).max()
+
+
 def sound(count, total, talk):
     rng = np.random.default_rng(4)
     n = int(total * SR)
@@ -249,12 +314,14 @@ def main():
                      ('cwhereucheaper.co.za', 56, True, (255, 255, 255), 1),
                      (f'Prices checked before {day.day} {day:%b} and can change. AI voice.', 28, False, SOFT, 2)], 800)
     first = own.get('open', deals[0]['top']) if own else (f'{len(deals)} real price drops', 'Below their usual price')
+    if plan.get('setting') == 'gifts' and not own:
+        first = ('Merry Christmas!', f'{len(deals)} real price drops to unwrap')
     opening = Image.alpha_composite(shaded(), layer([(first[0], 124, True, (255, 255, 255), 2), (first[1], 64, True, GOLD, 2)], 1300))
     opening = Image.alpha_composite(opening, hook)
     talk, lines = voice(plan, total)
     with tempfile.TemporaryDirectory() as tmp:
         wav = Path(tmp) / 'mix.wav'
-        sf.write(wav, sound(len(deals), total, talk), SR)
+        sf.write(wav, (christmas if plan.get('setting') == 'gifts' else sound)(len(deals), total, talk), SR)
         ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
                                '-i', str(wav), '-vf', 'noise=alls=5:allf=t,format=yuv420p', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-ar', '48000',
                                '-c:v', 'libx264', '-crf', '20' if own else '18', '-preset', 'medium', '-maxrate', '8M' if own else '14M', '-bufsize', '16M' if own else '28M', '-c:a', 'aac', '-b:a', '192k',

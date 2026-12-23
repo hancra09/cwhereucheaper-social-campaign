@@ -99,6 +99,11 @@ def choose(deals, used, now, count=COUNT):
     return sorted(out, key=lambda d: -saved(d))      # most rand saved opens the film
 
 
+def setting_for(day):
+    """Where the film plays. Each new setting gets its own scene; the dark studio is the default."""
+    return {(12, 25): 'gifts'}.get((day.month, day.day), 'studio')
+
+
 def fetch():
     req = urllib.request.Request(PAGE, headers={'User-Agent': 'CWhereUCheaper-social/1.0'})
     with urllib.request.urlopen(req, timeout=60) as r:
@@ -124,7 +129,7 @@ def main():
         if still_true(plan, deals):
             print('unchanged')
             return
-    plan = {'day': args.day, 'made': now.isoformat(), 'deals': choose(deals, set(json.loads(args.used)), now)}
+    plan = {'day': args.day, 'setting': setting_for(dt.date.fromisoformat(args.day)), 'made': now.isoformat(), 'deals': choose(deals, set(json.loads(args.used)), now)}
     Path(args.out).write_text(json.dumps(plan, indent=2) + '\n')
     print('new')
 

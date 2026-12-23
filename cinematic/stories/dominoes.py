@@ -207,7 +207,7 @@ class Scene(Stage):
 
 GOLD, WHITE, SOFT = (240, 204, 132), (255, 255, 255), (244, 236, 224)
 WORDS = [
-    (.3, 3.4, 220, True, [('It takes one small push', 72, True, WHITE, 1)]),
+    (.3, 3.4, 285, True, [('It takes one small push', 72, True, WHITE, 1)]),
     (BOOM + .5, PRICE_T - .1, 1540, True, [('A Year of Elegance', 62, True, WHITE, 1), ('24 printables on 35 pages', 40, False, GOLD, 1)]),
     (PRICE_T + .5, SECONDS, 1540, True, [('The whole planner', 58, True, WHITE, 1), ('Bundles from R59 · single pages from R10', 38, False, GOLD, 1), ('Digital download, nothing is posted', 34, False, SOFT, 1)]),
 ]

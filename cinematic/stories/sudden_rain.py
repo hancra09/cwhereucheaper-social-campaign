@@ -338,8 +338,8 @@ class Scene(Stage):
 
 SUNNY, WHITE, SOFT = (255, 214, 96), (255, 255, 255), (230, 240, 250)
 WORDS = [
-    (.4, 2.5, 220, True, [('Perfect day for washing', 72, True, WHITE, 1)]),
-    (3.3, UNDER - .05, 220, True, [('Or not.', 116, True, WHITE, 1)]),
+    (.4, 2.5, 285, True, [('Perfect day for washing', 72, True, WHITE, 1)]),
+    (3.3, UNDER - .05, 285, True, [('Or not.', 116, True, WHITE, 1)]),
     (POP + .35, OUT - .05, 1500, True, [('Silver, UV coated inside', 58, True, WHITE, 1), ('For sun and for rain', 42, False, SUNNY, 1)]),
     (OUT + 1.2, PRICE_T - .1, 1540, True, [('Navy, sand or black', 58, True, WHITE, 1), ('Folds small', 42, False, SUNNY, 1)]),
     (PRICE_T + .6, SECONDS, 1540, True, [('Sunshower Umbrella: only 10 in this batch', 47, True, WHITE, 1), ('R199 + R89.99 delivery = R288.99', 38, False, SUNNY, 1), ('50% deposit · delivery from January · illustration', 30, False, SOFT, 1)]),

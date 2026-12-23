@@ -174,7 +174,7 @@ class Scene(Stage):
 
     def bits(self):
         gold = material('gold2', (1, .66, .22), Metallic=.35, Roughness=.32)
-        p = self.text('R149', .98, gold, .12, .025)
+        p = self.text('R149', 1.16, material('price', (.82, .02, .10), Roughness=.3), .14, .025)
         self.h = p.children[0].dimensions.y
         p.location = (0, 0, self.h / 2)
         self.price = self.empty([p], (0, -2.72, .20))
@@ -270,7 +270,7 @@ class Scene(Stage):
         a = span(t, .3, 3.0)
         b = span(t, 5.4, 15.5)
         eye = Vector((lerp(-1.0, .9, b) * a, lerp(-6.6, lerp(-11.0, -10.0, b), a), lerp(7.6, 3.5, a)))
-        self.shoot(eye, (0, lerp(-1.5, -.6, a), lerp(.1, 1.95, a)), path, lerp(38, 41, a), 3.5, (0, -1.2, .8))
+        self.shoot(eye, (0, lerp(-1.5, -.6, a), lerp(.1, 1.95, a) - .42 * span(t, 10.9, 12.0)), path, lerp(38, 41, a), 3.5, (0, -1.2, .8))
 
 
 ROSE, WHITE, SOFT = (255, 196, 178), (255, 255, 255), (250, 232, 226)
@@ -278,7 +278,7 @@ WORDS = [
     (2.9, MIDNIGHT - .1, 230, False, [('One minute to midnight', 70, True, WHITE, 1)]),
     (MIDNIGHT + .1, 6.7, 200, False, [('Hello, 2027', 128, True, WHITE, 1)]),
     (7.6, 11.2, 1540, True, [('A Year in Bloom', 62, True, WHITE, 1), ('24 printables on 35 pages', 40, False, ROSE, 1)]),
-    (12.1, 16.0, 1540, True, [('The whole planner', 58, True, WHITE, 1), ('Bundles from R59 · single pages from R10', 38, False, ROSE, 1), ('Print it at home tonight', 34, False, SOFT, 1)]),
+    (12.1, 16.0, 1580, True, [('The whole planner', 58, True, WHITE, 1), ('Bundles from R59 · single pages from R10', 38, False, ROSE, 1), ('Print it at home tonight', 34, False, SOFT, 1)]),
 ]
 SAY = [(2.8, 'One minute to midnight.'), (5.0, 'Hello, twenty twenty-seven.'), (7.6, 'A Year in Bloom. Calendars, goals and weeks, all in flower.'), (12.0, 'The whole planner, one hundred and forty-nine rand.')]
 TINT = (70, 14, 34)

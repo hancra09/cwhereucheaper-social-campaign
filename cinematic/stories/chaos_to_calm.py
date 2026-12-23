@@ -233,9 +233,9 @@ class Scene(Stage):
 
 NAVY, WHITE, SOFT = (190, 212, 244), (255, 255, 255), (228, 236, 246)
 WORDS = [
-    (.4, 2.7, 230, True, [('Rent. Dentist. Milk.', 78, True, WHITE, 1)]),
-    (2.9, 5.2, 230, True, [('Too much to remember', 74, True, WHITE, 1)]),
-    (5.7, 7.6, 230, True, [('Breathe.', 120, True, WHITE, 1)]),
+    (.4, 2.7, 285, True, [('Rent. Dentist. Milk.', 78, True, WHITE, 1)]),
+    (2.9, 5.2, 285, True, [('Too much to remember', 74, True, WHITE, 1)]),
+    (5.7, 7.6, 285, True, [('Breathe.', 120, True, WHITE, 1)]),
     (9.2, 11.4, 1560, True, [('A Year of Clarity', 60, True, WHITE, 1), ('24 printables on 35 pages', 40, False, NAVY, 1)]),
     (12.1, 15.5, 1560, True, [('The whole planner', 58, True, WHITE, 1), ('Bundles from R59 · single pages from R10', 38, False, NAVY, 1), ('One place for all of it', 34, False, SOFT, 1)]),
 ]

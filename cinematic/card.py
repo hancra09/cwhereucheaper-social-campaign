@@ -50,10 +50,10 @@ def deal_card(deal, photo):
     d.rounded_rectangle((0, 0, w - 1, h - 1), 48, fill=PAPER)
     if photo and photo.exists():
         p = Image.open(photo).convert('RGBA')
-        k = min(800 / p.width, 610 / p.height)
+        k = min(800 / p.width, 590 / p.height)
         p = p.resize((round(p.width * k), round(p.height * k)), Image.LANCZOS)
-        im.alpha_composite(p, ((w - p.width) // 2, 60 + (620 - p.height) // 2))
-        y = 712
+        im.alpha_composite(p, ((w - p.width) // 2, 52 + (604 - p.height) // 2))
+        y = 682
     else:
         y = 330
     f, rows, size = fit(d, words_for.screen_name(deal['name']), 58, 840, 2)

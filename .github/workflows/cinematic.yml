@@ -1,5 +1,5 @@
 name: Cinematic deals film
-run-name: Cinematic deals film ${{ inputs.day }}
+run-name: Cinematic deals film ${{ inputs.day }} ${{ inputs.started_by }}
 
 # 15:40 and 18:40 SAST make tomorrow's 08:00 film; 04:30 SAST checks the prices again and
 # only makes a new film when one changed. The older video stays in the post if a check fails.
@@ -24,6 +24,10 @@ on:
         description: Put the film in the scheduled posts
         type: boolean
         default: false
+      started_by:
+        description: Filled in by film_clock.py
+        type: string
+        required: false
 
 permissions:
   contents: write

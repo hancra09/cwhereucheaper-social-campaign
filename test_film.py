@@ -136,5 +136,20 @@ class Film(unittest.TestCase):
             self.swap(now=dt.datetime(2026, 12, 24, 7, 50, tzinfo=C.SAST))
 
 
+class Clock(unittest.TestCase):
+    def test_skipped_schedule_is_started_once(self):
+        import film_clock as F
+        at = lambda h, m: dt.datetime(2026, 12, 24, h, m, tzinfo=F.SAST)
+        run = lambda t, status='completed', end='success': {'created_at': t, 'status': status, 'conclusion': end}
+        self.assertTrue(F.due(at(16, 0), [run('2026-12-24T03:00:00Z')]))      # only the morning run happened
+        self.assertFalse(F.due(at(16, 0), [run('2026-12-24T13:45:00Z')]))
+        self.assertFalse(F.due(at(16, 0), [run('2026-12-24T13:45:00Z', 'in_progress', None)]))
+        self.assertTrue(F.due(at(16, 0), [run('2026-12-24T13:45:00Z', end='failure')]))
+        self.assertFalse(F.due(at(17, 0), [run('2026-12-24T13:45:00Z', end='failure')] * 3))
+        self.assertTrue(F.due(at(5, 0), []))
+        self.assertFalse(F.due(at(7, 30), []))                               # too close to 08:00
+        self.assertFalse(F.due(at(12, 0), []))
+
+
 if __name__ == '__main__':
     unittest.main()

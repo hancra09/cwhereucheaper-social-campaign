@@ -145,12 +145,12 @@ class Stage(Studio):
         o.rotation_euler = Vector(direction).to_track_quat('-Z', 'Y').to_euler()
         return o
 
-    def gradient_sky(self, low, high, strength=1.0):
+    def gradient_sky(self, low, high, strength=1.0, top=.55):
         """A sky that changes from the horizon upwards."""
         nt = self.s.world.node_tree
         N, L = nt.nodes, nt.links
         co, sx, mr, mx = N.new('ShaderNodeTexCoord'), N.new('ShaderNodeSeparateXYZ'), N.new('ShaderNodeMapRange'), N.new('ShaderNodeMix')
-        mr.inputs['From Min'].default_value, mr.inputs['From Max'].default_value = -.02, .55
+        mr.inputs['From Min'].default_value, mr.inputs['From Max'].default_value = -.02, top
         mx.data_type = 'RGBA'
         mx.inputs[6].default_value, mx.inputs[7].default_value = (*low, 1), (*high, 1)
         L.new(co.outputs['Generated'], sx.inputs[0]); L.new(sx.outputs['Z'], mr.inputs['Value'])

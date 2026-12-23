@@ -1,4 +1,6 @@
+import ast
 import datetime as dt
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -41,6 +43,12 @@ class Film(unittest.TestCase):
         self.assertEqual(len(names), 5)
         self.assertNotIn('Thing', names)
         self.assertNotIn('Colgate Total', names)
+
+    def test_every_product_can_be_named_aloud(self):
+        source = (Path(__file__).parent / 'cinematic' / 'assemble.py').read_text()
+        spoken = ast.literal_eval(re.search(r'^SPOKEN = (\{.*?\})$', source, re.S | re.M).group(1))
+        made = {k for _, k, _ in kinds.KINDS + kinds.CLEAR} | {'parcel'}
+        self.assertEqual(made - {'bag'} - set(spoken), set())      # bags are read from their own words
 
     def test_check_times_are_real_dates(self):
         by = {d['name']: d for d in self.deals()}

@@ -23,7 +23,8 @@ GOLD, SOFT = (255, 194, 58), (223, 230, 242)
 SR = 48000
 SPOKEN = {'can': 'Energy drink', 'jug': 'Washing liquid', 'pill_bottle': 'Vitamins', 'tube': 'Toothpaste', 'washer': 'A washing machine',
           'power_bank': 'A power bank', 'pressure_washer': 'A pressure washer', 'controller': 'A game controller', 'air_fryer': 'An air fryer',
-          'kettle': 'A kettle', 'jar': 'Coffee', 'nappies': 'Nappies', 'parcel': 'And this one'}
+          'kettle': 'A kettle', 'jar': 'Coffee', 'nappies': 'Nappies', 'lopper': 'A garden lopper',
+          'hose': 'A pressure washer hose', 'parcel': 'And this one'}
 
 
 def font(size, heavy=True):

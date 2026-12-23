@@ -2,14 +2,19 @@ name: Finish a cinematic film again
 run-name: Finish again ${{ inputs.plan_file }} from ${{ inputs.frames_run }}
 
 # Puts words, voice and sound on pictures that an earlier run already rendered.
-# Use it when only the words changed. It never touches Buffer.
+# Use it when only the words or sound changed. Without a plan name it finishes a deals film,
+# and swap puts that film in its scheduled posts.
 on:
   workflow_dispatch:
     inputs:
       plan_file:
-        description: Ready plan in cinematic/plans, e.g. paper-elegance
+        description: Ready plan in cinematic/plans, e.g. paper-elegance (empty = the deals plan of that run)
         type: string
-        required: true
+        required: false
+      swap:
+        description: Put a deals film in the scheduled posts
+        type: boolean
+        default: false
       frames_run:
         description: Number of the run that rendered the pictures (kept for 2 days)
         type: string
@@ -25,8 +30,9 @@ jobs:
     timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
+      BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
       PLAN_FILE: ${{ inputs.plan_file }}
-      NAME: ${{ inputs.plan_file }}-${{ github.run_id }}
+      NAME: ${{ inputs.plan_file || 'deals' }}-${{ github.run_id }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
@@ -47,7 +53,18 @@ jobs:
           merge-multiple: true
           run-id: ${{ inputs.frames_run }}
           github-token: ${{ github.token }}
-      - run: python3 cinematic/assemble.py "cinematic/plans/$(basename "$PLAN_FILE" .json).json" frames film.mp4
+      - if: inputs.plan_file == ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: plan
+          run-id: ${{ inputs.frames_run }}
+          github-token: ${{ github.token }}
+      - if: inputs.plan_file != ''
+        run: cp "cinematic/plans/$(basename "$PLAN_FILE" .json).json" plan.json
+      - run: python3 cinematic/assemble.py plan.json frames film.mp4
       - run: |
           cp film.mp4 "$NAME.mp4"; cp film.json "$NAME.json"
           gh release upload film-previews "$NAME.mp4" "$NAME.json" --clobber
+      - name: Put the film in the scheduled posts
+        if: inputs.swap && inputs.plan_file == ''
+        run: python3 film_swap.py swap --plan plan.json --video film.mp4

@@ -33,6 +33,17 @@ class DailyMix(unittest.TestCase):
         self.assertIn('mix_hold', item)
         self.assertTrue(C.mix_wait(item, D.MIX_FROM, 'am', dt.datetime.now(C.SAST), {}))
 
+    def test_one_day_films_only_change_their_own_date(self):
+        lib = D.library()
+        for when, film in lib['one_day_films'].items():
+            day, slot = when.split()
+            day = dt.date.fromisoformat(day)
+            self.assertEqual(D.mix_item(day, slot, 'v')['asset'], film['asset'])
+            self.assertTrue((D.LIBRARY_DIR / film['instead_of']).is_file())
+            if D.kind_for(day, slot) != 'susie':
+                later = day + dt.timedelta(days=2 * len(lib[D.kind_for(day, slot)]))
+                self.assertEqual(D.mix_item(later, slot, 'v')['asset'], film['instead_of'])
+
     def test_library_assets_unique(self):
         lib = D.library()
         assets = [e['asset'] for k in D.LIBRARY_KINDS for e in lib[k]]

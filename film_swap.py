@@ -6,6 +6,7 @@ fails any check, nothing is swapped and that video goes out.
 
   python film_swap.py plan --day 2026-12-24     -> plan.json, or "keep" when the film is still right
   python film_swap.py swap --plan p.json --video film.mp4
+  python film_swap.py ready --day 2026-12-25 --video other-cut.mp4   -> same deals, another cut of the film
 """
 import argparse
 import datetime as dt
@@ -115,7 +116,7 @@ def swap(plan, video, now):
 
 def main():
     a = argparse.ArgumentParser()
-    a.add_argument('action', choices=['plan', 'swap'])
+    a.add_argument('action', choices=['plan', 'swap', 'ready'])
     a.add_argument('--day', default='')
     a.add_argument('--plan', default='plan.json')
     a.add_argument('--video', default='film.mp4')
@@ -123,6 +124,12 @@ def main():
     now = dt.datetime.now(C.SAST)
     if args.action == 'swap':
         print('posts changed:', swap(json.loads(Path(args.plan).read_text()), args.video, now))
+        return
+    if args.action == 'ready':      # another cut of the film already in the posts: same deals, prices and caption
+        plan = (ledger_for(dt.date.fromisoformat(args.day))[1].get('film') or {}).get('plan')
+        if not plan:
+            raise SystemExit('There is no film in the posts of ' + args.day + ' to replace.')
+        print('posts changed:', swap(plan, args.video, now))
         return
     # Before 08:00 the run is the morning re-check of today's film; after that it is tomorrow's film.
     day = dt.date.fromisoformat(args.day) if args.day else now.date() + dt.timedelta(days=int(now.hour >= 8))

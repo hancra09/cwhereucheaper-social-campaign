@@ -63,6 +63,10 @@ def mix_item(day, slot, version):
     else:
         rows = lib[kind]
         entry = rows[(idx // 2) % len(rows)]
+    # One date can have its own version of the film (owner, 23 Dec 2026: new openings). Repeats keep the library film.
+    special = lib.get('one_day_films', {}).get(f'{day.isoformat()} {slot}')
+    if special and special['instead_of'] == entry['asset'] and (LIBRARY_DIR / special['asset']).is_file():
+        entry = {**entry, 'asset': special['asset']}
     if not (LIBRARY_DIR / entry['asset']).is_file():
         return {**base, 'title': entry['title'], 'mix_hold': entry['asset'] + ' is not in mix-library yet'}
     return {**base, 'title': entry['title'], 'caption': entry['caption'], 'asset': entry['asset'],

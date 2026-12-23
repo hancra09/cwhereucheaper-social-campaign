@@ -1,0 +1,38 @@
+name: Ready film
+# Puts another cut of the film that is already in a day's 08:00 posts into the same posts: same deals, times and captions.
+# The cut is first uploaded to the film-previews release. Nothing changes if a price moved or it is too close to 08:00.
+on:
+  workflow_dispatch:
+    inputs:
+      day:
+        description: Film date YYYY-MM-DD
+        type: string
+        required: true
+      file:
+        description: File name on the film-previews release
+        type: string
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cwuc-cinematic-main-
+  cancel-in-progress: false
+
+jobs:
+  swap:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+      GH_TOKEN: ${{ github.token }}
+      DAY: ${{ inputs.day }}
+      FILE: ${{ inputs.file }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - run: gh release download film-previews --pattern "$FILE" --output ready.mp4
+      - run: python3 film_swap.py ready --day "$DAY" --video ready.mp4

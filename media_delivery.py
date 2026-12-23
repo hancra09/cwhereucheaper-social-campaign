@@ -64,7 +64,14 @@ def publish(tag, source, *, gh, request, repo, now):
             '--pattern', filename, '--output', '-'], stderr=subprocess.PIPE, timeout=90)
         if video[4:8] != b'ftyp' or len(video) > 50_000_000:
             raise ValueError('Cache requires a validated campaign MP4 below 50MB')
-        blob = gh('git/blobs', {'content': base64.b64encode(video).decode(), 'encoding': 'base64'}, 'POST')
+        for attempt in range(4):
+            try:
+                blob = gh('git/blobs', {'content': base64.b64encode(video).decode(), 'encoding': 'base64'}, 'POST')
+                break
+            except urllib.error.HTTPError as error:      # a big upload sometimes meets a busy server
+                if error.code < 500 or attempt == 3:
+                    raise
+                time.sleep(15 * (attempt + 1))
         entries.append({'path': path, 'mode': '100644', 'type': 'blob', 'sha': blob['sha']})
         if len(entries) > 48:
             raise RuntimeError('Public delivery cache is unexpectedly full')

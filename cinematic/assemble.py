@@ -78,6 +78,15 @@ def logo(height, brand=None, big=False):
     return plate
 
 
+def shaded():
+    """Dark top and bottom for the close-up, so its words read on any product, white paper too."""
+    y = np.arange(H)
+    a = np.maximum(np.clip((430 - y) / 330, 0, 1) * 215, np.clip((y - 980) / 420, 0, 1) * 225).astype(np.uint8)
+    im = Image.new('RGBA', (W, H), (0, 4, 14, 255))
+    im.putalpha(Image.fromarray(np.repeat(a[:, None], W, 1)))
+    return im
+
+
 def stamp(deal):
     t = dt.datetime.fromisoformat(deal['checked'])
     return f'checked {t.day} {t:%b}, {t:%H:%M}'
@@ -239,6 +248,9 @@ def main():
         end = layer([('Check before', 118, True, (255, 255, 255), 1), ('you buy.', 118, True, GOLD, 1),
                      ('cwhereucheaper.co.za', 56, True, (255, 255, 255), 1),
                      (f'Prices checked before {day.day} {day:%b} and can change. AI voice.', 28, False, SOFT, 2)], 800)
+    first = own.get('open', deals[0]['top']) if own else (f'{len(deals)} real price drops', 'Below their usual price')
+    opening = Image.alpha_composite(shaded(), layer([(first[0], 124, True, (255, 255, 255), 2), (first[1], 64, True, GOLD, 2)], 1300))
+    opening = Image.alpha_composite(opening, hook)
     talk, lines = voice(plan, total)
     with tempfile.TemporaryDirectory() as tmp:
         wav = Path(tmp) / 'mix.wav'
@@ -249,8 +261,8 @@ def main():
                                '-movflags', '+faststart', '-shortest', str(out)], stdin=subprocess.PIPE)
         for i, p in enumerate(close):
             f = Image.open(p).convert('RGB').resize((W, H), Image.LANCZOS)
+            put(f, opening, 1)
             f.paste(badge, ((W - badge.width) // 2, 96), badge)
-            put(f, hook, 1)
             ff.stdin.write(f.tobytes())
         for d, row in enumerate(names):
             for i, p in enumerate(row):

@@ -86,9 +86,10 @@ def cut_out(raw):
     thin = not box or (np.asarray(a.crop(box)) > 128).mean() < .6
     if lost > .03 or thin:
         # Then everything that isn't the shop's own white background stays. The product may touch the sides of
-        # the picture, so the corners and most of the edge must be white, not all of it.
+        # the picture on three sides, so two white corners and a white part of the edge are enough.
         edge = np.concatenate([rgb[:6].reshape(-1, 3), rgb[-6:].reshape(-1, 3), rgb[:, :6].reshape(-1, 3), rgb[:, -6:].reshape(-1, 3)])
-        if (edge.min(1) >= 250).mean() > .6:
+        corners = sum(low[y, x].min() >= 250 for y in (slice(0, 12), slice(-12, None)) for x in (slice(0, 12), slice(-12, None)))
+        if corners >= 2 and (edge.min(1) >= 250).mean() > .2:
             kept = ndimage.binary_opening(ndimage.uniform_filter(low.astype(float), 3) < 247, iterations=3)
             specks, n = ndimage.label(kept)
             if n:

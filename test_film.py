@@ -204,7 +204,8 @@ class RealPhotos(unittest.TestCase):
         only_tube = Image.new('RGBA', im.size)
         only_tube.paste(im.crop((100, 450, 1300, 690)), (100, 450))
         f = io.BytesIO()
-        im.save(f, 'PNG')
+        im.crop((0, 440, 1400, 1200)).save(f, 'PNG')       # the shop crops tight: the box touches three sides
+        only_tube = only_tube.crop((0, 440, 1400, 1200))
         fake = types.SimpleNamespace(new_session=lambda *_: None, remove=lambda *_, **__: only_tube)
         with patch.dict(sys.modules, {'rembg': fake}):
             out, fill = photos.cut_out(f.getvalue())

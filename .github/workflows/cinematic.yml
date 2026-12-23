@@ -38,7 +38,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: cwuc-cinematic-${{ github.ref_name }}-${{ inputs.plan_file }}${{ inputs.finish_run }}
+  group: cwuc-cinematic-${{ github.ref_name }}-${{ inputs.plan_file }}${{ inputs.finish_run }}${{ inputs.day }}
   cancel-in-progress: false
 
 jobs:

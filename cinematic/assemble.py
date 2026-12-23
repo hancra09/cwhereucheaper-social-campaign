@@ -345,7 +345,7 @@ def main():
             for i in range(STARTS[d + 1] - STARTS[d]):
                 if i < SHOT:
                     f = Image.open(row[i]).convert('RGB').resize((W, H), Image.LANCZOS)
-                    still = f
+                    still = f.copy()       # the picture before any words go on it
                 else:           # the camera keeps creeping in while the voice finishes
                     z = 1 - .045 * (1 - math.exp(-(i - SHOT + 1) / 70))
                     f = still.resize((W, H), Image.BICUBIC, box=(W * (1 - z) / 2, H * (1 - z) * .55, W * (1 + z) / 2, H * z + H * (1 - z) * .55))

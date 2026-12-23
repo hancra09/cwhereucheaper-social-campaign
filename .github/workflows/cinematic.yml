@@ -164,6 +164,14 @@ jobs:
           gh release view film-previews >/dev/null 2>&1 || gh release create film-previews --prerelease --title "Film previews" --notes "Finished films, kept for checking."
           cp film.mp4 "$NAME.mp4"; cp film.json "$NAME.json"
           gh release upload film-previews "$NAME.mp4" "$NAME.json" --clobber
+      - name: The simple deal card, ready as the spare for the same slot
+        if: ${{ !inputs.plan_file }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 cinematic/card.py plan.json photos "card-${{ github.run_id }}.mp4"
+          gh release upload film-previews "card-${{ github.run_id }}.mp4" --clobber
       - name: Put the film in the scheduled posts
         if: github.event_name == 'schedule' || (inputs.swap && !inputs.plan_file)
         run: python3 film_swap.py swap --plan plan.json --video film.mp4

@@ -77,6 +77,7 @@ def cut_out(raw):
     solid[np.concatenate([[False], sizes < .03 * sizes.max()])[parts]] = 0        # stray specks
     a = Image.fromarray(solid.astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.3)).point(lambda v: max(0, min(255, (v - 70) * 2)))
     box = a.point(lambda v: 255 if v > 60 else 0).getbbox()
+    board = False
     if box and (np.asarray(a.crop(box)) > 128).mean() < .6:
         # Thin products and pictures with several parts stand on a white board, so nothing has to be cut away:
         # everything that isn't the shop's own white background stays, small badges and letters too.
@@ -84,11 +85,13 @@ def cut_out(raw):
         if (edge.min(1) >= 250).mean() > .97:
             a = Image.fromarray(np.clip((254 - rgb.min(2).astype(int)) * 32, 0, 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))
             box = a.point(lambda v: 255 if v > 90 else 0).filter(ImageFilter.MedianFilter(5)).getbbox()
+            board = True
     if not box:
         return None
     out = im.convert('RGBA')
     out.putalpha(a)
     out = out.crop(box)
+    out.info['board'] = board
     fill = float((np.asarray(out.getchannel('A')) > 128).mean())
     if out.width * out.height < .08 * im.width * im.height or fill < .06 or not .15 < out.width / out.height < 6:
         return None
@@ -111,8 +114,8 @@ def dress(plan, folder, fetch=get, cut=cut_out):
             im, fill = done
             path = folder / f'{i}.png'
             im.save(path)
-            deal['dry'] = fill < .62 or deal['kind'] in SEE_THROUGH
-            deal['model'], deal['kind'], deal['options'] = deal['kind'], 'photo', {'path': str(path)}
+            deal['dry'] = fill < .62 or bool(im.info.get('board')) or deal['kind'] in SEE_THROUGH
+            deal['model'], deal['kind'], deal['options'] = deal['kind'], 'photo', {'path': str(path), **({'board': True} if im.info.get('board') else {})}
             deal['plinth'] = 1.2
             break
         print(deal['name'][:50], '->', deal['kind'])

@@ -492,7 +492,7 @@ def tumbler_family():
     return out
 
 
-def photo(path, height=2.7, depth=.34):
+def photo(path, height=2.7, depth=.34, board=False):
     """A real product picture with its background removed, given a soft round body so light, drops and
     shadows fall on it. The picture itself is never redrawn: it is shown straight from the front."""
     im = Image.open(path).convert('RGBA')
@@ -500,7 +500,7 @@ def photo(path, height=2.7, depth=.34):
     rows = np.where(a.any(1))[0]
     # A hose or a pair of loppers is thin with open gaps. On a round body the studio lights would bleach its dark
     # parts, so it stays nearly flat and shows the photo's own colours.
-    thin = a[rows[0]:rows[-1] + 1].mean() < .6
+    thin = board or a[rows[0]:rows[-1] + 1].mean() < .6
     if thin:
         depth = .03
     n, m = 200, 48

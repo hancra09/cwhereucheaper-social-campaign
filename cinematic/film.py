@@ -13,12 +13,29 @@ def frames_for(plan, part, parts):
     return every[part * n // parts:(part + 1) * n // parts]
 
 
+def story(plan, out, part, parts, w, h, samples, only):
+    """A story film: one scene from start to end, with its own world."""
+    import importlib
+    from studio import FPS
+    module = importlib.import_module('stories.' + plan['story'])
+    n = round(module.SECONDS * FPS)
+    todo = [i for i in range(part * n // parts, (part + 1) * n // parts) if (not only or i in only) and not (out / f's-{i:03d}.png').exists()]
+    if todo:
+        scene = module.Scene(w, h, samples)
+    for i in todo:
+        t = time.time()
+        scene.frame(i, out / f's-{i:03d}.png')
+        print('frame', i, round(time.time() - t, 1), flush=True)
+
+
 def main():
     plan = json.loads(Path(sys.argv[1]).read_text())
     out, part, parts = Path(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
     w, h, samples = (list(map(int, sys.argv[5:8])) + [648, 1152, 24][len(sys.argv[5:8]):])
     only = set(map(int, sys.argv[8].split(','))) if len(sys.argv) > 8 else None
     out.mkdir(parents=True, exist_ok=True)
+    if plan.get('story'):
+        return story(plan, out, part, parts, w, h, samples, only)
     from studio import Studio
     if plan.get('setting') == 'gifts':
         from gifts import Gifts as Studio

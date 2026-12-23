@@ -283,6 +283,9 @@ def check(path, seconds):
 
 def main():
     plan, frames, out = json.loads(Path(sys.argv[1]).read_text()), Path(sys.argv[2]), Path(sys.argv[3])
+    if plan.get('story'):
+        import story_film
+        return story_film.main()
     deals = plan['deals']
     names = [[frames / f'd{d}-{i:03d}.png' for i in range(SHOT)] for d in range(len(deals))]
     close = [frames / f'dc-{i:03d}.png' for i in range(CLOSE)]

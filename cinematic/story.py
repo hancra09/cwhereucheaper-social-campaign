@@ -9,9 +9,10 @@ from mathutils import Matrix, Vector
 
 import products
 from products import glow, material, mesh, pipe
+from own import PAGES
 from studio import FPS, Studio, io, lerp
 
-__all__ = ['FPS', 'Stage', 'io', 'lerp', 'math', 'np', 'bpy', 'Vector', 'Matrix', 'products', 'ball', 'box', 'cyl', 'glow', 'material', 'mesh', 'pipe', 'clamp', 'span', 'back']
+__all__ = ['FPS', 'Stage', 'io', 'lerp', 'math', 'np', 'bpy', 'Vector', 'Matrix', 'products', 'ball', 'box', 'cyl', 'glow', 'material', 'mesh', 'pipe', 'clamp', 'span', 'back', 'print_of', 'leaf']
 
 
 # A town holds hundreds of props. These builders make the shapes directly and share equal ones,
@@ -77,6 +78,46 @@ def back(x, s=1.7):
     """Eases in with a little overshoot."""
     x = clamp(x) - 1
     return 1 + (s + 1) * x ** 3 + s * x ** 2
+
+
+def print_of(name, front=None, white=.84, gamma=1.5, under=(.80, .78, .74)):
+    """A printed Paper Lane page as a material, with its width for a height of 1. front: another page on the other side."""
+    m = material('print', under, Roughness=.6, Coat_Weight=.05)
+    N, L = m.node_tree.nodes, m.node_tree.links
+
+    def picture(page, flip):
+        im = bpy.data.images.load(str(PAGES / f'{page}.jpg'), check_existing=True)
+        t, g, mx = N.new('ShaderNodeTexImage'), N.new('ShaderNodeGamma'), N.new('ShaderNodeMix')
+        t.image, t.extension = im, 'EXTEND'
+        uv, mp = N.new('ShaderNodeTexCoord'), N.new('ShaderNodeMapping')
+        if flip:
+            mp.inputs['Scale'].default_value, mp.inputs['Location'].default_value = (-1, 1, 1), (1, 0, 0)
+        g.inputs[1].default_value = gamma
+        mx.data_type, mx.blend_type = 'RGBA', 'MULTIPLY'
+        mx.inputs[0].default_value, mx.inputs[7].default_value = 1, (white, white * .985, white * .955, 1)
+        L.new(uv.outputs['UV'], mp.inputs[0]); L.new(mp.outputs[0], t.inputs[0]); L.new(t.outputs[0], g.inputs[0]); L.new(g.outputs[0], mx.inputs[6])
+        return mx.outputs[2], im.size[0] / im.size[1]
+    colour, wide = picture(name, False)
+    if front:
+        other, _ = picture(front, True)
+        geo, mx = N.new('ShaderNodeNewGeometry'), N.new('ShaderNodeMix')
+        mx.data_type = 'RGBA'
+        L.new(geo.outputs['Backfacing'], mx.inputs[0]); L.new(colour, mx.inputs[6]); L.new(other, mx.inputs[7])
+        colour = mx.outputs[2]
+    L.new(colour, N['Principled BSDF'].inputs['Base Color'])
+    return m, wide
+
+
+def leaf(w, h, mat, n=24, k=1, flat=True):
+    """A sheet as a grid, centred, lying on the floor (flat) or standing. Its points can be moved every frame."""
+    v = [((i / n - .5) * w, (j / k - .5) * h, 0) if flat else ((i / n - .5) * w, 0, (j / k - .5) * h) for j in range(k + 1) for i in range(n + 1)]
+    f = [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(k) for i in range(n)]
+    o = mesh('leaf', v, f, mat)
+    u = o.data.uv_layers.new(name='UV')
+    for p in o.data.polygons:
+        for li, vi in zip(p.loop_indices, p.vertices):
+            u.data[li].uv = ((vi % (n + 1)) / n, vi // (n + 1) / k)
+    return o
 
 
 class Stage(Studio):

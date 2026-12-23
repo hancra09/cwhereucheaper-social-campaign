@@ -275,7 +275,7 @@ def check(path, seconds):
     assert any(s['codec_type'] == 'audio' for s in probe['streams']), 'no sound'
     assert (v['width'], v['height'], v['codec_name'], v['pix_fmt']) == (W, H, 'h264', 'yuv420p'), 'wrong picture format'
     assert abs(float(probe['format']['duration']) - seconds) < .2, 'wrong length'
-    assert 1_000_000 < path.stat().st_size < 49_000_000, 'wrong file size'
+    assert 1_000_000 < path.stat().st_size < 36_000_000, 'wrong file size'        # the store for post videos refuses files over about 40 MB
     subprocess.run(['ffmpeg', '-v', 'error', '-xerror', '-i', str(path), '-f', 'null', '-'], check=True)
 
 
@@ -334,7 +334,7 @@ def main():
         sf.write(wav, make_sound(len(deals), total, talk), SR)
         ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
                                '-i', str(wav), '-vf', 'noise=alls=5:allf=t,format=yuv420p', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-ar', '48000',
-                               '-c:v', 'libx264', '-crf', '20' if own else '18', '-preset', 'medium', '-maxrate', '8M' if own else '10M', '-bufsize', '16M' if own else '20M', '-c:a', 'aac', '-b:a', '192k',
+                               '-c:v', 'libx264', '-crf', '20' if own else '18', '-preset', 'medium', '-maxrate', '8M' if own else '6M', '-bufsize', '16M' if own else '12M', '-c:a', 'aac', '-b:a', '192k',
                                '-movflags', '+faststart', '-shortest', str(out)], stdin=subprocess.PIPE)
         for i, p in enumerate(close):
             f = Image.open(p).convert('RGB').resize((W, H), Image.LANCZOS)

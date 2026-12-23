@@ -77,6 +77,13 @@ def cut_out(raw):
     solid[np.concatenate([[False], sizes < .03 * sizes.max()])[parts]] = 0        # stray specks
     a = Image.fromarray(solid.astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.3)).point(lambda v: max(0, min(255, (v - 70) * 2)))
     box = a.point(lambda v: 255 if v > 60 else 0).getbbox()
+    if box and (np.asarray(a.crop(box)) > 128).mean() < .6:
+        # Thin products and pictures with several parts stand on a white board, so nothing has to be cut away:
+        # everything that isn't the shop's own white background stays, small badges and letters too.
+        edge = np.concatenate([rgb[:6].reshape(-1, 3), rgb[-6:].reshape(-1, 3), rgb[:, :6].reshape(-1, 3), rgb[:, -6:].reshape(-1, 3)])
+        if (edge.min(1) >= 250).mean() > .97:
+            a = Image.fromarray(np.clip((254 - rgb.min(2).astype(int)) * 32, 0, 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))
+            box = a.point(lambda v: 255 if v > 90 else 0).filter(ImageFilter.MedianFilter(5)).getbbox()
     if not box:
         return None
     out = im.convert('RGBA')

@@ -196,8 +196,8 @@ def plastic_(c):
 GOLD, WHITE, SOFT = (255, 196, 70), (255, 255, 255), (226, 226, 246)
 WORDS = [
     (0.0, 2.5, 1470, True, [('Can it grab lunch?', 82, True, WHITE, 1), ('Lunch Box & Bottle Set', 48, True, GOLD, 1)]),
-    (2.8, 6.4, 1500, True, [('Stackable lunch box', 64, True, WHITE, 1), ('Ready for the first school day', 38, False, SOFT, 1)]),
-    (6.8, 10.4, 1500, True, [('500ml bottle that matches', 60, True, WHITE, 1), ('Blue or purple', 40, False, SOFT, 1)]),
+    (2.8, 6.4, 1500, True, [('Stackable lunch box', 64, True, WHITE, 1), ('With a bottle to match', 38, False, SOFT, 1)]),
+    (6.8, 10.4, 1500, True, [('The 500ml bottle', 60, True, WHITE, 1), ('Blue or purple', 40, False, SOFT, 1)]),
     (12.1, 15.0, 1480, True, [('Only 15 in this batch', 58, True, WHITE, 1), ('R175 + R89.99 delivery = R264.99', 38, False, SOFT, 1), ('50% deposit · delivery from January · illustration', 30, False, SOFT, 1)]),
 ]
 SAY = [(.4, 'Come on, come on. Can it grab lunch?'), (4.5, 'Yes! The lunch box.'), (8.8, 'And the bottle to match!'), (11.4, 'The set is a hundred and seventy five rand. Only fifteen in this batch.')]

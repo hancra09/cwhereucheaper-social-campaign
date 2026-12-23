@@ -135,7 +135,7 @@ class Scene(Stage):
             self.magnets.append((e, END_X - 1.86 + k * 1.24 + (.06 if k == 0 else 0), (.06, -.07, .05, -.04)[k], .10 * (k % 2)))
 
     def crew(self):
-        make = {'bottle': (own.sports_bottle('blue'), .62), 'box': (own.lunch_box('blue'), .72), 'bag': (own.school_cooler('green'), .86)}
+        make = {'bottle': (own.straw_bottle('blue'), .68), 'box': (own.sandwich_box('blue'), .86), 'bag': (own.crew_bag('blue'), .78)}
         self.runners = {}
         for name, (parts, k) in make.items():
             inner = self.empty(parts)
@@ -198,8 +198,14 @@ class Scene(Stage):
                     z = .09
                     spin = -.12 if name == 'bag' else .10
             outer.location, outer.rotation_euler = (x, y, max(z, 0)), (0, tilt, spin)
+            stand = io(clamp((slow - .15) / .7)) if name == 'box' else 0             # it lands on its edge, lid to us
+            if name == 'box':
+                inner.rotation_euler = (stand * math.pi / 2, 0, 0)
+                inner.location = (0, .31 * math.sin(stand * math.pi / 2), .77 * math.sin(stand * math.pi / 2))
+            elif name == 'bag':
+                inner.rotation_euler = (0, 0, -.52)                                     # the black side shows too
             if name == 'box' and 0 < slow < 1:                                      # it somersaults about its middle
-                m = .33
+                m = lerp(.33, .77, stand)
                 outer.location = (x - math.sin(tilt) * m, y, z + m - math.cos(tilt) * m)
             outer.scale = (1 - sq * .5, 1 - sq * .5, 1 + sq)
         tx, ty = self.toaster
@@ -250,7 +256,7 @@ YELLOW, WHITE, SOFT = (255, 214, 64), (255, 255, 255), (232, 240, 244)
 WORDS = [
     (0.0, 1.95, 250, False, [('07:25!', 150, True, WHITE, 1), ('Late for school', 66, True, YELLOW, 1)]),
     (2.6, 4.8, 1500, True, [('Cooler bag, lunch box, bottle', 58, True, WHITE, 1), ('Three in one set', 40, False, SOFT, 1)]),
-    (5.1, 7.9, 1500, True, [('Insulated bag', 64, True, WHITE, 1), ('Mesh pocket and a carry handle', 40, False, SOFT, 1)]),
+    (5.1, 7.9, 1500, True, [('Insulated bag', 64, True, WHITE, 1), ('Blue or red', 40, False, SOFT, 1)]),
     (11.8, 15.0, 1480, True, [('Lunch Crew Kit: only 15 in this batch', 50, True, WHITE, 1), ('R250 + R89.99 delivery = R339.99', 38, False, SOFT, 1), ('50% deposit · delivery from January · illustration', 30, False, SOFT, 1)]),
 ]
 SAY = [(.7, 'Oh no. We are late!'), (2.7, 'Bag, box, bottle. Go, go, go!'), (8.7, 'Jump!'), (11.3, 'Made it. The Lunch Crew Kit, two hundred and fifty rand.')]

@@ -93,6 +93,87 @@ def lunch_sets():
     return group(lunch_set('blue'), -.95, -.25, .62) + group(lunch_set('purple'), 1.05, .15, .62)
 
 
+def strap(path, width, mat, thick=.022):
+    """Flat webbing: path is a list of points, the width runs along x."""
+    v = [(x + k * width / 2, y, z) for x, y, z in path for k in (-1, 1)]
+    o = mesh('strap', v, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(len(path) - 1)], mat)
+    m = o.modifiers.new('s', 'SOLIDIFY'); m.thickness = thick; m.offset = 0
+    m = o.modifiers.new('d', 'SUBSURF'); m.levels = m.render_levels = 2
+    return o
+
+
+def crew_bag(colour='blue'):
+    """Lunch Crew Kit bag as in the supplier's photo: tall and square, black sides, flat zip lid with a card window."""
+    c, k, web = fabric(COLOURS[colour], creases=.30), fabric((.022, .022, .024), creases=.30), fabric(COLOURS[colour], 330, .5, creases=.05)
+    w, d, h = 1.50, 1.04, 1.86
+    parts = [box((w, d, h), (0, 0, h / 2), c, .07)]
+    parts += [box((.03, d * .84, h * .90), (s * w / 2, 0, h * .50), k, .012) for s in (-1, 1)]
+    parts += [box((w * 1.012, d * 1.018, .045), (0, 0, h + .012), black(), .015), box((w * 1.035, d * 1.05, .13), (0, 0, h + .095), c, .055)]
+    parts += [box((w * .985, .035, 1.18), (0, -d / 2 - .012, .62), c, .015), box((w * .985, .042, .035), (0, -d / 2 - .014, 1.20), web, .012)]
+    top = h + .16
+    parts += [box((.86, .50, .02), (.10, .02, top + .004), c, .008), box((.72, .36, .02), (.10, .02, top + .012), plastic((.86, .89, .93), .18), .008),
+              box((.13, .18, .008), (-.13, .02, top + .024), plastic((.05, .22, .60), .3), .003)]
+    parts += [box((.36, .022, .006), (.22, .10 - i * .07, top + .024), plastic((.30, .42, .62), .3), .002) for i in range(4)]
+    for s in (-1, 1):                                       # two webbing handles, front and back, meeting on top
+        y = s * (d / 2 + .035)
+        half = [(-.46, y, .95 if s < 0 else 1.2), (-.46, y, 1.55), (-.46, y, h + .06), (-.43, y * .97, h + .28), (-.33, y * .74, h + .55), (-.17, y * .45, h + .74), (0, y * .34, h + .80)]
+        parts.append(strap(half + [(-x, a, z) for x, a, z in half[-2::-1]], .17, web))
+    return parts
+
+
+def bread_outline(w, d, n=7):
+    """The outline of a slice of bread, crust towards +y."""
+    def arc(cx, cy, r, a, b):
+        return [(cx + r * math.cos(math.radians(a + (b - a) * i / n)), cy + r * math.sin(math.radians(a + (b - a) * i / n))) for i in range(n + 1)]
+    r, q = .20, .27
+    return (arc(-w / 2 + r + .05, -d / 2 + r, r, 180, 270) + arc(w / 2 - r - .05, -d / 2 + r, r, 270, 360)
+            + [(w / 2 - .05, .12 * d)] + arc(w / 2 - q, d / 2 - q - .04, q, -35, 80) + [(.25 * w, d / 2 - .02), (0, d / 2 + .02), (-.25 * w, d / 2 - .02)]
+            + arc(-w / 2 + q, d / 2 - q - .04, q, 100, 215) + [(-w / 2 + .05, .12 * d)])
+
+
+def bread_loft(rows, mat, w, d):
+    """rows: (z, inset). Every ring is the bread outline, drawn in by the inset."""
+    base = np.array(bread_outline(w, d))
+    n = len(base)
+    v = [(x * (1 - 2 * i / w), y * (1 - 2 * i / d), z) for z, i in rows for x, y in base]
+    f = [(j * n + a, j * n + (a + 1) % n, (j + 1) * n + (a + 1) % n, (j + 1) * n + a) for j in range(len(rows) - 1) for a in range(n)]
+    f += [tuple(range(n))[::-1], tuple((len(rows) - 1) * n + a for a in range(n))]
+    o = mesh('bread', v, f, mat)
+    o.data.set_sharp_from_angle(angle=.6)
+    return o
+
+
+def sandwich_box(colour='blue'):
+    """Sandwich-shaped lunch box: frosted base, coloured lid with a raised slice."""
+    lid = plastic(COLOURS[colour], .24)
+    frosted = material('frosted', (.93, .95, .97), Roughness=.32, IOR=1.40, Transmission_Weight=.72, Coat_Weight=.4)
+    w, d = 1.90, 1.80
+    return [bread_loft([(0, .16), (.03, .12), (.10, .10), (.42, .05), (.48, .05)], frosted, w, d),
+            bread_loft([(.42, .02), (.44, 0), (.58, 0), (.63, .02), (.65, .06), (.65, .20), (.655, .22), (.70, .24), (.725, .27), (.725, .50)], lid, w, d)]
+
+
+def straw_bottle(colour='blue'):
+    """700ml see-through bottle with a flip straw lid."""
+    tone = {'blue': (.05, .07, .80), 'red': (.85, .02, .03)}[colour]
+    wall = clear(.06, tone)
+    cap = plastic(COLOURS['navy'] if colour == 'blue' else COLOURS['red'], .28)
+    rows = smooth_rows([(0, .33, .33, 0), (.03, .385, .385, 0), (.10, .40, .40, 0), (1.58, .40, .40, 0), (1.68, .385, .385, 0), (1.74, .34, .34, 0), (1.90, .33, .33, 0)], 100)
+    inner = smooth_rows([(.07, .30, .30, 0), (.12, .36, .36, 0), (1.56, .36, .36, 0), (1.70, .33, .33, 0), (1.88, .30, .30, 0)], 60)
+    core = loft(inner, material('core', tone, Roughness=.25, Transmission_Weight=.85), 90)
+    parts = [loft(rows, wall, 110), core, cyl(.375, .035, (0, 0, 1.76), wall, bevel=.012), cyl(.385, .22, (0, 0, 1.93), cap, bevel=.035)]
+    for s in (-1, 1):                                       # the loop over the spout
+        parts.append(box((.11, .34, .30), (s * .30, 0, 2.15), cap, .05, (0, -s * .30, 0)))
+    parts.append(box((.50, .32, .07), (0, .02, 2.30), cap, .03))
+    parts[-1].location = (0, .16, 2.29); parts[-1].scale = (1, .45, 1)
+    spout = clear(.12, (.90, .94, 1))
+    parts += [cyl(.085, .20, (0, -.06, 2.13), spout, bevel=.03), ball(.09, (0, -.06, 2.24), spout)]
+    return parts
+
+
+def crew_kit(colour='blue'):
+    return group(crew_bag(colour), -.45, .25) + group(straw_bottle(colour), .78, .05, .80) + group(sandwich_box(colour), .35, -1.15, .62, -.25)
+
+
 def mesh_net(color=(.02, .02, .022)):
     """Black netting: an alpha pattern over the coloured pocket."""
     m = material('net', color, Roughness=.7)

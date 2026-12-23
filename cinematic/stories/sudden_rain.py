@@ -1,13 +1,14 @@
-"""3 January: washing on the line in a sunny little street. One drop, two drops, a downpour. The Sunshower umbrella pops
-open above us, the sun comes back while it still rains, and three umbrellas dance to the beat of the drops."""
+"""3 January: the Sunshower umbrella pops open in the hot sun and throws its shade on the street. Then it pours, and the
+stones under it stay dry. We look up at the silver inside, one folds small, and three of them dance to the beat of the drops."""
 import own
 from story import *
 
-SECONDS = 15.6
-FIRST, POURS, UNDER, POP, OUT, PRICE_T = 2.4, 3.2, 4.8, 5.4, 7.6, 11.4
+SECONDS = 18.6
+POP, FIRST, POURS, UNDER, OUT, FOLD, REOPEN, PRICE_T = .9, 3.0, 3.8, 6.4, 9.6, 10.2, 12.4, 14.0
 BEAT = .40
 RIBS, SUB, RINGS = 8, 8, 13
 R, H = 1.45, .62
+STAND = -1.2                                        # where the first umbrella stands
 
 
 class Brolly:
@@ -74,7 +75,6 @@ class Scene(Stage):
         self.fill = self.area((0, -7, 6), (0, 0, 1), 5, 4, 120, (1, .95, .9))
         self.road()
         self.street()
-        self.washing()
         self.weather()
         self.all = [Brolly(self, c) for c in ('navy', 'sand', 'black')]
         p = self.text('R199', 1.15, products.plastic((.98, .60, .02), .18), .16, .03)
@@ -117,6 +117,15 @@ class Scene(Stage):
         rough.inputs[2].default_value = .92
         L.new(damp.outputs[0], rough.inputs[3]); L.new(spots.outputs[0], rough.inputs[0]); L.new(rough.outputs[0], P.inputs['Roughness'])
         self.wet = wet.outputs[0]
+        # the stones under the umbrella stay dry
+        far, ring, shield, less = N.new('ShaderNodeVectorMath'), N.new('ShaderNodeMapRange'), N.new('ShaderNodeMath'), N.new('ShaderNodeMath')
+        far.operation, shield.operation, less.operation = 'DISTANCE', 'MULTIPLY', 'SUBTRACT'
+        far.inputs[1].default_value = (0, STAND, .02)
+        ring.inputs['From Min'].default_value, ring.inputs['From Max'].default_value = 1.15, 1.45
+        ring.inputs['To Min'].default_value, ring.inputs['To Max'].default_value = 2.0, 0.0
+        L.new(co.outputs['Object'], far.inputs[0]); L.new(far.outputs['Value'], ring.inputs['Value'])
+        L.new(ring.outputs[0], shield.inputs[0]); L.new(wet.outputs[0], less.inputs[0]); L.new(shield.outputs[0], less.inputs[1]); L.new(less.outputs[0], ad.inputs[0])
+        self.shield = shield.inputs[1]
         # stone blocks, flooded where the puddles are
         br, bp, st = N.new('ShaderNodeTexBrick'), N.new('ShaderNodeBump'), N.new('ShaderNodeMix')
         br.inputs['Scale'].default_value, br.inputs['Mortar Size'].default_value, br.inputs['Mortar Smooth'].default_value = 1.6, .022, .6
@@ -178,22 +187,6 @@ class Scene(Stage):
         hill = [material('hill', c, Roughness=1) for c in ((.20, .36, .16), (.30, .44, .34))]
         for q, (y, r) in enumerate(((58, 16), (75, 26))):
             ball(r, (-6 + 14 * q, y + 10, -4), hill[q], (1.6, .6, .8))
-
-    def washing(self):
-        rope = material('rope', (.8, .76, .68), Roughness=.9)
-        self.line = lambda x: 4.15 - .30 * (1 - (x / 4.8) ** 2)
-        pipe([(x, 2.4, self.line(x)) for x in np.linspace(-4.8, 4.8, 21)], .014, rope)
-        shirt = [(-.20, 0), (-.46, -.10), (-.66, -.42), (-.46, -.52), (-.36, -.36), (-.36, -1.05), (.36, -1.05), (.36, -.36), (.46, -.52), (.66, -.42), (.46, -.10), (.20, 0), (.10, -.09), (-.10, -.09)]
-        short = [(-.32, 0), (.32, 0), (.40, -.72), (.08, -.72), (0, -.34), (-.08, -.72), (-.40, -.72)]
-        towel = [(-.40, 0), (.40, 0), (.40, -1.15), (-.40, -1.15)]
-        sock = [(-.10, 0), (.10, 0), (.11, -.38), (.30, -.50), (.28, -.62), (-.02, -.62), (-.11, -.50)]
-        self.clothes = []
-        for x, P, c in ((-3.3, shirt, (.95, .93, .88)), (-2.1, short, (.10, .30, .62)), (-1.05, towel, (.98, .72, .16)), (-.1, sock, (.90, .16, .24)), (.35, sock, (.90, .16, .24)), (1.35, shirt, (.24, .62, .60)), (2.55, towel, (.94, .50, .46)), (3.5, shirt, (.96, .80, .30))):
-            n = len(P)
-            v = [(a, -.012, b) for a, b in P] + [(a, .012, b) for a, b in P]
-            o = mesh('washing', v, [tuple(range(n))[::-1], tuple(range(n, 2 * n))] + [(i, (i + 1) % n, (i + 1) % n + n, i + n) for i in range(n)], material('cotton', c, Roughness=.9), False)
-            e = self.empty([o, box((.035, .06, .14), (-.12, 0, .01), self.wood((.75, .52, .30), .8), .005), box((.035, .06, .14), (.12, 0, .01), self.wood((.75, .52, .30), .8), .005)], (x, 2.4, self.line(x)))
-            self.clothes.append((e, x))
 
     def weather(self):
         rg = np.random.default_rng(5)
@@ -279,29 +272,33 @@ class Scene(Stage):
         self.wet.default_value = lerp(-.05, 1.2, clamp((t - FIRST) / 1.7) ** 1.8)
         for a in self.bow:
             a.default_value = .32 * span(t, OUT + .3, OUT + 1.8)
-        gust = span(t, FIRST, POURS + .4) * (1 - .6 * span(t, OUT, OUT + 1))
-        for e, x in self.clothes:
-            e.rotation_euler = (.10 * math.sin(t * 1.6 + x) + gust * (.55 + .30 * math.sin(t * 6 + x * 2)), 0, .06 * math.sin(t * 1.3 + x) + .15 * gust * math.sin(t * 7 + x))
+        self.shield.default_value = 1.0 if t < OUT else 0.0
         A, B, C = self.all
         rest = Vector((0, -3.2, 0))
         covers = []
         for b in (B, C):
             b.e.hide_render = True
         if t < OUT:
-            # the navy one: folded in front of us, then open above us
+            # it opens in the sun and stays open in the rain; later we stand under it
             o = 0 if t < POP else 1 - math.exp(-9 * (t - POP)) * math.cos(17 * (t - POP))
-            kick = math.exp(-6 * max(0, t - POP)) if t > POP else 0
+            kick = math.exp(-6 * (t - POP)) if t > POP else 0
             A.open(o)
-            A.e.location = (0, -3.2, 2.75 + .10 * kick - .5 * (1 - span(t, UNDER - .1, POP - .1)))
-            A.e.rotation_euler = (-.10 + .03 * math.sin(t * 2), .10 * math.sin(t * 1.5), .5 + .25 * (t - POP))
-            seen = t >= UNDER
-            covers = [(Vector((0, -3.2, 0)), A.R * .98 if o > .3 else 0, 3.0)]
+            if t < UNDER:
+                A.e.location = (0, STAND, 1.72 + .12 * kick)
+                A.e.rotation_euler = (.10 + .03 * math.sin(t * 1.7), .05 * math.sin(t * 1.3), .4 + .10 * t)
+            else:
+                A.e.location = (0, -3.2, 2.75)
+                A.e.rotation_euler = (-.10 + .03 * math.sin(t * 2), .10 * math.sin(t * 1.5), .5 + .25 * (t - UNDER))
+            seen = True
+            covers = [(Vector((0, STAND if t < UNDER else -3.2, 0)), A.R * .98 if o > .3 else 0, 2.0 if t < UNDER else 3.0)]
         else:
             seen = True
             u = t - OUT
             for k, (b, x, y, at) in enumerate(((A, 0, -2.5, 0), (B, -1.72, -.6, BEAT * 1), (C, 1.72, -.4, BEAT * 2))):
                 o = 1 - math.exp(-9 * (u - at)) * math.cos(17 * (u - at)) if u > at else 0
-                b.open(o if k else 1.0)
+                if not k:                                      # the navy one folds small, waits, and opens again
+                    o = 1 - span(t, FOLD, FOLD + .7) if t < REOPEN else 1 - math.exp(-9 * (t - REOPEN)) * math.cos(17 * (t - REOPEN))
+                b.open(o)
                 beat = abs(math.sin(math.pi * (u / BEAT / 2 + .5 * (k % 2))))
                 settle = 1 - .75 * span(t, PRICE_T - .2, PRICE_T + .6)
                 back_ = span(t, PRICE_T - .5, PRICE_T + .4)
@@ -317,20 +314,24 @@ class Scene(Stage):
             for b in (B, C):
                 for q in b.e.children:
                     q.hide_render = True
-        A.e.scale = (1, 1, 1) if t < OUT else (.80,) * 3
+        short = span(t, FOLD + .6, FOLD + 1.05) * (1 - span(t, REOPEN - .3, REOPEN))      # the pole slides in
+        A.e.scale = (1, 1, 1) if t < OUT else (.80, .80, .80 * lerp(1, .46, short))
+        if t < POP or FOLD + .62 < t < REOPEN:                                            # rolled up: only the cloth shows
+            A.inner.hide_render = A.bones.hide_render = True
+        if t >= OUT:                                                                       # and it comes close, to be seen
+            A.e.location = Vector(A.e.location).lerp(Vector((.15, -5.4, 1.75)), short)
         much = clamp((t - FIRST) / 1.6) ** 2.2 if t < OUT else lerp(1, .42, span(t, OUT, OUT + 1.2))
         g = back((t - PRICE_T) / .55, 1.6) if t > PRICE_T else 0
         self.price.location = (0, -3.7, lerp(-1.2, .03 + self.ph_ / 2, g))
         self.price.children[0].hide_render = g <= 0
-        eye = (0, -5.8, 1.2) if t < UNDER else (0, -4.9, .75) if t < OUT else (0, -10.1, 1)
+        eye = (0, -7.8, 1.5) if t < UNDER else (0, -4.9, .75) if t < OUT else (0, -10.1, 1)
         self.fall(t, much, covers, Vector(eye), 1.4 if UNDER <= t < OUT else 2.8)
         if t < UNDER:
-            p = span(t, -1, UNDER)
-            self.shoot((lerp(-.5, .25, p), lerp(-6.4, -5.2, p), lerp(1.35, 1.15, p)), (0, 2, lerp(2.75, 2.55, p)), path, 27, 5.6, (0, 2.4, 3.6))
+            p = span(t, -1, UNDER + .5)
+            self.shoot((lerp(-1.3, .5, p), lerp(-8.6, -7.0, p), lerp(1.75, 1.35, p)), (0, .2, lerp(1.70, 1.55, p)), path, 35, 5.0, (0, STAND, 1.7))
         elif t < OUT:
             p = span(t, UNDER, OUT)
-            jolt = .05 * math.exp(-8 * max(0, t - POP)) * math.sin(50 * (t - POP)) if t > POP else 0
-            self.shoot((lerp(.30, -.25, p), lerp(-5.0, -4.75, p), .75 + jolt), (0, -2.75, 2.95), path, 20, 5.6, (0, -3.2, 2.9), roll=lerp(-.10, .08, p))
+            self.shoot((lerp(.30, -.25, p), lerp(-5.0, -4.75, p), .75), (0, -2.75, 2.95), path, 20, 5.6, (0, -3.2, 2.9), roll=lerp(-.10, .08, p))
         else:
             p = span(t, OUT, SECONDS)
             self.shoot((lerp(.7, -.35, p), lerp(-10.4, -9.9, p), lerp(.85, 1.25, p)), (0, 0, lerp(2.15, 2.05, p)), path, 35, 4.5, (0, -3, 1.6))
@@ -338,13 +339,14 @@ class Scene(Stage):
 
 SUNNY, WHITE, SOFT = (255, 214, 96), (255, 255, 255), (230, 240, 250)
 WORDS = [
-    (.4, 2.5, 285, True, [('Perfect day for washing', 72, True, WHITE, 1)]),
-    (3.3, UNDER - .05, 285, True, [('Or not.', 116, True, WHITE, 1)]),
-    (POP + .35, OUT - .05, 1500, True, [('Silver, UV coated inside', 58, True, WHITE, 1), ('For sun and for rain', 42, False, SUNNY, 1)]),
-    (OUT + 1.2, PRICE_T - .1, 1540, True, [('Navy, sand or black', 58, True, WHITE, 1), ('Folds small', 42, False, SUNNY, 1)]),
+    (.3, FIRST - .1, 230, True, [('Too much sun?', 84, True, WHITE, 1), ('Instant shade', 46, True, SUNNY, 1)]),
+    (FIRST + .3, UNDER - .05, 230, True, [('Sudden rain?', 84, True, WHITE, 1), ('Still dry underneath', 46, True, SUNNY, 1)]),
+    (UNDER + .3, OUT - .05, 1500, True, [('Silver, UV coated inside', 58, True, WHITE, 1), ('One umbrella for sun and for rain', 42, False, SUNNY, 1)]),
+    (FOLD + .1, REOPEN + .3, 1540, True, [('Folds small', 64, True, WHITE, 1), ('Fits in a handbag or a school bag', 42, False, SUNNY, 1)]),
+    (REOPEN + .5, PRICE_T + .3, 1540, True, [('Navy, sand or black', 58, True, WHITE, 1)]),
     (PRICE_T + .6, SECONDS, 1540, True, [('Sunshower Umbrella: only 10 in this batch', 47, True, WHITE, 1), ('R199 + R89.99 delivery = R288.99', 38, False, SUNNY, 1), ('50% deposit · delivery from January · illustration', 30, False, SOFT, 1)]),
 ]
-SAY = [(.4, 'Perfect day for washing.'), (3.3, 'Or not.'), (6.0, 'Sun or rain, it covers both.'), (11.6, 'Sunshower, one hundred and ninety-nine rand.')]
+SAY = [(.3, 'Too much sun? Open it, and you have shade.'), (3.3, 'Sudden rain? You stay dry.'), (6.7, 'The silver inside is UV coated.'), (10.1, 'Fold it small, and it fits in your handbag.'), (14.2, 'The Sunshower umbrella. One hundred and ninety-nine rand.')]
 TINT = (16, 52, 88)
 ROOM = .16
 
@@ -353,20 +355,23 @@ def music(b):
     """The rain is the band: single drops, then a drum roll of them, then drops that play a tune."""
     for a, f in ((FIRST, 900), (FIRST + .42, 760), (FIRST + .62, 1010), (FIRST + .78, 690), (FIRST + .88, 840)):
         b.pop(a, .22, f)
-    for k in range(3):                                            # a bird, until it notices
+    for k in range(4):                                            # a bird, until it notices
         b.whistle((2500 + 260 * (k % 2),), .4 + .62 * k, .13, .03)
         b.whistle((3000,), .56 + .62 * k, .09, .022)
-    n = int(48000 * (17.6 - POURS))
+    n = int(48000 * (20.6 - POURS))
     x = b.band(b.rng.standard_normal(n), 900, 9000)
     u = np.arange(n) / 48000 + POURS
-    b.add(x * np.interp(u, (POURS, POURS + .7, UNDER, UNDER + .05, OUT, OUT + 1, 17.6), (0, 1, 1, .5, .5, .30, .22)), POURS, .10)
-    b.thud(3.55, .7, 45)
-    b.noise(3.55, 1.6, .22, 40, 400, .05)
+    b.add(x * np.interp(u, (POURS, POURS + .7, UNDER, UNDER + .05, OUT, OUT + 1, 20.6), (0, 1, 1, .5, .5, .30, .22)), POURS, .10)
+    b.thud(POURS + .35, .7, 45)
+    b.noise(POURS + .35, 1.6, .22, 40, 400, .05)
     b.thud(POP, .8, 105)
     b.noise(POP - .05, .3, .25, 300, 5000)
+    b.noise(FOLD, .5, .10, 400, 4000)
+    b.thud(REOPEN, .6, 105)
+    b.noise(REOPEN - .05, .3, .2, 300, 5000)
     # drops on the canopy, straight on the beat
-    t, k = POP + BEAT, 0
-    while t < 17.4:
+    t, k = FIRST + .9, 0
+    while t < 20.4:
         b.pop(t, .16 if k % 2 == 0 else .09, (300, 520, 390, 600)[k % 4])
         b.pop(t + BEAT / 2, .07, 700)
         t += BEAT / 2 if (k % 8) == 7 else BEAT
@@ -377,7 +382,7 @@ def music(b):
     seq = ('C', 'Am', 'F', 'G')
     k = 0
     t = OUT
-    while t < 17.3:
+    while t < 20.3:
         c = seq[(k // 8) % 4]
         if k % 4 == 0:
             b.kick(t, .42)

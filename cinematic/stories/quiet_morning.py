@@ -1,9 +1,10 @@
-"""27 December: sunrise crosses a desk while the pages of A Year of Serenity turn by themselves. One slow shot."""
+"""27 December: sunrise crosses a desk while the pages of A Year of Serenity turn by themselves. One slow shot,
+while a voice explains what the planner is, what is inside and what it costs."""
 from story import *
 
-SECONDS = 16.0
+SECONDS = 23.9
 H = 3.3
-TURNS = [(4.2, 6.6), (8.6, 11.0)]
+TURNS = [(6.5, 8.3), (9.3, 11.1), (12.1, 13.9)]
 
 
 class Scene(Stage):
@@ -63,7 +64,6 @@ class Scene(Stage):
     def book(self):
         self.origin = Vector((0, -.15, .05))
         linen = material('linen', (.20, .27, .19), Roughness=.85)
-        pages = [('serenity-2027-year-at-a-glance', None), ('serenity-goal-setting-sheet', 'serenity-weekly-planner'), ('serenity-daily-planner', 'serenity-weekly-planner'), ('serenity-habit-tracker', None)]
         first, wide = print_of('serenity-2027-year-at-a-glance')
         self.w = w = H * wide
         box((2 * w + .34, H + .22, .05), (0, self.origin.y, .025), linen, .02)
@@ -73,10 +73,10 @@ class Scene(Stage):
         self.z = .158
         left = leaf(w, H, first)
         left.location = (-w / 2 - .06, self.origin.y, self.z)
-        last = leaf(w, H, print_of('serenity-habit-tracker')[0])
+        last = leaf(w, H, print_of('serenity-goal-setting-sheet')[0])
         last.location = (w / 2 + .06, self.origin.y, self.z)
-        self.leaves = [leaf(w, H, print_of('serenity-goal-setting-sheet', 'serenity-weekly-planner')[0], 36), leaf(w, H, print_of('serenity-daily-planner', 'serenity-weekly-planner')[0], 36)]
-        self.leaves[1].data.materials[0] = print_of('serenity-daily-planner', 'serenity-meal-planner')[0]
+        inside = [('2027-monthly-calendar', 'weekly-planner'), ('daily-planner', 'meal-planner'), ('budget-planner', 'habit-tracker')]
+        self.leaves = [leaf(w, H, print_of(f'serenity-{a}', f'serenity-{b}')[0], 36) for a, b in inside]
         brass = material('brass', (.90, .58, .22), Metallic=1, Roughness=.25)
         for y in np.linspace(-1.2, 1.2, 4):
             pipe([(.17 * math.cos(a), self.origin.y + y, self.z + .02 + .15 * math.sin(a)) for a in np.linspace(-.2, math.pi + .2, 16)], .018, brass)
@@ -162,7 +162,7 @@ class Scene(Stage):
     def frame(self, i, path):
         t = i / FPS
         day = span(t, .3, 9.5)
-        az, el = lerp(.62, .10, span(t, 0, 16)), lerp(.17, .60, span(t, 0, 16))
+        az, el = lerp(.62, .10, span(t, 0, SECONDS)), lerp(.17, .60, span(t, 0, SECONDS))
         d = Vector((math.sin(az), -math.cos(az) * math.cos(el), -math.sin(el)))
         self.light.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
         self.light.data.energy = lerp(2.0, 9.5, day)
@@ -183,7 +183,7 @@ class Scene(Stage):
             o.data.update()
         for k, (o, (a, b)) in enumerate(zip(self.leaves, TURNS)):
             u = span(t, a, b)
-            self.turn(o, u, .004 + .004 * (k if u > .5 else 1 - k))
+            self.turn(o, u, .004 + .004 * (k if u > .5 else 2 - k))
         for o, k in self.veils:
             a = (t * .24 + k / 7) % 1
             v = np.empty((25, 9, 3))
@@ -197,18 +197,27 @@ class Scene(Stage):
             o.data.update()
             o.location = self.cup + Vector((.10 * math.cos(k * 2.4), .10 * math.sin(k * 2.4), .10 * a))
             o.rotation_euler = (0, 0, .5 * math.sin(k * 1.7))
-        u = span(t, -2.0, 17.5)
-        pos = (lerp(-1.4, .9, u), lerp(-9.6, -8.7, u), lerp(6.6, 5.4, u))
-        self.shoot(pos, (lerp(-.1, .1, u), lerp(.55, .95, u), lerp(.25, .45, u)), path, 41, 2.8, (0, lerp(-.4, .9, span(t, 11, 14)), .3))
+        # over the desk, down to the pages while they turn, and back up for the price
+        u = span(t, -3.0, SECONDS + 2)
+        near = span(t, 3.6, 6.2) * (1 - span(t, 14.0, 16.4))
+        mix = lambda a, b: tuple(lerp(p, q, near) for p, q in zip(a, b))
+        drift = lerp(-.25, .25, span(t, 4, 16))
+        pos = mix((lerp(-1.4, .9, u), lerp(-9.6, -8.7, u), lerp(6.6, 5.4, u)), (drift, -4.3, 9.3))
+        aim = mix((lerp(-.1, .1, u), lerp(.55, .95, u), lerp(.25, .45, u)), (drift * .3, -.20, .1))
+        self.shoot(pos, aim, path, 41, lerp(2.8, 5.6, near), mix((0, lerp(-.4, .9, span(t, 15, 17)), .3), (0, -.2, .15)))
 
 
 GREEN, WHITE, SOFT = (222, 230, 196), (255, 255, 255), (240, 236, 226)
 WORDS = [
-    (.6, 4.0, 270, False, [('A quiet morning', 92, True, WHITE, 1), ('A Year of Serenity', 50, True, GREEN, 1)]),
-    (6.7, 8.6, 1520, True, [('Your weeks and your days', 52, True, WHITE, 1), ('2027 printable planner', 36, False, SOFT, 1)]),
-    (12.0, 16.0, 1470, True, [('All 24 printables, R149', 56, True, WHITE, 1), ('Smaller bundles from R59, single pages from R10', 34, False, SOFT, 1), ('Digital download, nothing is posted', 32, False, SOFT, 1)]),
+    (.4, 5.2, 250, True, [('A Year of Serenity', 80, True, WHITE, 1), ('A 2027 planner you print at home', 46, True, GREEN, 1)]),
+    (5.2, 7.4, 1500, True, [('Your year and your months', 58, True, WHITE, 1)]),
+    (7.4, 10.2, 1500, True, [('Every week and every day', 58, True, WHITE, 1)]),
+    (10.2, 13.0, 1500, True, [('Your meals and your budget', 58, True, WHITE, 1)]),
+    (13.0, 15.0, 1500, True, [('Your habits and your goals', 58, True, WHITE, 1)]),
+    (15.2, SECONDS, 1450, True, [('All 24 printables: R149', 62, True, WHITE, 1), ('R437 if you buy them one by one', 40, True, GREEN, 1), ('Smaller sets from R59, single pages from R10', 34, False, SOFT, 1), ('Digital download, nothing is posted', 32, False, SOFT, 1)]),
 ]
-SAY = [(12.2, 'A year of serenity.')]
+SAY = [(.5, 'This is A Year of Serenity. A planner for twenty twenty-seven, that you print at home.'), (5.7, 'Inside: your year and months.'), (8.2, 'Your weeks and days.'),
+       (10.9, 'Your meals and budget.'), (13.4, 'Your habits and goals.'), (15.6, 'Twenty-four printables for one hundred and forty-nine rand. One by one, they cost four hundred and thirty-seven.'), (22.2, 'Download it today.')]
 TINT = (30, 40, 26)
 ROOM = .42
 
@@ -216,8 +225,8 @@ ROOM = .42
 def music(b):
     """A slow piano piece written for this film, with morning birds."""
     bar = 2.0
-    left = [('C', 3), ('Am', 2), ('F', 2), ('G', 2), ('C', 3), ('Em', 2), ('F', 2), ('G', 2), ('C', 3)]
-    tune = [('E5', 0), ('G5', 1.0), ('E5', 2), ('C5', 3), ('D5', 3.5), ('A4', 4), ('C5', 5), ('D5', 6), ('B4', 7), ('G4', 7.5), ('E5', 8), ('G5', 8.5), ('C6', 9), ('B5', 10), ('G5', 11), ('A5', 12), ('F5', 13), ('D5', 14), ('E5', 15), ('C5', 16)]
+    left = [('C', 3), ('Am', 2), ('F', 2), ('G', 2), ('C', 3), ('Em', 2), ('F', 2), ('G', 2), ('C', 3), ('Am', 2), ('F', 2), ('C', 3)]
+    tune = [('E5', 0), ('G5', 1.0), ('E5', 2), ('C5', 3), ('D5', 3.5), ('A4', 4), ('C5', 5), ('D5', 6), ('B4', 7), ('G4', 7.5), ('E5', 8), ('G5', 8.5), ('C6', 9), ('B5', 10), ('G5', 11), ('A5', 12), ('F5', 13), ('D5', 14), ('E5', 15), ('C5', 16), ('E5', 17), ('A5', 18), ('G5', 19), ('F5', 20), ('D5', 21), ('C5', 22)]
     for i, (c, o) in enumerate(left):
         at = .3 + i * bar
         root, third, fifth = chord_(c, o)
@@ -226,7 +235,7 @@ def music(b):
         b.pad(c, at, bar + .8, .010, 4, .9)
     for note, at in tune:
         b.piano(note, .3 + at, .20, 3.4)
-    for at in (.5, 1.15, 2.7, 5.4, 7.2, 9.9, 11.6, 13.4):         # birds far away
+    for at in (.5, 1.15, 2.7, 5.4, 7.2, 9.9, 11.6, 13.4, 16.9, 20.3):         # birds far away
         for k in range(int(b.rng.integers(2, 5))):
             u = b.t(.09)
             f = 3300 + 500 * b.rng.random()

@@ -1,5 +1,6 @@
 import ast
 import datetime as dt
+import importlib.util
 import re
 import sys
 import unittest
@@ -146,15 +147,21 @@ class Film(unittest.TestCase):
 
 class Clock(unittest.TestCase):
     def test_every_place_has_a_scene_and_a_sound(self):
-        import place_sounds
-        import numpy as np
+        sounds = (Path(__file__).parent / 'cinematic' / 'place_sounds.py').read_text()
         scenes = (Path(__file__).parent / 'cinematic' / 'places.py').read_text()
         self.assertEqual(pick.setting_for(dt.date(2026, 12, 25)), 'gifts')
         week = [pick.setting_for(dt.date(2026, 12, 26) + dt.timedelta(days=k)) for k in range(8)]
         self.assertTrue(all(a != b for a, b in zip(week, week[1:])))
         for place in set(week) - {'studio'}:
             self.assertIn(f"'{place}':", scenes)
-            self.assertIn(place, place_sounds.OPENING)
+            self.assertIn(f"def {place}(b, starts, total)", sounds)
+            self.assertIn(f"'{place}': {place}", sounds)
+
+    @unittest.skipUnless(importlib.util.find_spec('scipy'), 'the planning step has no sound libraries')
+    def test_every_place_makes_a_sound(self):
+        import numpy as np
+        import place_sounds
+        for place in place_sounds.OPENING:
             out = place_sounds.tune(place)(3, 17.2, np.zeros(int(17.2 * 48000)))
             self.assertTrue(np.isfinite(out).all() and np.abs(out).max() > .5)
 

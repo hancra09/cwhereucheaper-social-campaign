@@ -253,6 +253,10 @@ class Studio:
             e.to_mesh_clear()
         P = np.concatenate(P)
         lo, hi = P.min(0), P.max(0)
+        self.away = 2.1
+        if kind == 'photo' and not close:         # the opening shows enough of the pack to know it
+            tall, up = hi[2] - lo[2], plinth
+            self.close, self.away = (0, (up + .62 * tall) / (up + tall), (up + .50 * tall) / (up + tall)), 3.6
         if plinth:
             for o in parts:
                 o.location.z += plinth - lo[2]
@@ -329,7 +333,7 @@ class Studio:
         side, a, b = self.close
         z = lerp(a, b, u) * hi
         front = -self.half[1]
-        pos = (side + lerp(-.55, .25, u), front - 2.1, z + .10)
+        pos = (side + lerp(-.55, .25, u), front - self.away, z + .10)
         tgt = (side + lerp(-.10, .08, u), front, z)
         self.cam.location = pos
         self.cam.rotation_euler = (Vector(tgt) - Vector(pos)).to_track_quat('-Z', 'Y').to_euler()

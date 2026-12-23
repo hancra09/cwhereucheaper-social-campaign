@@ -24,6 +24,7 @@ FIRST_FILM = dt.date(2026, 12, 24)   # 23 Dec has the film the owner approved on
 SHOWN_BEFORE = {dt.date(2026, 12, 23): ['Karcher K 2 Premium Pressure Washer Black',
                                         'OMO Stain Removal Auto Washing Liquid Detergent with Comfort Freshness 3L']}
 MIN_LEAD = dt.timedelta(minutes=20)
+LOOK = 2                     # real product photos and a voice that names each deal (owner, 23 Dec 2026)
 
 
 def tag_for(day):
@@ -41,9 +42,11 @@ def film_item(plan, before):
     lines = [f"{d['name']}: {d['price_label']} at {d['shop']}, usually {d['usual']}. {d['total']}." for d in plan['deals']]
     dates = sorted({dt.datetime.fromisoformat(d['checked']).date() for d in plan['deals']})
     stamps = ' and '.join(f'{x.day} {x:%b}' for x in dates)
+    real = [d['kind'] == 'photo' for d in plan['deals']]
+    pictures = 'Product photos: the shops.' if all(real) else 'Pictures are shop photos or illustrations.' if any(real) else 'Pictures are illustrations.'
     return {**before, 'title': f"{len(plan['deals'])} real price drops in South Africa ({label})",
             'caption': '\n'.join(lines),
-            'disclosure': f'Prices checked {stamps} and can change. Pictures are illustrations. AI voice.'}
+            'disclosure': f'Prices checked {stamps} and can change. {pictures} AI voice.'}
 
 
 def make_plan(day, out, now):
@@ -55,9 +58,9 @@ def make_plan(day, out, now):
     used |= {pick.key({'name': n}) for n in SHOWN_BEFORE.get(day - dt.timedelta(days=1), [])}
     deals = pick.parse(pick.fetch(), now)
     current = (ledger.get('film') or {}).get('plan')
-    if current and pick.still_true(current, deals):
+    if current and current.get('look') == LOOK and pick.still_true(current, deals):
         return None
-    plan = {'day': day.isoformat(), 'setting': pick.setting_for(day), 'made': now.isoformat(), 'deals': pick.choose(deals, used, now)}
+    plan = {'day': day.isoformat(), 'look': LOOK, 'setting': pick.setting_for(day), 'made': now.isoformat(), 'deals': pick.choose(deals, used, now)}
     Path(out).write_text(json.dumps(plan, indent=2) + '\n')
     return plan
 

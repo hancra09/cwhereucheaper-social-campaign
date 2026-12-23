@@ -61,11 +61,25 @@ jobs:
           else
             python3 film_swap.py plan --day "$FILM_DAY"
           fi
+      - if: steps.plan.outputs.render == 'true' && !inputs.plan_file
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.u2net
+          key: cwuc-rembg-isnet-v1-${{ runner.os }}-${{ runner.arch }}
+      - name: Real product photos (a deal without one keeps its illustration)
+        if: steps.plan.outputs.render == 'true' && !inputs.plan_file
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          python3 -m pip install -q "rembg[cpu]>=2.0.50,<3" scipy
+          python3 cinematic/photos.py plan.json photos
       - if: steps.plan.outputs.render == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: plan
-          path: plan.json
+          path: |
+            plan.json
+            photos
           retention-days: 5
 
   render:

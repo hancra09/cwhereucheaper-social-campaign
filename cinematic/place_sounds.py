@@ -2,6 +2,7 @@
 from tunes import Band
 
 FPS, CLOSE, SHOT, PRICE_HIT = 24, 30, 108, 46
+STARTS = []          # set by assemble.py: the frame where each deal begins
 OPENING = {'till': 'Next, please!', 'market': 'At the market', 'window': 'After dark'}
 
 
@@ -94,6 +95,6 @@ def tune(place):
 
     def make(count, total, talk):
         b = Band(total)
-        play(b, [(CLOSE + i * SHOT) / FPS for i in range(count)], total)
+        play(b, [x / FPS for x in STARTS[:count]] or [(CLOSE + i * SHOT) / FPS for i in range(count)], total)
         return b.mix(talk, .16)
     return make

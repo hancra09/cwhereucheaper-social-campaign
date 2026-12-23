@@ -1,7 +1,5 @@
-import ast
 import datetime as dt
 import importlib.util
-import re
 import sys
 import unittest
 from pathlib import Path
@@ -13,6 +11,7 @@ import film_swap as F
 
 sys.path.insert(0, str(Path(__file__).parent / 'cinematic'))
 import kinds  # noqa: E402
+import lines  # noqa: E402
 import pick  # noqa: E402
 
 NOW = dt.datetime(2026, 12, 23, 15, 40, tzinfo=C.SAST)
@@ -45,11 +44,21 @@ class Film(unittest.TestCase):
         self.assertNotIn('Thing', names)
         self.assertNotIn('Colgate Total', names)
 
-    def test_every_product_can_be_named_aloud(self):
-        source = (Path(__file__).parent / 'cinematic' / 'assemble.py').read_text()
-        spoken = ast.literal_eval(re.search(r'^SPOKEN = (\{.*?\})$', source, re.S | re.M).group(1))
-        made = {k for _, k, _ in kinds.KINDS + kinds.CLEAR} | {'parcel'}
-        self.assertEqual(made - {'bag'} - set(spoken), set())      # bags are read from their own words
+    def test_every_deal_gets_its_own_true_words(self):
+        said = lines.lines_for(self.deals()[:3])
+        self.assertEqual(len({x[-20:] for x in said}), 3)
+        for d, line in zip(self.deals(), said):
+            for part in (d['shop'], lines.money(lines.rand(d['price_label'])), lines.money(lines.rand(d['usual']))):
+                self.assertIn(part, line)
+
+    def test_saving_is_never_overstated(self):
+        for now, usual, words in (('R147', 'R169.99', 'almost 23 rand'), ('R33.25', 'R45', 'over 11 rand'), ('R1 499.99', 'R1 699.99', '200 rand')):
+            self.assertEqual(lines.saving({'price_label': now, 'usual': usual}), words)
+
+    def test_names_sound_like_a_person(self):
+        self.assertEqual(lines.spoken_name('PlayStation 5 Dualsense Cosmic Red controller - 10234798'), 'PS5 Dualsense Cosmic Red controller')
+        self.assertEqual(lines.spoken_name('20M Washer Hose Accessories compatible with Karcher K2 K3'), '20 metre Washer Hose')
+        self.assertEqual(lines.spoken_name('Selati White Sugar 1Kg'), 'Selati White Sugar, 1 kilo')
 
     def test_check_times_are_real_dates(self):
         by = {d['name']: d for d in self.deals()}

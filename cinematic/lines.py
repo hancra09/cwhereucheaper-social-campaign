@@ -1,0 +1,69 @@
+"""What the voice says about each real deal: the product, its shop, its price and the saving.
+
+Nothing here is a stock line: every sentence is built from that deal's own checked facts."""
+import re
+
+UNITS = {'l': 'litre', 'lt': 'litre', 'ml': 'millilitre', 'kg': 'kilo', 'g': 'gram', 'm': 'metre', 'mm': 'millimetre', 'mah': 'milliamp hour'}
+FILLER = re.compile(r'\b(stain removal|detergent|accessories|high potency|premium|value pack)\b', re.I)
+
+
+def rand(label):
+    return float(re.sub(r'[R ,\u00a0]', '', label))
+
+
+def money(value):
+    whole, cents = divmod(round(value * 100), 100)
+    return f'{whole} rand' + (f' {cents:02d}'.replace(' 0', ' oh ') if cents else '')
+
+
+def saving(deal):
+    """'14 rand' or 'almost 23 rand': never more than the real saving."""
+    s = round(rand(deal['usual']) - rand(deal['price_label']), 2)
+    whole = int(s)
+    if s - whole >= .9:
+        return f'almost {whole + 1} rand'
+    return f'{whole} rand' if s == whole else f'over {whole} rand'
+
+
+def screen_name(name):
+    """The shop's title without article numbers and double spaces."""
+    name = re.sub(r'\s+-\s+[\d-]{5,}$', '', name)
+    return re.sub(r'\s+', ' ', name).strip()
+
+
+def spoken_name(name):
+    """The product as a person would say it, sizes read out in full."""
+    name = screen_name(name)
+    name = re.sub(r'\((\d+) ?x ?[^)]*\)', lambda m: f', pack of {m.group(1)}', name)
+    name = re.sub(r'\([^)]*\)', ' ', name)
+    name = re.split(r'\s+compatible with\s+|, includes|\s+[-–]\s+', name, flags=re.I)[0]
+    name = re.sub(r'\bsize\b', ' ', name, flags=re.I)
+    name = FILLER.sub(' ', name)
+    name = re.sub(r'\s+with\s+.*?(?=\s\d+(?:\.\d+)? ?(?:ml|lt|l|kg|g|mm|m)\b|$)', '', name, flags=re.I)      # the screen shows the full name
+    name = re.sub(r'\bPlayStation 5\b', 'PS5', name)
+
+    def unit(m):
+        n, u = m.group(1), UNITS[m.group(2).lower()]
+        if m.end() < len(m.string.rstrip()):         # '20 metre washer hose', but 'washing liquid, 3 litres'
+            return f'{n} {u} '
+        return f', {n} {u}' + ('' if n == '1' else 's')
+    name = re.sub(r'\b(\d+(?:\.\d+)?) ?(ml|lt|l|kg|g|mm|m|mah)\b', unit, name, count=1, flags=re.I)
+    # shouting brand names are read as words, short ones like OMO and PS5 too
+    name = ' '.join(w.capitalize() if w.isupper() and len(w) > 4 else w for w in name.split())
+    name = re.sub(r'\s*,[\s,]*', ', ', name).strip(' ,')
+    return name
+
+
+def lines_for(deals):
+    """Three deals, three different sentences, each with name, shop, price and saving."""
+    out = []
+    for i, d in enumerate(deals):
+        if d.get('say'):
+            out.append(d['say'])
+            continue
+        n, shop, now, usual, less = spoken_name(d['name']), d['shop'], money(rand(d['price_label'])), money(rand(d['usual'])), saving(d)
+        out.append((
+            f"{n}. Usually {usual}. Now it's {now} at {shop}. You save {less}.",
+            f"{n}. {shop} has it for {now}, down from its usual {usual}. That's {less} less.",
+            f"And {n}, {now} at {shop}. It usually costs {usual}, so you keep {less}.")[i % 3])
+    return out

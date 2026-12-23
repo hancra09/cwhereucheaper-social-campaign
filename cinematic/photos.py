@@ -1,0 +1,117 @@
+"""Real product pictures for the deals film (owner's yes, 23 Dec 2026).
+
+For every deal in the plan: take the picture our own deals page shows, or the known one in
+product-photos.json, or the one the shop's page shares; remove its background; save it next to the
+plan. A deal without a usable picture keeps its drawn model, marked as an illustration.
+
+  python photos.py plan.json photos/
+"""
+import html
+import io
+import json
+import re
+import sys
+import urllib.request
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageFilter
+from scipy import ndimage
+
+HERE = Path(__file__).parent
+SEE_THROUGH = {'lopper', 'hose'}          # open shapes: no loose water drops in the gaps
+
+
+def get(url, limit=12_000_000):
+    req = urllib.request.Request(url, headers={'User-Agent': 'CWhereUCheaper-social/1.0'})
+    with urllib.request.urlopen(req, timeout=40) as r:
+        return r.read(limit)
+
+
+def known(name):
+    table = json.loads((HERE / 'product-photos.json').read_text())
+    return table.get(re.sub(r'[^a-z0-9]+', ' ', name.lower()).strip())
+
+
+def candidates(deal):
+    for url in (known(deal['name']), deal.get('photo')):
+        if url:
+            yield url
+    if deal.get('link'):
+        try:
+            page = get(deal['link']).decode('utf-8', 'replace')
+        except Exception as e:  # noqa: BLE001 - a shop that says no is simply skipped
+            print('no shop page:', deal['name'][:40], type(e).__name__)
+            return
+        m = re.search(r'<meta[^>]+property="og:image"[^>]+content="([^"]+)"', page) or re.search(r'<meta[^>]+content="([^"]+)"[^>]+property="og:image"', page)
+        if m:
+            yield html.unescape(m.group(1))
+
+
+def cut_out(raw):
+    """The product alone on a clear background, or None when the result can't be trusted."""
+    from rembg import new_session, remove
+    im = Image.open(io.BytesIO(raw)).convert('RGB')
+    if min(im.size) < 250:
+        return None
+    if max(im.size) < 1400:
+        k = 1400 / max(im.size)
+        im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS).filter(ImageFilter.UnsharpMask(3, 60, 2))
+    im.thumbnail((1800, 1800))
+    global SESSION
+    SESSION = globals().get('SESSION') or new_session('isnet-general-use')
+    alpha = np.asarray(remove(im, session=SESSION).getchannel('A')).astype(float)
+    rgb = np.asarray(im)
+    # Shop pictures stand on pure white, and a white pack is never quite that white. So where the cut-out
+    # was unsure, pure white is background (a bottle's handle, for example) and off-white is product.
+    white = ndimage.uniform_filter(rgb.min(2).astype(float), 5)
+    pure, n = ndimage.label((white >= 254) & (alpha < 235))
+    if n:
+        big = ndimage.sum(np.ones_like(alpha), pure, range(1, n + 1)) > .002 * alpha.size
+        alpha[np.concatenate([[False], big])[pure]] = 0
+    solid = np.clip((alpha - 45) * 6, 0, 255)
+    parts, n = ndimage.label(solid > 128)
+    if not n:
+        return None
+    sizes = ndimage.sum(np.ones_like(alpha), parts, range(1, n + 1))
+    solid[np.concatenate([[False], sizes < .03 * sizes.max()])[parts]] = 0        # stray specks
+    a = Image.fromarray(solid.astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.3)).point(lambda v: max(0, min(255, (v - 70) * 2)))
+    box = a.point(lambda v: 255 if v > 60 else 0).getbbox()
+    if not box:
+        return None
+    out = im.convert('RGBA')
+    out.putalpha(a)
+    out = out.crop(box)
+    fill = float((np.asarray(out.getchannel('A')) > 128).mean())
+    if out.width * out.height < .08 * im.width * im.height or fill < .12 or not .15 < out.width / out.height < 6:
+        return None
+    return out, fill
+
+
+def dress(plan, folder, fetch=get, cut=cut_out):
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    for i, deal in enumerate(plan['deals']):
+        for url in candidates(deal):
+            try:
+                done = cut(fetch(url))
+            except Exception as e:  # noqa: BLE001 - no picture is fine; a wrong one is not
+                print('picture skipped:', deal['name'][:40], type(e).__name__, e)
+                continue
+            if not done:
+                print('picture not clear enough:', deal['name'][:40])
+                continue
+            im, fill = done
+            path = folder / f'{i}.png'
+            im.save(path)
+            deal['dry'] = fill < .62 or deal['kind'] in SEE_THROUGH
+            deal['model'], deal['kind'], deal['options'] = deal['kind'], 'photo', {'path': str(path)}
+            deal['plinth'] = 1.0
+            break
+        print(deal['name'][:50], '->', deal['kind'])
+    return plan
+
+
+if __name__ == '__main__':
+    p = Path(sys.argv[1])
+    p.write_text(json.dumps(dress(json.loads(p.read_text()), sys.argv[2]), indent=2) + '\n')

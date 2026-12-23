@@ -4,6 +4,7 @@ python assemble.py plan.json frames_dir out.mp4
 """
 import datetime as dt
 import json
+import math
 import subprocess
 import sys
 import tempfile
@@ -14,6 +15,7 @@ import soundfile as sf
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from scipy.signal import butter, fftconvolve, sosfilt
 
+import lines as words_for  # noqa: E402
 import place_sounds  # noqa: E402
 
 HERE = Path(__file__).parent
@@ -21,12 +23,9 @@ W, H, FPS = 1080, 1920, 24
 CLOSE, SHOT, HIT, PRICE_HIT, END = 30, 108, 7, 46, 58
 LIFT = 16                  # a present opens at this frame (gifts.py)
 OPEN = CLOSE / FPS        # seconds of close-up before the first deal
+STARTS = []              # the frame where each deal begins; a deal stays longer when the voice has more to say
 GOLD, SOFT = (255, 194, 58), (223, 230, 242)
 SR = 48000
-SPOKEN = {'can': 'Energy drink', 'jug': 'Washing liquid', 'pill_bottle': 'Vitamins', 'tube': 'Toothpaste', 'washer': 'A washing machine',
-          'power_bank': 'A power bank', 'pressure_washer': 'A pressure washer', 'controller': 'A game controller', 'air_fryer': 'An air fryer',
-          'kettle': 'A kettle', 'jar': 'Coffee', 'nappies': 'Nappies', 'lopper': 'A garden lopper',
-          'hose': 'A pressure washer hose', 'parcel': 'And this one'}
 
 
 def font(size, heavy=True):
@@ -110,39 +109,36 @@ def put(frame, im, k, dy=0):
     frame.paste(im, (0, int(dy)), im)
 
 
-def spoken_rand(label):
-    whole, _, cents = label[1:].replace(' ', '').partition('.')
-    return f'{int(whole)} rand' + (f' {int(cents)}' if cents and int(cents) else '')
-
-
-def spoken_name(deal):
-    if deal['kind'] == 'bag':
-        return ' '.join(deal['options'].get('words_', ('Groceries',))).capitalize()
-    return SPOKEN[deal['kind']]
-
-
-def voice(plan, total):
-    """One short line per deal, spoken as its price lands."""
-    out = np.zeros(int(total * SR))
+def voice(plan):
+    """The voice for each deal, and how many frames every deal needs so nobody is cut off."""
     root = Path.home() / '.cache/cwuc-voice-assets'
     from kokoro_onnx import Kokoro
     k = Kokoro(str(root / 'kokoro-v1.0.onnx'), str(root / 'voices-v1.0.bin'))
-    ends = 0
-    lines = [(OPEN + i * SHOT / FPS + .25, d.get('say') or f"{spoken_name(d)}. {spoken_rand(d['price_label'])}, at {d['shop']}.") for i, d in enumerate(plan['deals'])]
-    lines.append((OPEN + len(plan['deals']) * SHOT / FPS + .15, plan.get('end_say', 'Check before you buy.')))
-    for start, line in lines:
-        for speed in (1.0, 1.1, 1.2, 1.3):
+    deals, own = plan['deals'], plan.get('words')
+    said = [d['say'] for d in deals] if own else words_for.lines_for(deals)
+    said = said + [plan.get('end_say', 'Check before you buy.')]
+    clips = []
+    for i, line in enumerate(said):
+        most = SHOT / FPS - .4 if own or i == len(deals) else 7.6
+        for speed in ((1.0, 1.1, 1.2, 1.3) if own else (1.05, 1.12, 1.2)):
             a, sr = k.create(line, voice='bf_emma', lang='en-gb', speed=speed)
             loud = np.where(np.abs(a) > .012)[0]
             a = a[max(0, loud[0] - 300):loud[-1] + 1500]
-            if len(a) / sr < SHOT / FPS - .4:
+            if len(a) / sr < most:
                 break
         a = np.interp(np.arange(int(len(a) * SR / sr)) * sr / SR, np.arange(len(a)), a)
+        clips.append(a / np.abs(a).max() * .8)
+    slots = [SHOT if own else max(SHOT, int(np.ceil((len(a) / SR + .75) * FPS))) for a in clips[:-1]]
+    starts = [CLOSE + sum(slots[:i]) for i in range(len(slots) + 1)]
+    total = (starts[-1] + END) / FPS
+    out, ends = np.zeros(int(total * SR)), 0
+    for i, a in enumerate(clips):
+        start = starts[i] / FPS + (.15 if i == len(deals) else .25)
         j = int(max(start, ends + .1) * SR)
         a = a[:len(out) - j]
-        out[j:j + len(a)] += a / np.abs(a).max() * .8
+        out[j:j + len(a)] += a
         ends = (j + len(a)) / SR
-    return out, [x for _, x in lines]
+    return out, said, starts, total
 
 
 CAROL = [(1, 'C5')] + [(b, n) for bar in (
@@ -185,7 +181,7 @@ def christmas(count, total, talk):
         u = tt(.22)
         add(bp(rng.standard_normal(len(u)), 6500, 13000) * np.exp(-u * 24), .05 + i * beat, .10 if i % 3 == 1 else .05, .3)
     for i in range(count):
-        a, b = (CLOSE + i * SHOT) / FPS, (CLOSE + i * SHOT + LIFT) / FPS
+        a, b = (STARTS[i]) / FPS, (STARTS[i] + LIFT) / FPS
         for k in range(5):                          # rustle while it shakes
             u = tt(.10)
             add(bp(rng.standard_normal(len(u)), 1800, 9000) * np.exp(-u * 30), a + k * .11, .16, rng.uniform(-.5, .5))
@@ -195,7 +191,7 @@ def christmas(count, total, talk):
         add(bp(rng.standard_normal(len(u)), 900, 7000) * np.exp(-u * 5) * np.minimum(1, u / .03), b, .28)
         for k in range(12):                         # sparkle
             pluck(1568 * 2 ** (rng.choice([0, 2, 4, 7, 9, 12]) / 12), b + .05 + k * .06, .035, rng.uniform(-.7, .7), .6)
-        c = (CLOSE + i * SHOT + PRICE_HIT) / FPS
+        c = (STARTS[i] + PRICE_HIT) / FPS
         for f in (1046.5, 1318.5, 1568):
             pluck(f, c, .11, 0, 1.8)
     ir = rng.standard_normal(int(SR * 1.1)) * np.exp(-tt(1.1) * 5)
@@ -254,7 +250,7 @@ def sound(count, total, talk):
         v, f = tt(.06), 900 + 900 * rng.random()
         add(np.sin(2 * np.pi * (f * v + f * 5 * v * v)) * np.exp(-v * 60), .12 + i * .19, .10, rng.uniform(-.6, .6))
     for i in range(count):
-        a, b = (CLOSE + i * SHOT + HIT) / FPS, (CLOSE + i * SHOT + PRICE_HIT) / FPS
+        a, b = (STARTS[i] + HIT) / FPS, (STARTS[i] + PRICE_HIT) / FPS
         u = tt(.8)
         add(bp(nz(.8), 400, 5000) * (u / .8) ** 4, b - .8, .22)
         boom(a, .7); splash(a, 1); metal(a, .6); boom(b, .85); splash(b, .7); metal(b, 1.5)
@@ -284,6 +280,7 @@ def check(path, seconds):
 
 
 def main():
+    global STARTS
     plan, frames, out = json.loads(Path(sys.argv[1]).read_text()), Path(sys.argv[2]), Path(sys.argv[3])
     if plan.get('story'):
         import story_film
@@ -296,7 +293,6 @@ def main():
     for row in names:       # a black or blank picture means the render failed
         for i in (30, 90):
             assert np.asarray(Image.open(row[i]).convert('L')).std() > 12, f'{row[i].name} looks empty'
-    total = (CLOSE + len(deals) * SHOT + END) / FPS
     day = dt.date.fromisoformat(plan['day'])
     brand = plan.get('brand')
     badge = logo(74, brand)
@@ -307,10 +303,13 @@ def main():
             tops.append(layer([(d['top'][0], 84, True, (255, 255, 255), 2), (d['top'][1], 50, True, GOLD, 2)], 270))
             bottoms.append(layer([(d['bottom'][0], 54, True, (255, 255, 255), 2)] + [(x, 34, False, SOFT, 2) for x in d['bottom'][1:]], 1462, 840, panel=True))
             continue
-        tops.append(layer([(d['name'], 74, True, (255, 255, 255), 2), ('at ' + d['shop'], 54, True, GOLD, 1)], 258))
-        bottoms.append(layer([(f"{d['below']}% below its usual {d['usual']}", 54, True, (255, 255, 255), 1),
-                              (d['total'], 38, False, SOFT, 2), (f"{stamp(d)} · usual price: our checks since {d['since']}", 28, False, SOFT, 2),
-                              ('Illustration, not the exact pack', 26, False, (174, 185, 204), 1)], 1462, 840, panel=True))
+        tops.append(layer([(words_for.screen_name(d['name']), 74, True, (255, 255, 255), 2), ('at ' + d['shop'], 54, True, GOLD, 1)], 258))
+        less = words_for.rand(d['usual']) - words_for.rand(d['price_label'])
+        less = f'R{less:.2f}'.replace('.00', '')
+        picture = f"Photo: {d['shop']}" if d['kind'] == 'photo' else 'Illustration, not the exact product'
+        bottoms.append(layer([(f'{less} less than usual', 62, True, (255, 255, 255), 1),
+                              (f"Usually {d['usual']} in our checks since {d['since']}", 38, False, SOFT, 1), (d['total'], 38, False, SOFT, 2),
+                              (f'{stamp(d)} · {picture}', 28, False, SOFT, 1)], 1462, 840, panel=True))
     if own:
         hook = layer([(own['hook'], 38, False, SOFT, 1)], 205)
         end = layer([(own['end'][0], 104, True, (255, 255, 255), 2), (own['end'][1], 76, True, GOLD, 2)] + [(x, 34, False, SOFT, 2) for x in own['end'][2:]], 800)
@@ -327,7 +326,8 @@ def main():
         first = (place_sounds.OPENING[place], f'{len(deals)} real price drops')
     opening = Image.alpha_composite(shaded(), layer([(first[0], 124, True, (255, 255, 255), 2), (first[1], 64, True, GOLD, 2)], 1300))
     opening = Image.alpha_composite(opening, hook)
-    talk, lines = voice(plan, total)
+    talk, lines, STARTS, total = voice(plan)
+    place_sounds.STARTS = STARTS
     make_sound = christmas if plan.get('setting') == 'gifts' else place_sounds.tune(place) or sound
     with tempfile.TemporaryDirectory() as tmp:
         wav = Path(tmp) / 'mix.wav'
@@ -342,8 +342,13 @@ def main():
             f.paste(badge, ((W - badge.width) // 2, 96), badge)
             ff.stdin.write(f.tobytes())
         for d, row in enumerate(names):
-            for i, p in enumerate(row):
-                f = Image.open(p).convert('RGB').resize((W, H), Image.LANCZOS)
+            for i in range(STARTS[d + 1] - STARTS[d]):
+                if i < SHOT:
+                    f = Image.open(row[i]).convert('RGB').resize((W, H), Image.LANCZOS)
+                    still = f
+                else:           # the camera keeps creeping in while the voice finishes
+                    z = 1 - .045 * (1 - math.exp(-(i - SHOT + 1) / 70))
+                    f = still.resize((W, H), Image.BICUBIC, box=(W * (1 - z) / 2, H * (1 - z) * .55, W * (1 + z) / 2, H * z + H * (1 - z) * .55))
                 f.paste(badge, ((W - badge.width) // 2, 96), badge)
                 put(f, hook, 1)
                 a = ease((i - 2) / 9)

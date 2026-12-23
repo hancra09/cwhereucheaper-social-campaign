@@ -7,7 +7,7 @@ import math
 import bpy
 import numpy as np
 from mathutils import Vector
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 FONT = None          # set by studio.py
 TMP = '/tmp'
@@ -490,6 +490,63 @@ def tumbler_family():
     for c, x, y in (('black', -.72, .55), ('green', .72, .55), ('blue', -1.42, -.25), ('pink', 0, -.35), ('yellow', 1.42, -.25)):
         out += tumbler(c, x, y, .78)
     return out
+
+
+def photo(path, height=2.7, depth=.34):
+    """A real product picture with its background removed, given a soft round body so light, drops and
+    shadows fall on it. The picture itself is never redrawn: it is shown straight from the front."""
+    im = Image.open(path).convert('RGBA')
+    a = np.asarray(im.getchannel('A')) > 128
+    rows = np.where(a.any(1))[0]
+    n, m = 200, 48
+    left, right = [], []
+    for y in np.linspace(rows[0], rows[-1], n):
+        x = np.where(a[int(y)])[0]
+        left.append(x[0] if len(x) else np.nan)
+        right.append(x[-1] + 1 if len(x) else np.nan)
+    keep = np.arange(n)
+    ends = []
+    for side in (left, right):
+        side = np.array(side, float)
+        good = ~np.isnan(side)
+        side = np.pad(np.interp(keep, keep[good], side[good]), 9, 'edge')
+        ends.append(np.convolve(side, np.hanning(21)[1:-1] / np.hanning(21).sum(), 'valid'))      # no ripples in the light
+    ends[0], ends[1] = ends[0] - 3, ends[1] + 3
+    k = height / im.height
+    wide = max(ends[1] - ends[0]) * k
+    deep = min(depth * wide, .55)
+    V, UV = [], []
+    for j, y in enumerate(np.linspace(rows[0], rows[-1], n)):
+        v = min(1, min(j, n - 1 - j) / (n * .04))
+        for c in np.linspace(0, 1, m):
+            x = ends[0][j] + (ends[1][j] - ends[0][j]) * c
+            round_ = max(0, 1 - abs(2 * c - 1) ** 5) ** .5 * (1 - (1 - v) ** 2) ** .5
+            V.append(((x - im.width / 2) * k, -deep * round_ * (ends[1][j] - ends[0][j]) * k / wide, (im.height - y) * k))
+            UV.append((x / im.width, 1 - y / im.height))
+    soft = np.asarray(im.getchannel('A').filter(ImageFilter.MaxFilter(9)))
+
+    def there(k_):
+        u, w = UV[k_]
+        return soft[min(im.height - 1, max(0, int((1 - w) * im.height))), min(im.width - 1, max(0, int(u * im.width)))] > 40
+    seen = [there(k_) for k_ in range(len(V))]           # gaps stay open: no drops hang in the air
+    F = [f for f in ((j * m + c, (j + 1) * m + c, (j + 1) * m + c + 1, j * m + c + 1) for j in range(n - 1) for c in range(m - 1)) if any(seen[q] for q in f)]
+    mat = textured(str(path), rough=.55, coat=0)
+    mat.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = .16     # the photo holds its own shine
+    N, L = mat.node_tree.nodes, mat.node_tree.links
+    pic = next(x for x in N if x.type == 'TEX_IMAGE')
+    pic.extension = 'EXTEND'
+    b = N['Principled BSDF']
+    L.new(pic.outputs['Alpha'], b.inputs['Alpha'])
+    # the studio lights are strong, so the print is kept a little deeper to look like the real pack
+    deep_ = N.new('ShaderNodeHueSaturation')
+    deep_.inputs['Saturation'].default_value, deep_.inputs['Value'].default_value = 1.18, .80
+    L.new(pic.outputs['Color'], deep_.inputs['Color'])
+    L.new(deep_.outputs[0], b.inputs['Base Color'])
+    o = mesh('photo', V, F, mat)
+    layer = o.data.uv_layers.new(name='UV')
+    for loop in o.data.loops:
+        layer.data[loop.index].uv = UV[loop.vertex_index]
+    return [o]
 
 
 def build(kind, options):

@@ -493,4 +493,7 @@ def tumbler_family():
 
 
 def build(kind, options):
-    return globals()[kind](**options)
+    if kind in globals():
+        return globals()[kind](**options)
+    import own                 # Brightnook and Paper Lane
+    return getattr(own, kind)(**options)

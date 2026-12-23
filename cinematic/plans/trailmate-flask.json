@@ -1,0 +1,62 @@
+{
+  "day": "2026-12-26",
+  "words": {
+    "hook": "The Drop Club SA  ·  Brightnook",
+    "end": [
+      "Trailmate Flask",
+      "Pre-order now",
+      "R250 + R89.99 delivery = R339.99 for one",
+      "cwhereucheaper.co.za/the-drop-club-sa",
+      "50% deposit · delivery from January · AI voice"
+    ]
+  },
+  "end_say": "Pre-order on The Drop Club.",
+  "deals": [
+    {
+      "kind": "flask",
+      "options": {},
+      "price_label": "500ml",
+      "top": [
+        "Coffee on the go",
+        "Trailmate Flask"
+      ],
+      "bottom": [
+        "Stainless steel, with a cup lid",
+        "Illustration of the product"
+      ],
+      "say": "Road trip? Take your coffee with you.",
+      "plinth": 0.5
+    },
+    {
+      "kind": "flask_set",
+      "options": {},
+      "price_label": "3 in 1",
+      "top": [
+        "Flask, cup and case",
+        "Trailmate Flask"
+      ],
+      "bottom": [
+        "Zip carry case with a shoulder strap",
+        "Illustration of the product"
+      ],
+      "say": "Stainless steel flask, cup lid, and a zip case with a strap.",
+      "plinth": 0.6
+    },
+    {
+      "kind": "flask_set",
+      "options": {},
+      "price_label": "R250",
+      "top": [
+        "Only 10 in this batch",
+        "Trailmate Flask"
+      ],
+      "bottom": [
+        "Reserve with a 50% deposit",
+        "R250 + R89.99 delivery = R339.99",
+        "Pre-order · delivery from January · illustration"
+      ],
+      "say": "Two hundred and fifty rand. Only ten in this batch.",
+      "plinth": 0.6
+    }
+  ]
+}

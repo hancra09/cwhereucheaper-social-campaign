@@ -229,7 +229,14 @@ class Studio:
             V.append(pos[j] + z * s * .1 + q[:, [0]] * sd + q[:, [1]] * up + q[:, [2]] * z); F.append(bf + k * len(bv))
         return products.mesh('dew', np.concatenate(V), np.concatenate(F).tolist(), self.water_mat)
 
-    def deal(self, kind, options, price, seed=0):
+    def deal(self, kind, options, price, seed=0, liquid=None, dry=False, plinth=0, close=None):
+        """liquid: (r, g, b, metal) colours the splash, for example gold or ink. dry: no drops on the product.
+        plinth: height of a black block under low products, so the price never hides them."""
+        self.close = close or (0, .72, .56)      # where the close-up looks: sideways, and from/to height
+        self.liquid = self.water_mat
+        if liquid:
+            self.liquid = products.material('liquid', liquid[:3], Metallic=liquid[3], Roughness=.10, Coat_Weight=1, Coat_Roughness=.03,
+                                            Transmission_Weight=0 if liquid[3] else .35, IOR=1.36)
         # Curves and other generated shapes only count once their geometry has been built.
         self.root = bpy.data.objects.new('root', None)
         self.s.collection.objects.link(self.root)
@@ -246,14 +253,28 @@ class Studio:
             e.to_mesh_clear()
         P = np.concatenate(P)
         lo, hi = P.min(0), P.max(0)
+        if plinth:
+            for o in parts:
+                o.location.z += plinth - lo[2]
+            stone = products.material('plinth', (.006, .007, .010), Roughness=.10, Coat_Weight=1, Coat_Roughness=.02)
+            size = (hi[0] - lo[0] + .24, hi[1] - lo[1] + .24)
+            block = products.box((*size, plinth - .04), ((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, plinth / 2 - .02), stone, .03)
+            trim = products.box((size[0] + .03, size[1] + .03, .035), ((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, plinth - .02), products.material('trim', (1, .56, .10), Metallic=1, Roughness=.2), .01)
+            stand = [block, trim]
+            lo = np.array([lo[0] - .12, lo[1] - .12, 0])
+            hi = np.array([hi[0] + .12, hi[1] + .12, hi[2] - 0 + plinth])
+            bpy.context.view_layer.update()
+        else:
+            stand = []
         self.half = (hi - lo) / 2
-        d = self.dew(parts, 1500, seed + 3)
-        parts += [d] if d else []
+        d = None if dry else self.dew(parts, 1500, seed + 3)
+        parts += ([d] if d else []) + stand
         off = Vector((-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, -lo[2]))
         for o in parts:
             o.location = Vector(o.location) + off
             o.parent = self.root
-        big = max(self.half[0] * 2 / 2.6, self.half[2] * 2 / 2.45, 1e-3)
+        most = (3.0, 3.05) if plinth else (2.6, 2.45)
+        big = max(self.half[0] * 2 / most[0], self.half[2] * 2 / most[1], 1e-3)
         self.scale = min(1.25, 1 / big)
         self.root.scale = (self.scale,) * 3
         self.half = self.half * self.scale
@@ -289,7 +310,7 @@ class Studio:
         me.vertices.add(len(v)); me.vertices.foreach_set('co', v.ravel())
         me.loops.add(f.size); me.loops.foreach_set('vertex_index', f.ravel())
         me.polygons.add(len(f)); me.polygons.foreach_set('loop_start', np.arange(0, f.size, 3, dtype=np.int32))
-        me.update(calc_edges=True); me.shade_smooth(); me.materials.append(self.water_mat)
+        me.update(calc_edges=True); me.shade_smooth(); me.materials.append(self.liquid)
         o = bpy.data.objects.new('w', me)
         self.s.collection.objects.link(o)
         o.location = loc
@@ -305,10 +326,11 @@ class Studio:
         self.root.location = (0, 0, 0)
         self.root.rotation_euler = (0, 0, -.30 + .30 * u)
         hi = self.half[2] * 2
-        z = lerp(.72, .56, u) * hi
+        side, a, b = self.close
+        z = lerp(a, b, u) * hi
         front = -self.half[1]
-        pos = (lerp(-.55, .25, u), front - 2.1, z + .10)
-        tgt = (lerp(-.10, .08, u), front, z)
+        pos = (side + lerp(-.55, .25, u), front - 2.1, z + .10)
+        tgt = (side + lerp(-.10, .08, u), front, z)
         self.cam.location = pos
         self.cam.rotation_euler = (Vector(tgt) - Vector(pos)).to_track_quat('-Z', 'Y').to_euler()
         self.cam.data.lens, self.cam.data.dof.aperture_fstop = 60, 4.0

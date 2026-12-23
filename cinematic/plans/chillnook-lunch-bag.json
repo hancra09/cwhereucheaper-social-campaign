@@ -1,0 +1,66 @@
+{
+  "day": "2026-12-26",
+  "words": {
+    "hook": "The Drop Club SA  ·  Brightnook",
+    "end": [
+      "Chillnook Lunch Bag",
+      "Pre-order now",
+      "R150 + R89.99 delivery = R239.99 for one",
+      "cwhereucheaper.co.za/the-drop-club-sa",
+      "50% deposit · delivery from January · AI voice"
+    ]
+  },
+  "end_say": "Pre-order on The Drop Club.",
+  "deals": [
+    {
+      "kind": "cooler_tote",
+      "options": {
+        "colour": "navy"
+      },
+      "price_label": "Cool",
+      "top": [
+        "Lunch stays cool",
+        "Chillnook Lunch Bag"
+      ],
+      "bottom": [
+        "Insulated, with a zip top",
+        "Illustration of the product"
+      ],
+      "say": "Hot day? This bag keeps lunch cool.",
+      "plinth": 0.6
+    },
+    {
+      "kind": "cooler_totes",
+      "options": {},
+      "price_label": "2 colours",
+      "top": [
+        "Charcoal or navy",
+        "Chillnook Lunch Bag"
+      ],
+      "bottom": [
+        "Padded carry handles",
+        "Illustration of the product"
+      ],
+      "say": "Insulated, with a zip top and padded handles.",
+      "plinth": 0.8
+    },
+    {
+      "kind": "cooler_tote",
+      "options": {
+        "colour": "charcoal"
+      },
+      "price_label": "R150",
+      "top": [
+        "Only 10 in this batch",
+        "Chillnook Lunch Bag"
+      ],
+      "bottom": [
+        "Reserve with a 50% deposit",
+        "R150 + R89.99 delivery = R239.99",
+        "Pre-order · delivery from January · illustration"
+      ],
+      "say": "A hundred and fifty rand. Only ten in this batch.",
+      "plinth": 0.6
+    }
+  ]
+}

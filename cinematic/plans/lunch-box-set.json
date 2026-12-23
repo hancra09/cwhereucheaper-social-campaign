@@ -1,0 +1,69 @@
+{
+  "day": "2026-12-26",
+  "words": {
+    "hook": "The Drop Club SA  ·  Brightnook",
+    "end": [
+      "Lunch Box & Bottle Set",
+      "Pre-order now",
+      "R175 + R89.99 delivery = R264.99 for one",
+      "cwhereucheaper.co.za/the-drop-club-sa",
+      "50% deposit · delivery from January · AI voice"
+    ]
+  },
+  "end_say": "Pre-order on The Drop Club.",
+  "deals": [
+    {
+      "kind": "lunch_set",
+      "options": {},
+      "price_label": "500ml",
+      "top": [
+        "Ready for school",
+        "Lunch Box & Bottle Set"
+      ],
+      "bottom": [
+        "Lunch box and bottle that match",
+        "Illustration of the product"
+      ],
+      "say": "Back to school? This lunch box and bottle match.",
+      "plinth": 0.8,
+      "close": [
+        0.72,
+        0.86,
+        0.7
+      ]
+    },
+    {
+      "kind": "lunch_sets",
+      "options": {},
+      "price_label": "2 colours",
+      "top": [
+        "Blue or purple",
+        "Lunch Box & Bottle Set"
+      ],
+      "bottom": [
+        "Stackable lunch box, 500ml bottle",
+        "Illustration of the product"
+      ],
+      "say": "A stackable lunch box, and a five hundred mil bottle.",
+      "plinth": 0.8
+    },
+    {
+      "kind": "lunch_set",
+      "options": {
+        "colour": "purple"
+      },
+      "price_label": "R175",
+      "top": [
+        "Only 15 in this batch",
+        "Lunch Box & Bottle Set"
+      ],
+      "bottom": [
+        "Reserve with a 50% deposit",
+        "R175 + R89.99 delivery = R264.99",
+        "Pre-order · delivery from January · illustration"
+      ],
+      "say": "A hundred and seventy five rand. Only fifteen in this batch.",
+      "plinth": 0.8
+    }
+  ]
+}

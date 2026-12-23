@@ -1,0 +1,64 @@
+{
+  "day": "2026-12-26",
+  "words": {
+    "hook": "The Drop Club SA  ·  Brightnook",
+    "end": [
+      "Clearbrew Tumbler",
+      "Pre-order now",
+      "R199 + R89.99 delivery = R288.99 for one",
+      "cwhereucheaper.co.za/the-drop-club-sa",
+      "50% deposit · delivery from January · AI voice"
+    ]
+  },
+  "end_say": "Pre-order on The Drop Club.",
+  "deals": [
+    {
+      "kind": "glass_tumbler",
+      "options": {},
+      "price_label": "500ml",
+      "top": [
+        "Made for iced coffee",
+        "Clearbrew Tumbler"
+      ],
+      "bottom": [
+        "Clear glass, bamboo lid",
+        "Illustration of the product"
+      ],
+      "say": "Iced coffee, at home? This glass was made for it.",
+      "plinth": 0.4
+    },
+    {
+      "kind": "glass_tumbler",
+      "options": {
+        "filled": false
+      },
+      "price_label": "Reusable",
+      "top": [
+        "Glass, bamboo, straw",
+        "Clearbrew Tumbler"
+      ],
+      "bottom": [
+        "Bamboo lid and a reusable straw",
+        "Illustration of the product"
+      ],
+      "say": "Clear glass, a bamboo lid and a reusable straw.",
+      "plinth": 0.4
+    },
+    {
+      "kind": "glass_tumbler",
+      "options": {},
+      "price_label": "R199",
+      "top": [
+        "Only 10 in this batch",
+        "Clearbrew Tumbler"
+      ],
+      "bottom": [
+        "Reserve with a 50% deposit",
+        "R199 + R89.99 delivery = R288.99",
+        "Pre-order · delivery from January · illustration"
+      ],
+      "say": "A hundred and ninety nine rand. Only ten in this batch.",
+      "plinth": 0.4
+    }
+  ]
+}

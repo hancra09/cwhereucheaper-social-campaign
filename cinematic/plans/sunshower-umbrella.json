@@ -1,0 +1,67 @@
+{
+  "day": "2026-12-26",
+  "words": {
+    "hook": "The Drop Club SA  ·  Brightnook",
+    "end": [
+      "Sunshower Umbrella",
+      "Pre-order now",
+      "R199 + R89.99 delivery = R288.99 for one",
+      "cwhereucheaper.co.za/the-drop-club-sa",
+      "50% deposit · delivery from January · AI voice"
+    ]
+  },
+  "end_say": "Pre-order on The Drop Club.",
+  "deals": [
+    {
+      "kind": "umbrella",
+      "options": {
+        "colour": "navy"
+      },
+      "price_label": "Sun + rain",
+      "top": [
+        "Sun or sudden rain",
+        "Sunshower Umbrella"
+      ],
+      "bottom": [
+        "One small umbrella for both",
+        "Illustration of the product"
+      ],
+      "say": "Sun, or sudden rain? One umbrella for both.",
+      "plinth": 0.5
+    },
+    {
+      "kind": "umbrella",
+      "options": {
+        "colour": "black",
+        "under": true
+      },
+      "price_label": "UV coated",
+      "top": [
+        "Silver underside",
+        "Sunshower Umbrella"
+      ],
+      "bottom": [
+        "Folds small for your bag",
+        "Illustration of the product"
+      ],
+      "say": "A silver, U V coated underside. And it folds small for your bag.",
+      "plinth": 0.5
+    },
+    {
+      "kind": "umbrellas",
+      "options": {},
+      "price_label": "R199",
+      "top": [
+        "Only 10 in this batch",
+        "Sunshower Umbrella"
+      ],
+      "bottom": [
+        "Reserve with a 50% deposit",
+        "R199 + R89.99 delivery = R288.99",
+        "Pre-order · delivery from January · illustration"
+      ],
+      "say": "A hundred and ninety nine rand. Black, sand or navy.",
+      "plinth": 0.9
+    }
+  ]
+}

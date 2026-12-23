@@ -65,8 +65,12 @@ def layer(rows, y, width=900, panel=False):
     return Image.alpha_composite(shade, im)
 
 
-def logo(height):
-    im = Image.open(HERE / 'assets' / 'cwuc-logo.png').convert('RGBA')
+def logo(height, brand=None, big=False):
+    if brand == 'paperlane':        # the shop's own logo: the name alone when small, the whole picture at the end
+        im = Image.open(HERE / 'assets' / 'paperlane-logo.jpg').convert('RGBA')
+        im = im.crop((190, 0, 910, 725) if big else (235, 440, 870, 622))
+    else:
+        im = Image.open(HERE / 'assets' / 'cwuc-logo.png').convert('RGBA')
     im = im.resize((round(im.width * height / im.height), height), Image.LANCZOS)
     plate = Image.new('RGBA', (im.width + 44, height + 24))
     ImageDraw.Draw(plate).rounded_rectangle((0, 0, plate.width - 1, plate.height - 1), 20, fill=(255, 248, 236, 255))
@@ -214,7 +218,8 @@ def main():
             assert np.asarray(Image.open(row[i]).convert('L')).std() > 12, f'{row[i].name} looks empty'
     total = (CLOSE + len(deals) * SHOT + END) / FPS
     day = dt.date.fromisoformat(plan['day'])
-    badge = logo(74)
+    brand = plan.get('brand')
+    badge = logo(74, brand)
     own = plan.get('words')          # our own product films bring their own words
     tops, bottoms = [], []
     for d in deals:
@@ -240,7 +245,7 @@ def main():
         sf.write(wav, sound(len(deals), total, talk), SR)
         ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
                                '-i', str(wav), '-vf', 'noise=alls=5:allf=t,format=yuv420p', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-ar', '48000',
-                               '-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-maxrate', '14M', '-bufsize', '28M', '-c:a', 'aac', '-b:a', '192k',
+                               '-c:v', 'libx264', '-crf', '20' if own else '18', '-preset', 'medium', '-maxrate', '8M' if own else '14M', '-bufsize', '16M' if own else '28M', '-c:a', 'aac', '-b:a', '192k',
                                '-movflags', '+faststart', '-shortest', str(out)], stdin=subprocess.PIPE)
         for i, p in enumerate(close):
             f = Image.open(p).convert('RGB').resize((W, H), Image.LANCZOS)
@@ -259,11 +264,11 @@ def main():
                 ff.stdin.write(f.tobytes())
         last = Image.open(names[-1][-1]).convert('RGB').resize((W // 4, H // 4)).filter(ImageFilter.GaussianBlur(7)).resize((W, H), Image.BICUBIC)
         dark = last.point(lambda v: int(v * .32))
-        big = logo(150)
+        big = logo(360 if brand == 'paperlane' else 150, brand, big=True)
         for i in range(END):
             k = ease(i / 10)
             f = Image.blend(last, dark, k)
-            f.paste(big, ((W - big.width) // 2, 560), big)
+            f.paste(big, ((W - big.width) // 2, 734 - big.height), big)
             put(f, end, k, (1 - k) * 40)
             ff.stdin.write(f.tobytes())
         ff.stdin.close()

@@ -29,7 +29,8 @@ def main():
         if current != n:
             deal = plan['deals'][n]
             studio = Studio(w, h, samples)
-            studio.deal(deal['kind'], deal.get('options') or {}, deal['price_label'], seed=n * 31)
+            studio.deal(deal['kind'], deal.get('options') or {}, deal['price_label'], seed=n * 31,
+                        liquid=deal.get('liquid'), dry=deal.get('dry', False), plinth=deal.get('plinth', 0), close=deal.get('close'))
             current = n
         t = time.time()
         (studio.closeup if d == 'c' else studio.frame)(i, path)

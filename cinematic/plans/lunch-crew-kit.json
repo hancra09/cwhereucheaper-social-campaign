@@ -1,0 +1,64 @@
+{
+  "day": "2026-12-26",
+  "words": {
+    "hook": "The Drop Club SA  ·  Brightnook",
+    "end": [
+      "Lunch Crew Kit",
+      "Pre-order now",
+      "R250 + R89.99 delivery = R339.99 for one",
+      "cwhereucheaper.co.za/the-drop-club-sa",
+      "50% deposit · delivery from January · AI voice"
+    ]
+  },
+  "end_say": "Pre-order on The Drop Club.",
+  "deals": [
+    {
+      "kind": "school_kit",
+      "options": {},
+      "price_label": "3 in 1",
+      "top": [
+        "School lunches, sorted",
+        "Lunch Crew Kit"
+      ],
+      "bottom": [
+        "Cooler bag, lunch box and bottle",
+        "Illustration of the product"
+      ],
+      "say": "A cooler bag, a lunch box and a bottle, in one set.",
+      "plinth": 0.6
+    },
+    {
+      "kind": "school_coolers",
+      "options": {},
+      "price_label": "3 colours",
+      "top": [
+        "Pick your bag",
+        "Lunch Crew Kit"
+      ],
+      "bottom": [
+        "Green, red or blue",
+        "Illustration of the product"
+      ],
+      "say": "An insulated bag with a mesh pocket and a carry handle.",
+      "plinth": 0.8
+    },
+    {
+      "kind": "school_kit",
+      "options": {
+        "colour": "red"
+      },
+      "price_label": "R250",
+      "top": [
+        "Only 15 in this batch",
+        "Lunch Crew Kit"
+      ],
+      "bottom": [
+        "Reserve with a 50% deposit",
+        "R250 + R89.99 delivery = R339.99",
+        "Pre-order · delivery from January · illustration"
+      ],
+      "say": "Two hundred and fifty rand. Only fifteen in this batch.",
+      "plinth": 0.6
+    }
+  ]
+}

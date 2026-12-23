@@ -1,0 +1,90 @@
+{
+  "day": "2026-12-25",
+  "brand": "paperlane",
+  "words": {
+    "hook": "2027 printable planners",
+    "end": [
+      "A Year of Clarity",
+      "Bundles from R59",
+      "Single pages from R10 · print at home in A4 or US Letter",
+      "cwhereucheaper.co.za/paper-lane",
+      "Digital download, nothing is posted · AI voice"
+    ]
+  },
+  "end_say": "Number twenty one, Paper Lane.",
+  "deals": [
+    {
+      "kind": "paper_calendar",
+      "options": {
+        "collection": "clarity"
+      },
+      "price_label": "2027",
+      "top": [
+        "Your new year, planned",
+        "A Year of Clarity"
+      ],
+      "bottom": [
+        "12-month calendar",
+        "Digital download, nothing is posted"
+      ],
+      "say": "A new year needs a good plan.",
+      "liquid": [
+        0.02,
+        0.06,
+        0.2,
+        0
+      ],
+      "dry": true,
+      "plinth": 0.95
+    },
+    {
+      "kind": "paper_pages",
+      "options": {
+        "collection": "clarity"
+      },
+      "price_label": "24 in 1",
+      "top": [
+        "Complete Life Planner",
+        "A Year of Clarity"
+      ],
+      "bottom": [
+        "24 printables, 35 pages",
+        "Weekly, meals, budget, habits and more"
+      ],
+      "say": "Calendar, budget, meals and habits. Twenty four printables in one.",
+      "liquid": [
+        0.14,
+        0.24,
+        0.42,
+        0
+      ],
+      "dry": true,
+      "plinth": 0.95
+    },
+    {
+      "kind": "paper_planner",
+      "options": {
+        "collection": "clarity"
+      },
+      "price_label": "R149",
+      "top": [
+        "Print at home",
+        "A Year of Clarity"
+      ],
+      "bottom": [
+        "All 24 printables for R149",
+        "Smaller bundles from R59, single pages from R10",
+        "Digital download, nothing is posted"
+      ],
+      "say": "All of it, for a hundred and forty nine rand.",
+      "liquid": [
+        0.02,
+        0.06,
+        0.2,
+        0
+      ],
+      "dry": true,
+      "plinth": 0.95
+    }
+  ]
+}

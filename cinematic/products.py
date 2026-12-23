@@ -498,6 +498,11 @@ def photo(path, height=2.7, depth=.34):
     im = Image.open(path).convert('RGBA')
     a = np.asarray(im.getchannel('A')) > 128
     rows = np.where(a.any(1))[0]
+    # A hose or a pair of loppers is thin with open gaps. On a round body the studio lights would bleach its dark
+    # parts, so it stays nearly flat and shows the photo's own colours.
+    thin = a[rows[0]:rows[-1] + 1].mean() < .6
+    if thin:
+        depth = .03
     n, m = 200, 48
     left, right = [], []
     for y in np.linspace(rows[0], rows[-1], n):
@@ -542,10 +547,23 @@ def photo(path, height=2.7, depth=.34):
     deep_.inputs['Saturation'].default_value, deep_.inputs['Value'].default_value = 1.18, .80
     L.new(pic.outputs['Color'], deep_.inputs['Color'])
     L.new(deep_.outputs[0], b.inputs['Base Color'])
+    if thin:
+        deep_.inputs['Saturation'].default_value, deep_.inputs['Value'].default_value = 1.1, .30
+        b.inputs['Specular IOR Level'].default_value = 0
+        L.new(pic.outputs['Color'], b.inputs['Emission Color'])
+        b.inputs['Emission Strength'].default_value = .85
     o = mesh('photo', V, F, mat)
     layer = o.data.uv_layers.new(name='UV')
     for loop in o.data.loops:
         layer.data[loop.index].uv = UV[loop.vertex_index]
+    if thin:        # dark parts vanish against a dark studio, so it hangs on a softly lit white board, like in a shop
+        light = material('board', (.80, .80, .80), Roughness=.6, Emission_Color=(1, .985, .96, 1), Emission_Strength=.62)
+        x0, x1, tall = float(min(v[0] for v in V)), float(max(v[0] for v in V)), height
+        # the picture floats a little in front of the board, with a real shadow behind it
+        o.location.y = -.10
+        for v in o.data.vertices:
+            v.co.z += .16
+        return [o, box((x1 - x0 + .44, .08, tall + .34), ((x0 + x1) / 2, .06, (tall + .34) / 2), light, .03)]
     return [o]
 
 

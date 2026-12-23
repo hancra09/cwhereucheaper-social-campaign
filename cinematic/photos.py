@@ -106,7 +106,7 @@ def dress(plan, folder, fetch=get, cut=cut_out):
             im.save(path)
             deal['dry'] = fill < .62 or deal['kind'] in SEE_THROUGH
             deal['model'], deal['kind'], deal['options'] = deal['kind'], 'photo', {'path': str(path)}
-            deal['plinth'] = 1.0
+            deal['plinth'] = 1.2
             break
         print(deal['name'][:50], '->', deal['kind'])
     return plan

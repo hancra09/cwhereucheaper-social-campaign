@@ -83,7 +83,7 @@ def cut_out(raw):
     out.putalpha(a)
     out = out.crop(box)
     fill = float((np.asarray(out.getchannel('A')) > 128).mean())
-    if out.width * out.height < .08 * im.width * im.height or fill < .12 or not .15 < out.width / out.height < 6:
+    if out.width * out.height < .08 * im.width * im.height or fill < .06 or not .15 < out.width / out.height < 6:
         return None
     return out, fill
 

@@ -11,7 +11,7 @@ import numpy as np
 from products import (ball, black, box, chrome, cyl, loft, material, mesh, pipe, plastic, ring, rubber, smooth_rows, steel, textured)
 
 PAGES = Path(__file__).parent / 'assets' / 'paperlane'
-COLOURS = {'blue': (.012, .018, .36), 'purple': (.13, .02, .34), 'red': (.62, .010, .012), 'green': (.06, .46, .02), 'navy': (.012, .028, .085),
+COLOURS = {'blue': (.012, .018, .36), 'purple': (.13, .02, .34), 'red': (.62, .010, .012), 'green': (.06, .46, .02), 'navy': (.007, .017, .055),
            'charcoal': (.030, .032, .038), 'black': (.012, .012, .014), 'sand': (.36, .20, .105)}
 
 

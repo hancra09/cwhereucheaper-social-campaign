@@ -188,5 +188,29 @@ class Clock(unittest.TestCase):
         self.assertFalse(F.due(at(12, 0), []))
 
 
+@unittest.skipUnless(importlib.util.find_spec('scipy') and importlib.util.find_spec('PIL'), 'picture tools not installed')
+class RealPhotos(unittest.TestCase):
+    def test_a_box_the_cut_out_dropped_comes_back(self):
+        """23 Dec 2026: the Colgate box behind the tube was cut away, only the tube was left."""
+        import io
+        import types
+
+        from PIL import Image, ImageDraw
+        import photos
+        im = Image.new('RGB', (1400, 1400), 'white')
+        d = ImageDraw.Draw(im)
+        d.rectangle((0, 700, 1399, 1200), fill=(200, 0, 20))        # the box, touching both sides
+        d.rectangle((100, 450, 1300, 690), fill=(20, 60, 160))      # the tube
+        only_tube = Image.new('RGBA', im.size)
+        only_tube.paste(im.crop((100, 450, 1300, 690)), (100, 450))
+        f = io.BytesIO()
+        im.save(f, 'PNG')
+        fake = types.SimpleNamespace(new_session=lambda *_: None, remove=lambda *_, **__: only_tube)
+        with patch.dict(sys.modules, {'rembg': fake}):
+            out, fill = photos.cut_out(f.getvalue())
+        self.assertGreater(out.height, 700)
+        self.assertGreater(fill, .8)
+
+
 if __name__ == '__main__':
     unittest.main()

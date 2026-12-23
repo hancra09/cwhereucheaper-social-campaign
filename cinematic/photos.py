@@ -78,20 +78,38 @@ def cut_out(raw):
     a = Image.fromarray(solid.astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.3)).point(lambda v: max(0, min(255, (v - 70) * 2)))
     box = a.point(lambda v: 255 if v > 60 else 0).getbbox()
     board = False
-    if box and (np.asarray(a.crop(box)) > 128).mean() < .6:
-        # Thin products and pictures with several parts stand on a white board, so nothing has to be cut away:
-        # everything that isn't the shop's own white background stays, small badges and letters too.
+    # Colour or dark print that the cut-out threw away means it dropped part of the product: a box behind a
+    # tube, a badge. (Shadows are neither.) The same goes for thin products and pictures with several parts.
+    low, high = rgb.min(2).astype(int), rgb.max(2).astype(int)
+    printed = (high - low > 60) | (high < 110)
+    lost = (printed & (np.asarray(a) < 128)).sum() / max(1, printed.sum())
+    thin = not box or (np.asarray(a.crop(box)) > 128).mean() < .6
+    if lost > .03 or thin:
+        # Then everything that isn't the shop's own white background stays. The product may touch the sides of
+        # the picture, so the corners and most of the edge must be white, not all of it.
         edge = np.concatenate([rgb[:6].reshape(-1, 3), rgb[-6:].reshape(-1, 3), rgb[:, :6].reshape(-1, 3), rgb[:, -6:].reshape(-1, 3)])
-        if (edge.min(1) >= 250).mean() > .97:
-            a = Image.fromarray(np.clip((254 - rgb.min(2).astype(int)) * 32, 0, 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))
+        if (edge.min(1) >= 250).mean() > .6:
+            kept = ndimage.binary_opening(ndimage.uniform_filter(low.astype(float), 3) < 247, iterations=3)
+            specks, n = ndimage.label(kept)
+            if n:
+                size = ndimage.sum(np.ones_like(alpha), specks, range(1, n + 1))
+                kept = np.concatenate([[False], size > .01 * size.max()])[specks]
+            holes, n = ndimage.label(~kept)
+            if n:       # white print inside the pack belongs to it; a big opening, like a handle, doesn't
+                small = ndimage.sum(np.ones_like(alpha), holes, range(1, n + 1)) < .004 * alpha.size
+                kept |= np.concatenate([[False], small])[holes]
+            a = Image.fromarray((kept * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(1))
             box = a.point(lambda v: 255 if v > 90 else 0).filter(ImageFilter.MedianFilter(5)).getbbox()
-            board = True
+            board = bool(not box or (np.asarray(a.crop(box)) > 128).mean() < .6)
+        elif lost > .03:
+            return None         # part of the product is gone and there is no safe way to get it back
     if not box:
         return None
     out = im.convert('RGBA')
     out.putalpha(a)
     out = out.crop(box)
     out.info['board'] = board
+    print(f'cut-out: {lost:.1%} of the print outside it, white board {board}')
     fill = float((np.asarray(out.getchannel('A')) > 128).mean())
     if out.width * out.height < .08 * im.width * im.height or fill < .06 or not .15 < out.width / out.height < 6:
         return None

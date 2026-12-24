@@ -303,7 +303,10 @@ def main():
             tops.append(layer([(d['top'][0], 84, True, (255, 255, 255), 2), (d['top'][1], 50, True, GOLD, 2)], 270))
             bottoms.append(layer([(d['bottom'][0], 54, True, (255, 255, 255), 2)] + [(x, 34, False, SOFT, 2) for x in d['bottom'][1:]], 1462, 840, panel=True))
             continue
-        tops.append(layer([(words_for.screen_name(d['name']), 74, True, (255, 255, 255), 2), ('at ' + d['shop'], 54, True, GOLD, 1)], 258))
+        if d['options'].get('board'):    # a white photo board stands behind these words: smaller, on the calm dark panel
+            tops.append(layer([(words_for.screen_name(d['name']), 52, True, (255, 255, 255), 2), ('at ' + d['shop'], 46, True, GOLD, 1)], 288, 840, panel=True))
+        else:
+            tops.append(layer([(words_for.screen_name(d['name']), 74, True, (255, 255, 255), 2), ('at ' + d['shop'], 54, True, GOLD, 1)], 258))
         less = words_for.rand(d['usual']) - words_for.rand(d['price_label'])
         less = f'R{less:.2f}'.replace('.00', '')
         picture = f"Photo: {d['shop']}" if d['kind'] == 'photo' else 'Illustration, not the exact product'

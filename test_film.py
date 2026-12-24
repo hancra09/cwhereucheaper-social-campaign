@@ -146,6 +146,24 @@ class Film(unittest.TestCase):
             self.assertIn('Pictures are illustrations', e['text'])
         self.assertEqual(saved[-1]['before_film']['video'], 'old.mp4')
 
+    def test_another_cut_changes_only_the_film(self):
+        import json
+        item = D.mix_item(dt.date(2026, 12, 25), 'am', 'creative-v8')
+        posts = [{'id': s, 'channelId': s, 'status': 'scheduled', 'dueAt': '2026-12-25T10:30:00Z', 'text': C.caption(item, s, '20261225-am')}
+                 for s in ('facebook', 'instagram', 'tiktok')]
+        ledger = {'content': item, 'video': 'old.mp4', 'posts': {p['id']: p for p in posts}}
+        saved = []
+        with patch.object(C, 'read_release', return_value={'id': 9, 'assets': [], 'body': json.dumps(ledger), 'upload_url': 'x'}), \
+             patch.object(C, 'upload_creative_file', return_value={'browser_download_url': 'https://x/v20.mp4'}), \
+             patch.object(C, 'delivery_url', return_value='https://public/v20.mp4'), patch.object(C, 'existing_posts', return_value=posts), \
+             patch.object(C, 'buffer', side_effect=lambda _, v: {'editPost': {'post': {**next(p for p in posts if p['id'] == v['input']['id']), 'text': v['input']['text']}}}), \
+             patch.object(C, 'save', side_effect=lambda r, l: saved.append(l)), patch.object(Path, 'read_bytes', return_value=b'x'):
+            self.assertEqual(F.swap_cut('20261225-am', 'ready-films/new.mp4', NOW), 3)
+            with self.assertRaises(SystemExit):
+                F.swap_cut('20261225-am', 'ready-films/new.mp4', dt.datetime(2026, 12, 25, 12, 20, tzinfo=C.SAST))
+        self.assertEqual([p['text'] for p in saved[-1]['posts'].values()], [p['text'] for p in posts])
+        self.assertEqual((saved[-1]['before_film']['video'], saved[-1]['content']['title'], saved[-1]['film']['cut']), ('old.mp4', item['title'], 'new.mp4'))
+
     def test_approved_film_of_23_december_is_never_replaced(self):
         with patch.object(C, 'read_release', side_effect=AssertionError('not needed')):
             self.assertIsNone(F.make_plan(dt.date(2026, 12, 23), '/dev/null', NOW))

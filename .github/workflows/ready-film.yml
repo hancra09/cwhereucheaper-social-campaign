@@ -1,6 +1,6 @@
 name: Ready film
-# Puts another cut of the film that is already in a day's 08:00 posts into the same posts: same deals, times and captions.
-# The cut is first saved in ready-films/ in this repository. Nothing changes if a price moved or it is too close to 08:00.
+# Puts another cut of the film that is already in a slot's posts into the same posts: same times and captions.
+# The cut is first saved in ready-films/ in this repository. Nothing changes if a price moved (08:00) or it is too close to the slot's time.
 on:
   workflow_dispatch:
     inputs:
@@ -12,6 +12,11 @@ on:
         description: File name in ready-films/
         type: string
         required: true
+      slot:
+        description: early (08:00), am (12:30) or pm (18:30)
+        type: choice
+        options: [early, am, pm]
+        default: early
 
 permissions:
   contents: write
@@ -29,9 +34,10 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       DAY: ${{ inputs.day }}
       FILE: ${{ inputs.file }}
+      SLOT: ${{ inputs.slot }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.12'
-      - run: python3 film_swap.py ready --day "$DAY" --video "ready-films/$(basename "$FILE")"
+      - run: python3 film_swap.py ready --day "$DAY" --slot "$SLOT" --video "ready-films/$(basename "$FILE")"

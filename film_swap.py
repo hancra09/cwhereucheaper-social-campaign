@@ -82,12 +82,28 @@ def swap(plan, video, now):
     # The prices must still be on the page at the moment of the swap.
     if not pick.still_true(plan, pick.parse(pick.fetch(), now)):
         raise SystemExit('A price changed while the film was made; the planned video stays until the next run.')
+    return put_in(tag, release, ledger, film_item(plan, ledger.get('content') or {}), video, {'plan': plan}, now)
+
+
+def swap_cut(tag, video, now):
+    """Another cut of the film that is already in a 12:30 or 18:30 slot: same caption, time and length, new pictures."""
+    release = C.read_release(tag)
+    ledger = json.loads((release or {}).get('body') or '{}')
+    if not ledger.get('posts') or not ledger.get('content'):
+        raise SystemExit('There is no film in the posts of ' + tag + ' to replace.')
+    due = dt.datetime.combine(dt.datetime.strptime(tag[:8], '%Y%m%d').date(), C.SLOTS[tag[9:]], C.SAST)
+    if due < now + MIN_LEAD:
+        raise SystemExit('Too close to its time to change ' + tag + '; the planned video stays.')
+    return put_in(tag, release, ledger, ledger['content'], video, {'cut': Path(video).name}, now)
+
+
+def put_in(tag, release, ledger, item, video, film, now):
+    """Store the film on the slot's release and swap it into the scheduled posts. The first version is kept under "before_film"."""
     names = {a['name'] for a in release.get('assets', [])}
     version = next(n for n in range(FIRST_VERSION, 100) if f'video-creative-v{n}.mp4' not in names)
     asset = f'video-creative-v{version}.mp4'
     url = C.upload_creative_file(release, asset, Path(video).read_bytes(), 'video/mp4')['browser_download_url']
     public = C.delivery_url(tag, url, now)
-    item = film_item(plan, ledger.get('content') or {})
     ledger.setdefault('before_film', {'content': ledger.get('content'), 'video': ledger.get('video'),
                                       'delivery_video': ledger.get('delivery_video')})
     C._BUFFER_CACHE.clear()
@@ -110,7 +126,7 @@ def swap(plan, video, now):
         changed += 1
         print('FILM scheduled: ' + tag + '/' + service + '/' + after['id'], flush=True)
     if changed:
-        ledger.update(content=item, video=url, delivery_video=public, film={'plan': plan, 'asset': asset, 'at': now.isoformat()})
+        ledger.update(content=item, video=url, delivery_video=public, film={**film, 'asset': asset, 'at': now.isoformat()})
         C.save(release, ledger)
     return changed
 
@@ -119,6 +135,7 @@ def main():
     a = argparse.ArgumentParser()
     a.add_argument('action', choices=['plan', 'swap', 'ready'])
     a.add_argument('--day', default='')
+    a.add_argument('--slot', choices=['early', 'am', 'pm'], default='early')
     a.add_argument('--plan', default='plan.json')
     a.add_argument('--video', default='film.mp4')
     args = a.parse_args()
@@ -127,6 +144,10 @@ def main():
         print('posts changed:', swap(json.loads(Path(args.plan).read_text()), args.video, now))
         return
     if args.action == 'ready':      # another cut of the film already in the posts: same deals, prices and caption
+        if args.slot != 'early':
+            tag = dt.date.fromisoformat(args.day).strftime('%Y%m%d-') + args.slot
+            print('posts changed:', swap_cut(tag, args.video, now))
+            return
         plan = (ledger_for(dt.date.fromisoformat(args.day))[1].get('film') or {}).get('plan')
         if not plan:
             raise SystemExit('There is no film in the posts of ' + args.day + ' to replace.')

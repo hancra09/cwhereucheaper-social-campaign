@@ -1,4 +1,4 @@
-"""Put the current search words and hashtags into posts that are already scheduled (owner, 24 Dec 2026).
+"""Put the current search words, question and hashtags into posts that are already scheduled (owner, 24 Dec 2026).
 
 Only those words change. The film, time, title, price words, notes, link and slot marker stay, and the old
 caption of every post is first kept in the slot's release under "captions_before_tags".
@@ -31,13 +31,13 @@ def new_item(tag, ledger, first=''):
     fresh = D.mix_item(day, slot, item.get('creative_version'))
     if fresh['title'] != item['title']:
         raise SystemExit(f'{tag} holds "{item["title"]}", not "{fresh["title"]}"')
-    return {**item, 'search': fresh['search'], 'tags': fresh['tags']}
+    return {**item, **{k: fresh[k] for k in ('search', 'tags', 'question')}}
 
 
-def words_kept(old, new, title):
-    """From the title on, every word is the same apart from the hashtags. Before it stands one search line at most."""
+def words_kept(old, new, title, question=''):
+    """From the title on, every word is the same apart from the hashtags and the question. Before it stands one search line at most."""
     def body(text):
-        return [' '.join(w for w in line.split() if not w.startswith('#')) for line in text.splitlines() if line.strip()]
+        return [' '.join(w for w in line.split() if not w.startswith('#')) for line in text.splitlines() if line.strip() and line != question]
     a, b = body(old), body(new)
     return title in a[:2] and title in b[:2] and a[a.index(title):] == b[b.index(title):]
 
@@ -65,8 +65,8 @@ def retag(tag, now, write, first=''):
         if text == before['text']:
             print('SAME: ' + tag + '/' + service)
             continue
-        if not words_kept(before['text'], text, item['title']) or not C.has_tag(text, tag):
-            raise SystemExit('More than the search words and tags would change in ' + tag + '/' + service)
+        if not words_kept(before['text'], text, item['title'], item.get('question', '')) or not C.has_tag(text, tag):
+            raise SystemExit('More than the search words, question and tags would change in ' + tag + '/' + service)
         if not any(a.get('source') == ledger['delivery_video'] for a in before.get('assets', [])):
             raise SystemExit('The film in Buffer is not the recorded one: ' + tag + '/' + service)
         print(f'--- {tag}/{service}\nOLD\n{before["text"]}\nNEW\n{text}\n')

@@ -74,7 +74,8 @@ def mix_item(day, slot, version):
     return {**base, 'title': entry['title'], 'caption': entry['caption'], 'asset': entry['asset'],
             'beats': [(kind.upper(), entry['asset'])], 'script': kind + ' ' + entry['asset'],
             'landing': entry['landing'], 'search': entry['search'], 'hashtags': entry['hashtags'],
-            'tags': entry.get('tags', {}), 'disclosure': entry.get('disclosure', '')}
+            'tags': entry.get('tags', {}), 'question': entry.get('question', ''),
+            'disclosure': entry.get('disclosure', '')}
 
 
 def caption(item, service, tag):
@@ -86,14 +87,15 @@ def caption(item, service, tag):
     # Each channel has its own hashtags (owner, 24 Dec 2026). Posts without them keep the older shared set.
     own = (item.get('tags') or {}).get(service)
     hashtags = own or item['hashtags']
+    words = item['caption'] + ('\n' + item['question'] if own and item.get('question') else '')      # one easy question for the comments
     if service == 'tiktok':
-        return f"{item['search']}\n{item['title']}\n\n{item['caption']}\nLink in bio.\n{disclosure} {hashtags} (ref {tag})"
+        return f"{item['search']}\n{item['title']}\n\n{words}\nLink in bio.\n{disclosure} {hashtags} (ref {tag})"
     # No #fragment: the slot tag must end the link (audits match 'utm_content=<tag>' at a word end).
     path = item['landing'].partition('#')[0]
     sep = '&' if '?' in path else '?'
     link = f"{ORIGIN}{path}{sep}utm_source={service}&utm_medium=organic_social&utm_campaign=daily_{kind}&utm_content={tag}"
     first = f"{item['search']}\n" if service == 'instagram' and own else ''     # the words people search for
-    return f"{first}{item['title']}\n\n{item['caption']}\n{link}\n{disclosure} {hashtags}"
+    return f"{first}{item['title']}\n\n{words}\n{link}\n{disclosure} {hashtags}"
 
 
 # ------------------------------------------------------------------ deals from /savings

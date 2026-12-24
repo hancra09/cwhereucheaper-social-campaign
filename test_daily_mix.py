@@ -76,6 +76,8 @@ class DailyMix(unittest.TestCase):
                 self.assertLessEqual(len(tags), most)
                 self.assertEqual(text.startswith(e['search'] + '\n'), service != 'facebook')
                 self.assertTrue(C.has_tag(text, '20270101-am'))
+                at = text.splitlines().index(e['question'])
+                self.assertRegex(text.splitlines()[at + 1], r'^(Link in bio\.|https://www\.cwhereucheaper\.co\.za/)')
 
     def test_paper_lane_is_for_buyers_everywhere(self):
         for e in D.library()['paperlane']:
@@ -102,8 +104,8 @@ class DailyMix(unittest.TestCase):
         for service in ('instagram', 'facebook', 'tiktok'):
             before, after = (C.caption(x, service, '20261226-pm') for x in (old, item))
             self.assertNotEqual(before, after)
-            self.assertTrue(R.words_kept(before, after, item['title']), service)
-            self.assertFalse(R.words_kept(before, after.replace('R175', 'R17'), item['title']))
+            self.assertTrue(R.words_kept(before, after, item['title'], item['question']), service)
+            self.assertFalse(R.words_kept(before, after.replace('R175', 'R17'), item['title'], item['question']))
 
     def test_paper_lane_link_keeps_fragment_last(self):
         item = D.mix_item(D.MIX_FROM, 'pm', 'creative-v8')

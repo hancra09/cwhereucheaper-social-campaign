@@ -91,4 +91,4 @@ def for_deals(deals):
     rows = {'instagram': ['#Specials', '#SaveMoney', kind, shop, '#SouthAfrica'],
             'facebook': ['#Specials', kind, '#SouthAfrica'],
             'tiktok': ['#Specials', '#SaveMoney', kind, '#SouthAfrica', '#CWhereUCheaper']}
-    return {'search': search, 'tags': {k: ' '.join(dict.fromkeys(x for x in v if x)) for k, v in rows.items()}}
+    return {'search': search, 'question': 'Which one would you buy?', 'tags': {k: ' '.join(dict.fromkeys(x for x in v if x)) for k, v in rows.items()}}

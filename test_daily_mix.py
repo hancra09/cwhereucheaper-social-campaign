@@ -1,4 +1,5 @@
 import datetime as dt
+import re
 import json
 import unittest
 from pathlib import Path
@@ -63,6 +64,41 @@ class DailyMix(unittest.TestCase):
                     self.assertTrue(C.has_tag(text, tag), (service, text))
                     self.assertTrue(C.campaign_posts([{'text': text}]), text)
                     self.assertNotIn('woolworths', text.lower())
+
+    def test_tags_are_per_channel_and_within_the_limits(self):
+        lib = D.library()
+        for e in [x for x in lib['susie'] if x['ep'] >= 7] + lib['dropclub']:
+            item = {'mix_kind': 'susie', **e}
+            for service, most in (('instagram', 5), ('facebook', 3), ('tiktok', 5)):
+                text = C.caption(item, service, '20270101-am')
+                tags = re.findall(r'#\w+', text)
+                self.assertEqual(tags, e['tags'][service].split(), e['title'])
+                self.assertLessEqual(len(tags), most)
+                self.assertEqual(text.startswith(e['search'] + '\n'), service != 'facebook')
+                self.assertTrue(C.has_tag(text, '20270101-am'))
+
+    def test_deal_tags_follow_the_film(self):
+        import post_tags as T
+        omo, dryer = {'name': 'OMO Auto Washing Liquid 3L', 'shop': 'Amazon'}, {'name': 'Wahl 2000 Watt Hair Dryer', 'shop': "Hirsch's"}
+        got = T.for_deals([omo, dryer])
+        self.assertEqual(got['search'], 'Washing liquid and hair dryer specials South Africa')
+        self.assertEqual(got['tags']['instagram'], '#Specials #SaveMoney #WashingLiquid #AmazonSouthAfrica #SouthAfrica')
+        self.assertEqual(T.for_deals([dryer, omo])['tags']['instagram'].split()[3], '#Hirschs')
+        unsure = T.for_deals([{'name': 'Washer Hose Accessories compatible with Karcher', 'shop': 'Takealot'}, omo])
+        self.assertEqual(unsure['search'], 'Best specials in South Africa')
+        self.assertEqual(unsure['tags']['facebook'], '#Specials #SouthAfrica')
+        self.assertNotIn('oolworths', T.for_deals([{'name': 'Rice', 'shop': 'Woolworths'}])['tags']['instagram'])
+
+    def test_retag_changes_only_search_words_and_tags(self):
+        import retag_posts as R
+        day = dt.date(2026, 12, 26)
+        item = D.mix_item(day, 'pm', 'creative-v8')
+        old = {**item, 'search': 'Old words', 'tags': {}}
+        for service in ('instagram', 'facebook', 'tiktok'):
+            before, after = (C.caption(x, service, '20261226-pm') for x in (old, item))
+            self.assertNotEqual(before, after)
+            self.assertTrue(R.words_kept(before, after, item['title']), service)
+            self.assertFalse(R.words_kept(before, after.replace('R175', 'R17'), item['title']))
 
     def test_paper_lane_link_keeps_fragment_last(self):
         item = D.mix_item(D.MIX_FROM, 'pm', 'creative-v8')

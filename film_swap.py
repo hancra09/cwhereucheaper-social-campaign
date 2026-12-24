@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 
 import campaign as C
+import post_tags
 
 sys.path.insert(0, str(Path(__file__).parent / 'cinematic'))
 import pick  # noqa: E402
@@ -46,7 +47,7 @@ def film_item(plan, before):
     real = [d['kind'] == 'photo' for d in plan['deals']]
     pictures = 'Product photos: the shops.' if all(real) else 'Pictures are shop photos or illustrations.' if any(real) else 'Pictures are illustrations.'
     return {**before, 'title': f"{len(plan['deals'])} real price drops in South Africa ({label})",
-            'caption': '\n'.join(lines),
+            'caption': '\n'.join(lines), **post_tags.for_deals(plan['deals']),
             'disclosure': f'Prices checked {stamps} and can change. {pictures} AI voice.'}
 
 

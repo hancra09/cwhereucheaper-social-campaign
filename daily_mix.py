@@ -16,6 +16,8 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+import post_tags
+
 ROOT = Path(__file__).parent
 MIX_FROM = dt.date(2026, 12, 19)
 POLICY = 'daily-mix-20261217'
@@ -53,7 +55,7 @@ def mix_item(day, slot, version):
                 'caption': 'The biggest price drops we found across South African online shops.',
                 'asset': 'deals-' + day.isoformat(), 'beats': [('DEALS', 'deals-' + day.isoformat())],
                 'script': 'deals ' + day.isoformat(), 'landing': '/savings',
-                'search': 'Best deals in South Africa today', 'hashtags': '#Deals #Specials #SouthAfrica #CWhereUCheaper'}
+                'hashtags': '#Deals #Specials #SouthAfrica #CWhereUCheaper', **post_tags.for_deals([])}
     lib = library()
     if kind == 'susie':
         ep = idx + 1
@@ -72,7 +74,7 @@ def mix_item(day, slot, version):
     return {**base, 'title': entry['title'], 'caption': entry['caption'], 'asset': entry['asset'],
             'beats': [(kind.upper(), entry['asset'])], 'script': kind + ' ' + entry['asset'],
             'landing': entry['landing'], 'search': entry['search'], 'hashtags': entry['hashtags'],
-            'disclosure': entry.get('disclosure', '')}
+            'tags': entry.get('tags', {}), 'disclosure': entry.get('disclosure', '')}
 
 
 def caption(item, service, tag):
@@ -81,13 +83,17 @@ def caption(item, service, tag):
         'deals': 'Prices checked shortly before posting and can change. AI voice.',
         'susie': 'Susie is a cartoon character; the story is illustrative. AI voices.',
     }.get(kind, 'AI narration.')
+    # Each channel has its own hashtags (owner, 24 Dec 2026). Posts without them keep the older shared set.
+    own = (item.get('tags') or {}).get(service)
+    hashtags = own or item['hashtags']
     if service == 'tiktok':
-        return f"{item['search']}\n{item['title']}\n\n{item['caption']}\nLink in bio.\n{disclosure} {item['hashtags']} (ref {tag})"
+        return f"{item['search']}\n{item['title']}\n\n{item['caption']}\nLink in bio.\n{disclosure} {hashtags} (ref {tag})"
     # No #fragment: the slot tag must end the link (audits match 'utm_content=<tag>' at a word end).
     path = item['landing'].partition('#')[0]
     sep = '&' if '?' in path else '?'
     link = f"{ORIGIN}{path}{sep}utm_source={service}&utm_medium=organic_social&utm_campaign=daily_{kind}&utm_content={tag}"
-    return f"{item['title']}\n\n{item['caption']}\n{link}\n{disclosure} {item['hashtags']}"
+    first = f"{item['search']}\n" if service == 'instagram' and own else ''     # the words people search for
+    return f"{first}{item['title']}\n\n{item['caption']}\n{link}\n{disclosure} {hashtags}"
 
 
 # ------------------------------------------------------------------ deals from /savings

@@ -1,0 +1,41 @@
+name: Post tags
+# Puts the current search words and hashtags into posts that are already scheduled. Nothing else in a post changes.
+on:
+  workflow_dispatch:
+    inputs:
+      slots:
+        description: Slots, for example "20261225-early 20261225-am"
+        type: string
+        required: true
+      first:
+        description: The deal that opens the 08:00 film, when it is another cut
+        type: string
+        required: false
+      write:
+        description: Change the posts (off = only show)
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cwuc-campaign
+  cancel-in-progress: false
+
+jobs:
+  retag:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+      GH_TOKEN: ${{ github.token }}
+      SLOTS: ${{ inputs.slots }}
+      FIRST: ${{ inputs.first }}
+      WRITE: ${{ inputs.write && '--write' || '' }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - run: python3 retag_posts.py $WRITE --first "$FIRST" $SLOTS

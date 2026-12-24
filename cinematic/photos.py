@@ -20,6 +20,7 @@ from scipy import ndimage
 
 HERE = Path(__file__).parent
 SEE_THROUGH = {'lopper', 'hose'}          # open shapes: no loose water drops in the gaps
+NOT_READ = ('mopani',)                    # their terms forbid automatic reading (owner's yes, 24 Dec 2026): use the drawn model
 
 
 def get(url, limit=12_000_000):
@@ -34,6 +35,8 @@ def known(name):
 
 
 def candidates(deal):
+    if any(x in (deal.get('shop', '') + ' ' + (deal.get('link') or '')).lower() for x in NOT_READ):
+        return
     for url in (known(deal['name']), deal.get('photo')):
         if url:
             yield url

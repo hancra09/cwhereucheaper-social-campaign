@@ -44,6 +44,17 @@ class Film(unittest.TestCase):
         self.assertNotIn('Thing', names)
         self.assertNotIn('Colgate Total', names)
 
+    def test_ask_the_shop_about_delivery_is_said(self):
+        plain, ask = pick.parse(card('Kettle', 'R199', 'Takealot', 'R249') + card('Iron', 'R149', 'A Shop', 'R199', extra='<p>Ask this shop if it delivers to you</p>'), NOW)
+        self.assertNotIn('ask the shop', plain['total'])
+        self.assertTrue(ask['total'].endswith('ask the shop if it delivers to you'))
+        self.assertNotIn('checked', ask['total'])
+
+    def test_a_shop_we_may_not_read_is_not_opened(self):
+        import photos
+        for deal in ({'name': 'Kettle', 'shop': 'Mopani', 'photo': 'https://x/y.jpg', 'link': 'https://x/'}, {'name': 'Kettle', 'shop': 'X', 'photo': None, 'link': 'https://www.mopani.co.za/kettle'}):
+            self.assertEqual(list(photos.candidates(deal)), [])
+
     def test_every_deal_gets_its_own_true_words(self):
         said = lines.lines_for(self.deals()[:3])
         self.assertEqual(len({x[-20:] for x in said}), 3)

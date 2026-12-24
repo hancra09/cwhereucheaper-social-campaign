@@ -61,13 +61,17 @@ def parse(page, now):
             continue
         if re.search(r'cheaper at ', words):      # another shop beats it, so it is not the deal to show
             continue
+        ends = re.split(r'\s+·\s+checked', total)[0]
+        # A shop that doesn't say it delivers in the whole country: the film and the caption say so too.
+        if re.search(r'ask th(?:is|e) shop if it delivers', words, re.I) and not re.search(r'ask th(?:is|e) shop', ends, re.I):
+            ends += ' · ask the shop if it delivers to you'
         kind, options = kinds.kind_for(name)
         photo = re.search(r'<img[^>]+src="(https://[^"]+)"', block)
         link = re.search(r'<a class="see" href="(https://[^"]+)"', block)
         deals.append({
             'name': name, 'shop': shop.replace('.co.za', ''), 'price_label': price.replace(',', ' ').strip(),
             'usual': proof.group(2).strip(), 'below': int(proof.group(1)), 'since': proof.group(3),
-            'total': re.split(r'\s+·\s+checked', total)[0], 'checked': when.isoformat(), 'kind': kind, 'options': options,
+            'total': ends, 'checked': when.isoformat(), 'kind': kind, 'options': options,
             'photo': html.unescape(photo.group(1)) if photo else None, 'link': html.unescape(link.group(1)) if link else None})
     return deals
 

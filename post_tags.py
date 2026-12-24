@@ -90,5 +90,5 @@ def for_deals(deals):
     shop = shop_tag(deals[0]['shop']) if deals else ''
     rows = {'instagram': ['#Specials', '#SaveMoney', kind, shop, '#SouthAfrica'],
             'facebook': ['#Specials', kind, '#SouthAfrica'],
-            'tiktok': ['#Specials', '#SaveMoney', kind, '#SouthAfrica', '#SouthAfricanTikTok']}
+            'tiktok': ['#Specials', '#SaveMoney', kind, '#SouthAfrica', '#CWhereUCheaper']}
     return {'search': search, 'tags': {k: ' '.join(dict.fromkeys(x for x in v if x)) for k, v in rows.items()}}

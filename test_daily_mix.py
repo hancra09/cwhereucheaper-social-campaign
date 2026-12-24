@@ -67,7 +67,7 @@ class DailyMix(unittest.TestCase):
 
     def test_tags_are_per_channel_and_within_the_limits(self):
         lib = D.library()
-        for e in [x for x in lib['susie'] if x['ep'] >= 7] + lib['dropclub']:
+        for e in [x for x in lib['susie'] if x['ep'] >= 7] + lib['dropclub'] + lib['paperlane']:
             item = {'mix_kind': 'susie', **e}
             for service, most in (('instagram', 5), ('facebook', 3), ('tiktok', 5)):
                 text = C.caption(item, service, '20270101-am')
@@ -76,6 +76,10 @@ class DailyMix(unittest.TestCase):
                 self.assertLessEqual(len(tags), most)
                 self.assertEqual(text.startswith(e['search'] + '\n'), service != 'facebook')
                 self.assertTrue(C.has_tag(text, '20270101-am'))
+
+    def test_paper_lane_is_for_buyers_everywhere(self):
+        for e in D.library()['paperlane']:
+            self.assertNotIn('africa', (e['search'] + ' ' + ' '.join(e['tags'].values())).lower())
 
     def test_deal_tags_follow_the_film(self):
         import post_tags as T
@@ -87,6 +91,7 @@ class DailyMix(unittest.TestCase):
         unsure = T.for_deals([{'name': 'Washer Hose Accessories compatible with Karcher', 'shop': 'Takealot'}, omo])
         self.assertEqual(unsure['search'], 'Best specials in South Africa')
         self.assertEqual(unsure['tags']['facebook'], '#Specials #SouthAfrica')
+        self.assertEqual(got['tags']['tiktok'], '#Specials #SaveMoney #WashingLiquid #SouthAfrica #CWhereUCheaper')
         self.assertNotIn('oolworths', T.for_deals([{'name': 'Rice', 'shop': 'Woolworths'}])['tags']['instagram'])
 
     def test_retag_changes_only_search_words_and_tags(self):

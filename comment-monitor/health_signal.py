@@ -7,7 +7,8 @@ import re
 import urllib.request
 from pathlib import Path
 
-URL='https://api.github.com/repos/hancra09/cwhereucheaper-social-campaign/actions/workflows/monitor-health.yml/dispatches'
+PAGE=os.environ.get('VIDEO_PAGE') or os.environ.get('GITHUB_REPOSITORY','local/video-maker')      # VIDEO_PAGE is set on the server
+URL='https://api.github.com/repos/'+PAGE+'/actions/workflows/monitor-health.yml/dispatches'
 INTERVAL=dt.timedelta(hours=6)
 
 

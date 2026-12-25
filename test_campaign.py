@@ -208,7 +208,8 @@ class CampaignSafety(unittest.TestCase):
                     posts.append({'channelId':channel,'status':'sent',
                         'text':'utm_campaign=evergreen_shopping_tips\nutm_content='+tag+'\n'})
         with tempfile.TemporaryDirectory() as directory, patch.object(c.dt,'datetime',Frozen), \
-                patch.object(c,'existing_posts',return_value=posts), patch.object(c,'publish_response_evidence'), patch.object(c,'Path') as path:
+                patch.object(c,'existing_posts',return_value=posts), patch.object(c,'publish_response_evidence'), \
+                patch.object(c,'read_release',return_value=None), patch.object(c,'Path') as path:
             c.audit()
             self.assertEqual(len(posts),7*len(c.SLOTS)*len(c.CHANNELS))
             with patch.object(c,'existing_posts',return_value=posts[:-1]):

@@ -10,6 +10,7 @@ import datetime as dt
 import hashlib
 import html
 import json
+import os
 import re
 import subprocess
 import urllib.parse
@@ -17,12 +18,13 @@ import urllib.request
 from pathlib import Path
 
 import post_tags
+from cinematic.kinds import never_posted
 
 ROOT = Path(__file__).parent
 MIX_FROM = dt.date(2026, 12, 19)
 POLICY = 'daily-mix-20261217'
 LIBRARY_DIR = ROOT / 'mix-library'   # videos made in advance, kept in this repository
-REPO = 'hancra09/cwhereucheaper-social-campaign'
+REPO = os.environ.get('GITHUB_REPOSITORY', 'local/video-maker')      # the page this runs on
 ORIGIN = 'https://www.cwhereucheaper.co.za'
 EARLY_LEAD_HOURS = 19     # posts exist by mid-afternoon, so the cinematic film can go in (film_swap.py)
 EARLY_LEAD_BY_DAY = {dt.date(2026, 12, 25): 43}   # Christmas Day is ready by the afternoon of 23 Dec
@@ -121,7 +123,7 @@ def parse_deals(page):
             amount = lambda label: float(re.sub(r'[R ,]', '', label))
             save = f'R{amount(usual) - amount(price):.2f}'.replace('.00', '') + ' cheaper than usual'
             shop = shop.replace('.co.za', '')
-        if not (name and price.startswith('R') and shop and 'woolworths' not in (name + shop).lower()):
+        if not (name and price.startswith('R') and shop and not never_posted(name, shop)):
             continue
         deals.append({'name': name, 'price': price, 'shop': shop, 'usual': usual, 'save': save, 'checked': checked})
     # An item another shop beats on one card is not a deal on any other card either.

@@ -8,7 +8,8 @@ import urllib.error
 import urllib.request
 from health_signal import validate
 
-API='https://api.github.com/repos/hancra09/cwhereucheaper-social-campaign/'
+REPO=os.environ.get('GITHUB_REPOSITORY','local/video-maker')      # the page this runs on
+API='https://api.github.com/repos/'+REPO+'/'
 TAG='viewer-response-health'
 SAST=dt.timezone(dt.timedelta(hours=2))
 MARKER=re.compile(r'^<!-- CWUC_HEALTH ([A-Za-z0-9+/=]+) -->')
@@ -35,7 +36,7 @@ def render(state):
           '- TikTok: '+{'found_owned':'found in account','pending':'pending','unknown':'unknown','none':'not checked'}[f['tiktok']],
           '- Facebook: '+{'found_owned':'found in account','pending':'pending','unknown':'unknown','none':'not checked'}[f['facebook']],
           '', 'Account presence does not confirm TikTok or Facebook public visibility or recommendation eligibility.',
-          '', '[View public post links](https://github.com/hancra09/cwhereucheaper-social-campaign/releases/tag/response-native-'+f['slot']+')','']
+          '', '[View public post links](https://github.com/'+REPO+'/releases/tag/response-native-'+f['slot']+')','']
     else:lines+=['No response publication has been checked yet.','']
     return '\n'.join(lines)+'\n'
 

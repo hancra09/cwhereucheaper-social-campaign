@@ -57,7 +57,7 @@ def parse(page, now):
         when = checked_at(total, now)
         if not (name and shop and re.fullmatch(MONEY, price) and proof and total and when):
             continue
-        if 'woolworths' in words.lower() or 'durban' in words.lower():
+        if kinds.never_posted(words) or 'durban' in words.lower():
             continue
         if re.search(r'cheaper at ', words):      # another shop beats it, so it is not the deal to show
             continue

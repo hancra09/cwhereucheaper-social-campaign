@@ -1,4 +1,5 @@
 """Which model fits a deal name. Anything unclear gets a plain parcel, never a wrong product."""
+import hashlib
 import re
 
 NOT_THE_ITEM = re.compile(r'\b(compatible|accessor|spare|replacement|attachment|nozzle|lance|hose|liners?|cover|case|stand|bracket|cable|holder|for iphone|kit)\b', re.I)
@@ -48,3 +49,20 @@ def kind_for(name):
                         options = {**options, 'color': COLOURS[named[0]]}
                 return kind, options
     return 'parcel', {}
+
+
+# Shops and brands that are never posted about, kept as (length, fingerprint) of the name.
+NEVER_POSTED = {(10, 'e26419b5a92f37c7bdc7332b')}
+
+
+def fingerprint(name):
+    return hashlib.sha256(name.lower().encode()).hexdigest()[:24]
+
+
+def never_posted(*words):
+    """True when one of those names stands anywhere in the words, also inside a longer word or a web address."""
+    for token in set(re.findall(r'[a-z]+', re.sub(r"['\u2019]", '', ' '.join(str(w) for w in words).lower()))):
+        for size, mark in NEVER_POSTED:
+            if any(fingerprint(token[i:i + size]) == mark for i in range(len(token) - size + 1)):
+                return True
+    return False

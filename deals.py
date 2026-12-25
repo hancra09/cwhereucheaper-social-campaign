@@ -24,6 +24,8 @@ import urllib.parse
 import urllib.request
 from html.parser import HTMLParser
 
+from cinematic.kinds import never_posted
+
 SITE = 'https://www.cwhereucheaper.co.za/'
 SAST = dt.timezone(dt.timedelta(hours=2))
 MIN_GAP = 5.0          # rand
@@ -88,11 +90,6 @@ class _Results(HTMLParser):
             self._buf.append(data)
         elif self.items:
             self.items[-1]['rest'] += data
-
-
-def never_posted(*words):
-    """The same rule as daily_mix.py and cinematic/pick.py, for this older maker too."""
-    return 'woolworths' in ' '.join(words).lower()
 
 
 def parse(html):

@@ -15,7 +15,7 @@ from response import select
 from product_response import CatalogIndex,match_request
 from comparison_response import match_request as match_comparison
 
-REPO='hancra09/cwhereucheaper-social-campaign'
+REPO=os.environ.get('VIDEO_PAGE') or os.environ.get('GITHUB_REPOSITORY','local/video-maker')      # VIDEO_PAGE is set on the server
 API='https://api.github.com/repos/'+REPO+'/'
 CATALOG=Path('/srv/cwhereu/storage-production/data/sa_arbitrage.db')
 SOURCES={name:Path('/var/lib/private/cwhereu-'+name+'-comments/comments.sqlite') for name in ('youtube','tiktok','facebook')}

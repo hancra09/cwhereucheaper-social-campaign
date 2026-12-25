@@ -9,6 +9,8 @@ import html
 import re
 import urllib.request
 
+import kinds
+
 PAGE = 'https://www.cwhereucheaper.co.za/data-deals'
 SHOWN = 'cwhereucheaper.co.za/data-deals'
 FIRST, WEEKDAY = dt.date(2026, 12, 26), 5                     # Saturdays
@@ -52,7 +54,7 @@ def parse(page, gb, span):
 
 def usable(deal, day):
     age = (day - dt.datetime.fromisoformat(deal['checked']).date()).days
-    return 0 <= age <= OLDEST and deal['shop'].lower() not in NOT_READ_AGAIN and 'woolworths' not in deal['name'].lower()
+    return 0 <= age <= OLDEST and deal['shop'].lower() not in NOT_READ_AGAIN and not kinds.never_posted(deal['shop'], deal['name'])
 
 
 def on(day):

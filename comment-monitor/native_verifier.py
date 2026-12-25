@@ -10,7 +10,8 @@ import urllib.request
 from contextlib import closing
 from pathlib import Path
 
-GITHUB='https://api.github.com/repos/hancra09/cwhereucheaper-social-campaign/releases'
+PAGE=os.environ.get('VIDEO_PAGE') or os.environ.get('GITHUB_REPOSITORY','local/video-maker')      # VIDEO_PAGE is set on the server
+GITHUB='https://api.github.com/repos/'+PAGE+'/releases'
 YOUTUBE='https://www.googleapis.com/youtube/v3/videos'
 CHANNEL='UCRZrhWYIMqPVITDfWq8piUg'
 SAST=dt.timezone(dt.timedelta(hours=2))

@@ -5,7 +5,7 @@ the deal's own name says it clearly. Limits: Instagram and TikTok allow five has
 """
 import re
 
-from cinematic.kinds import NOT_THE_ITEM
+from cinematic.kinds import NOT_THE_ITEM, never_posted
 
 # Name of the deal -> the plain words shoppers use. The first match counts. Anything else has no type: never guess.
 TYPES = [
@@ -71,7 +71,7 @@ def hashtag(words):
 
 
 def shop_tag(shop):
-    if 'woolworths' in shop.lower():
+    if never_posted(shop):
         return ''
     if shop.lower().startswith('amazon'):
         return '#AmazonSouthAfrica'

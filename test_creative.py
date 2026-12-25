@@ -5,6 +5,10 @@ import campaign as c
 import creative_engine as e
 import media_delivery as m
 from entertainment import VERSION as e_version
+from cinematic import kinds as K
+
+# A made-up shop stands in for the names that are never posted about.
+K.NEVER_POSTED.add((10, K.fingerprint('hiddenshop')))
 
 class CreativeSafety(unittest.TestCase):
  def test_story_bank_arithmetic_and_short_hooks(self):
@@ -63,12 +67,12 @@ class CreativeSafety(unittest.TestCase):
   import deals
   card='<h1>Prices</h1><p>9 of 9 matching prices, cheapest good match first.</p><h3>%s</h3><p>at %s · checked today, 06:49</p><b>R20.00</b><span>free delivery</span>'
   self.assertEqual(len(deals.parse(card%('Rooibos Tea Bags 80s','Takealot'))),1)
-  self.assertEqual(deals.parse(card%('Rooibos Tea Bags 80s','Woolworths')),[])
-  quick={'groups':[{'name':'Rooibos Tea Bags 80s','offers':[{'shop':s,'price':20,'total':20,'seen':'2026-12-01 06:49'} for s in('Woolworths','Takealot')]}]}
+  self.assertEqual(deals.parse(card%('Rooibos Tea Bags 80s','Hiddenshop')),[])
+  quick={'groups':[{'name':'Rooibos Tea Bags 80s','offers':[{'shop':s,'price':20,'total':20,'seen':'2026-12-01 06:49'} for s in('Hiddenshop','Takealot')]}]}
   self.assertEqual([x['shop'] for x in deals.parse_quick(quick)],['Takealot'])
   row='<h1>Real specials this week</h1><table><tbody><tr><td>%s</td><td>Kettle 1.7L</td><td>R300</td><td>R200</td><td>33%%</td><td>03 Dec</td><td></td></tr></tbody></table>'
   self.assertEqual(len(deals.parse_real_deals(row%'Takealot')),1)
-  self.assertEqual(deals.parse_real_deals(row%'Woolworths'),[])
+  self.assertEqual(deals.parse_real_deals(row%'Hiddenshop'),[])
  def test_real_special_reads_only_the_published_real_deals_table(self):
   import deals
   html=('<h1>Real specials this week</h1><table><thead><tr><th>Shop</th><th>Product</th></tr></thead><tbody>'

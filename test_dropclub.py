@@ -4,6 +4,7 @@ import re
 import unittest
 
 import dropclub
+from cinematic import kinds
 
 SAST = dropclub.SAST
 CH = {'tiktok': 't', 'facebook': 'f', 'instagram': 'i'}
@@ -41,7 +42,7 @@ class DropClubTest(unittest.TestCase):
         self.assertGreaterEqual(len(posts), 2)
         for p in posts:
             self.assertEqual(p['due'].hour, 15)
-            self.assertNotIn('woolworth', json.dumps(p, default=str).lower())
+            self.assertFalse(kinds.never_posted(json.dumps(p, default=str)))
 
     def test_captions_never_look_like_campaign_slots(self):
         for p in dropclub.plan():

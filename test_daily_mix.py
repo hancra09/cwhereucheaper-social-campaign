@@ -6,13 +6,17 @@ from pathlib import Path
 
 import daily_mix as D
 import campaign as C
+from cinematic import kinds as K
+
+# A made-up shop stands in for the names that are never posted about.
+K.NEVER_POSTED.add((10, K.fingerprint('hiddenshop')))
 
 SAMPLE = ('<div class="h3-deals tdl"><article class="h3-deal"><span class="ph"><img src="x"></span>'
           '<span class="save">R100.00 cheaper than usual</span><h3><a href="/o/a">Humble &amp; Mash Basket, Small</a></h3>'
           '<span class="pr"><strong>R149.00</strong><span>at Yuppiechef</span><span>usually R249.00</span></span>'
           '<small>Checked today, 13:42</small></article>'
-          '<article class="h3-deal"><span class="save">R5.00 cheaper than usual</span><h3><a href="/o/b">Woolworths thing</a></h3>'
-          '<span class="pr"><strong>R10.00</strong><span>at Woolworths</span><span>usually R15.00</span></span></article></div>')
+          '<article class="h3-deal"><span class="save">R5.00 cheaper than usual</span><h3><a href="/o/b">Hiddenshop thing</a></h3>'
+          '<span class="pr"><strong>R10.00</strong><span>at Hiddenshop</span><span>usually R15.00</span></span></article></div>')
 
 
 class DailyMix(unittest.TestCase):
@@ -63,7 +67,7 @@ class DailyMix(unittest.TestCase):
                     text = C.caption(item, service, tag)
                     self.assertTrue(C.has_tag(text, tag), (service, text))
                     self.assertTrue(C.campaign_posts([{'text': text}]), text)
-                    self.assertNotIn('woolworths', text.lower())
+                    self.assertFalse(K.never_posted(text))
 
     def test_tags_are_per_channel_and_within_the_limits(self):
         lib = D.library()
@@ -94,7 +98,7 @@ class DailyMix(unittest.TestCase):
         self.assertEqual(unsure['search'], 'Best specials in South Africa')
         self.assertEqual(unsure['tags']['facebook'], '#Specials #SouthAfrica')
         self.assertEqual(got['tags']['tiktok'], '#Specials #SaveMoney #WashingLiquid #SouthAfrica #CWhereUCheaper')
-        self.assertNotIn('oolworths', T.for_deals([{'name': 'Rice', 'shop': 'Woolworths'}])['tags']['instagram'])
+        self.assertNotIn('iddenshop', T.for_deals([{'name': 'Rice', 'shop': 'Hiddenshop'}])['tags']['instagram'])
 
     def test_retag_changes_only_search_words_and_tags(self):
         import retag_posts as R
@@ -118,7 +122,13 @@ class DailyMix(unittest.TestCase):
         self.assertIn('Pre-order', text)
         self.assertIn('/the-drop-club-sa/product/', text)
 
-    def test_parse_deals_skips_woolworths(self):
+    def test_names_never_posted_are_found_anywhere(self):
+        self.assertIn((10, 'e26419b5a92f37c7bdc7332b'), K.NEVER_POSTED)      # the real one must stay in the list
+        for words in ('Hiddenshop', "Hidden'shop Food", 'www.hiddenshop.co.za', 'MyHiddenshopDeal'):
+            self.assertTrue(K.never_posted('Rice 2kg', words), words)
+        self.assertFalse(K.never_posted('Hidden shop', 'Takealot', ''))
+
+    def test_parse_deals_skips_a_shop_never_posted(self):
         deals = D.parse_deals(SAMPLE)
         self.assertEqual(len(deals), 1)
         self.assertEqual(deals[0]['shop'], 'Yuppiechef')

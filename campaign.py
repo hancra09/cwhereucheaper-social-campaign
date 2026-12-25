@@ -22,7 +22,7 @@ SAST = dt.timezone(dt.timedelta(hours=2))
 START = dt.date(2026, 11, 8)
 LEGACY_END = dt.date(2026, 12, 7)
 ORIGIN = 'https://www.cwhereucheaper.co.za'
-REPO = 'hancra09/cwhereucheaper-social-campaign'
+REPO = os.environ.get('GITHUB_REPOSITORY', 'local/video-maker')      # the page this runs on
 ORG = '6aeef1646c3957c58fdd3b19'
 # Owner, 14 Dec 2026: YouTube removed from Buffer ("failing a lot and not doing very well");
 # Instagram replaces it (connected by the owner 14 Dec 2026, 14:04). Only connected channels belong
@@ -518,7 +518,7 @@ def upgrade_creative(now, *, only_slots=None):
 def apply_growth_test(now):
     """One approved controlled test; preserve post identities and recovery evidence."""
     import hashlib
-    media = 'https://raw.githubusercontent.com/hancra09/cwhereucheaper-social-campaign/refs/heads/growth-test-media-20261114/'
+    media = 'https://raw.githubusercontent.com/' + REPO + '/refs/heads/growth-test-media-20261114/'
     tests = [
       ('20261115-early', 'quiz.mp4', '79a7468cc1204996ef1de8d70c6c1018401e005408821d2f17bae59efe0e5262',
        'Which pack is cheaper per 100g?', 'Illustrative example: R30 for 500g is R6 per 100g; R42 for 600g is R7 per 100g. Did you pick the bigger pack?', '#UnitPrice #ShoppingTips #SouthAfrica #CwhereUcheaper'),

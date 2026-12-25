@@ -16,6 +16,8 @@ import lines  # noqa: E402
 import pick  # noqa: E402
 
 NOW = dt.datetime(2026, 12, 23, 15, 40, tzinfo=C.SAST)
+# A made-up shop stands in for the names that are never posted about.
+kinds.NEVER_POSTED.add((10, kinds.fingerprint('hiddenshop')))
 
 
 def card(name, price, shop, usual, below=10, when='checked today, 13:17', extra=''):
@@ -30,7 +32,7 @@ PAGE = ''.join([
     card('Colgate Triple Action Toothpaste', 'R33.25', 'Amazon.co.za', 'R45', 26),
     card('Selati White Sugar', 'R26.06', 'Amazon.co.za', 'R28.95', 10),
     card('Dualsense Red controller', 'R1 499.99', 'Hirsch&#x27;s', 'R1 699.99', 12),
-    card('Thing', 'R10', 'Woolworths', 'R20', 50),
+    card('Thing', 'R10', 'Hiddenshop', 'R20', 50),
     card('Colgate Total', 'R134', 'Takealot', 'R175', 23, extra='<b>R89.01 cheaper at Amazon.co.za, delivery included</b>'),
 ])
 

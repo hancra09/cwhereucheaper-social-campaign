@@ -50,11 +50,6 @@ class Film(unittest.TestCase):
         self.assertTrue(ask['total'].endswith('ask the shop if it delivers to you'))
         self.assertNotIn('checked', ask['total'])
 
-    def test_a_shop_we_may_not_read_is_not_opened(self):
-        import photos
-        for deal in ({'name': 'Kettle', 'shop': 'Mopani', 'photo': 'https://x/y.jpg', 'link': 'https://x/'}, {'name': 'Kettle', 'shop': 'X', 'photo': None, 'link': 'https://www.mopani.co.za/kettle'}):
-            self.assertEqual(list(photos.candidates(deal)), [])
-
     def test_every_deal_gets_its_own_true_words(self):
         said = lines.lines_for(self.deals()[:3])
         self.assertEqual(len({x[-20:] for x in said}), 3)
@@ -219,6 +214,11 @@ class Clock(unittest.TestCase):
 
 @unittest.skipUnless(importlib.util.find_spec('scipy') and importlib.util.find_spec('PIL'), 'picture tools not installed')
 class RealPhotos(unittest.TestCase):
+    def test_a_shop_we_may_not_read_is_not_opened(self):
+        import photos
+        for deal in ({'name': 'Kettle', 'shop': 'Mopani', 'photo': 'https://x/y.jpg', 'link': 'https://x/'}, {'name': 'Kettle', 'shop': 'X', 'photo': None, 'link': 'https://www.mopani.co.za/kettle'}):
+            self.assertEqual(list(photos.candidates(deal)), [])
+
     def test_a_box_the_cut_out_dropped_comes_back(self):
         """23 Dec 2026: the Colgate box behind the tube was cut away, only the tube was left."""
         import io

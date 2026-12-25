@@ -90,6 +90,11 @@ class _Results(HTMLParser):
             self.items[-1]['rest'] += data
 
 
+def never_posted(*words):
+    """The same rule as daily_mix.py and cinematic/pick.py, for this older maker too."""
+    return 'woolworths' in ' '.join(words).lower()
+
+
 def parse(html):
     """Return listings: name, shop, price, checked, regional."""
     if not re.search(r'\d+ of \d+ matching prices', re.sub(r'<[^>]+>', ' ', html)):
@@ -102,6 +107,8 @@ def parse(html):
         shop = re.search(r'\bat (.+?) · checked ((?:today|yesterday|\d{1,2} [A-Za-z]{3}),? \d{1,2}:\d{2})', rest)
         price = re.search(r'R\s?(\d[\d,]*\.\d{2})', rest)
         if not (item['name'] and shop and price):
+            continue
+        if never_posted(item['name'], shop.group(1)):
             continue
         value = float(price.group(1).replace(',', ''))
         fee = re.search(r'\+ R\s?(\d[\d ,]*(?:\.\d{2})?) delivery', rest)
@@ -208,7 +215,7 @@ def parse_quick(data):
                         'delivery': offer.get('delivery'),
                         'checked': f"{seen.day} {seen.strftime('%b')}, {seen.strftime('%H:%M')}",
                         'regional': False})
-    return [x for x in out if x['name'] and x['shop']]
+    return [x for x in out if x['name'] and x['shop'] and not never_posted(x['name'], x['shop'])]
 
 
 def live_enabled():
@@ -370,7 +377,7 @@ def parse_real_deals(html):
         shop, product, usual, now, _saving, cut_on = row[:6]
         name = ' '.join(product.split('\n')[0].split())
         usual_v, now_v = _rand(usual), _rand(now)
-        if not (shop and name and usual_v and now_v) or now_v >= usual_v:
+        if not (shop and name and usual_v and now_v) or now_v >= usual_v or never_posted(shop, name):
             continue
         gap = round(usual_v - now_v, 2)
         if gap < 10 or gap < usual_v * 0.05:
@@ -416,7 +423,7 @@ def spoken_name(name):
 
 
 SHOP_TAGS = {'pick n pay': '#PicknPay', 'checkers': '#Checkers', 'shoprite': '#Shoprite',
-             'woolworths': '#Woolworths', 'takealot': '#Takealot', 'makro': '#Makro', 'game': '#Game',
+             'takealot': '#Takealot', 'makro': '#Makro', 'game': '#Game',
              'clicks': '#Clicks', 'dis-chem': '#DisChem', 'amazon.co.za': '#AmazonSA', 'spar': '#Spar',
              "hirsch's": '#Hirschs', 'computer mania': '#ComputerMania', 'incredible': '#Incredible',
              'loot': '#Loot'}

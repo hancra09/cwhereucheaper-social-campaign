@@ -59,6 +59,16 @@ class CreativeSafety(unittest.TestCase):
   self.assertNotIn(':',story['title'])
   self.assertIsNone(deals.find_deal(dt.date(2026,12,2),'am',fetcher=lambda q:'<h3>x</h3>',now=now))
   self.assertIsNone(deals.find_deal(dt.date(2026,12,2),'am'))  # never live in unit tests
+ def test_older_maker_skips_the_same_shop_as_the_daily_films(self):
+  import deals
+  card='<h1>Prices</h1><p>9 of 9 matching prices, cheapest good match first.</p><h3>%s</h3><p>at %s · checked today, 06:49</p><b>R20.00</b><span>free delivery</span>'
+  self.assertEqual(len(deals.parse(card%('Rooibos Tea Bags 80s','Takealot'))),1)
+  self.assertEqual(deals.parse(card%('Rooibos Tea Bags 80s','Woolworths')),[])
+  quick={'groups':[{'name':'Rooibos Tea Bags 80s','offers':[{'shop':s,'price':20,'total':20,'seen':'2026-12-01 06:49'} for s in('Woolworths','Takealot')]}]}
+  self.assertEqual([x['shop'] for x in deals.parse_quick(quick)],['Takealot'])
+  row='<h1>Real specials this week</h1><table><tbody><tr><td>%s</td><td>Kettle 1.7L</td><td>R300</td><td>R200</td><td>33%%</td><td>03 Dec</td><td></td></tr></tbody></table>'
+  self.assertEqual(len(deals.parse_real_deals(row%'Takealot')),1)
+  self.assertEqual(deals.parse_real_deals(row%'Woolworths'),[])
  def test_real_special_reads_only_the_published_real_deals_table(self):
   import deals
   html=('<h1>Real specials this week</h1><table><thead><tr><th>Shop</th><th>Product</th></tr></thead><tbody>'

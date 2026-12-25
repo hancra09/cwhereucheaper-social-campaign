@@ -106,7 +106,7 @@ def data_card(deal):
     d.text((w / 2, 510), 'from ' + deal['shop'], font=A.font(54), fill=(20, 96, 180), anchor='ma')
     f, _, size = fit(d, deal['price_label'], 250, 800)
     d.text((w / 2, 610), deal['price_label'], font=f, fill=RED, anchor='ma')
-    facts, note = data_deal.panel(deal, data_deal.day_stamp(deal))
+    facts, _ = data_deal.panel(deal, data_deal.day_stamp(deal))
     f, _, _ = fit(d, facts[0], 48, 800)
     b = d.textlength(facts[0], font=f) / 2 + 44
     d.rounded_rectangle((w / 2 - b, 930, w / 2 + b, 1014), 42, fill=GOLD)
@@ -117,7 +117,7 @@ def data_card(deal):
         for r in rows:
             d.text((w / 2, y), r, font=f, fill=INK, anchor='ma')
             y += int(size * 1.3)
-    d.text((w / 2, h - 60), note.split(' · ')[0].capitalize(), font=A.font(30, False), fill=GREY, anchor='ma')
+    d.text((w / 2, h - 60), 'Price ' + data_deal.day_stamp(deal), font=A.font(30, False), fill=GREY, anchor='ma')
     out = Image.new('RGBA', (W, H))
     shadow = Image.new('RGBA', (W, H))
     ImageDraw.Draw(shadow).rounded_rectangle((66, 292, 1014, 1746), 52, fill=(0, 0, 0, 150))

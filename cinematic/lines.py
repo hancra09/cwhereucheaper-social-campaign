@@ -30,6 +30,7 @@ def saving(deal):
 def screen_name(name):
     """The shop's title without article numbers and double spaces."""
     name = re.sub(r'\s+-\s+(?=[A-Z\d-]*\d{3})[A-Z\d-]{5,}$', '', name)
+    name = re.sub(r'(\d ?(?:mm|cm|m|ml|l|kg|g)) size$', r'\1', name, flags=re.I)
     return re.sub(r'\s+', ' ', name).strip()
 
 

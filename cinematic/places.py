@@ -8,7 +8,7 @@ BASE = .95                              # the product stands at this height
 
 
 class Place(Stage):
-    widest, tallest = 2.7, 2.35
+    widest, tallest = 2.7, 2.05
 
     def deal(self, kind, options, price, seed=0, **_):
         self.rg = np.random.default_rng(seed + 9)
@@ -88,7 +88,7 @@ class Till(Place):
 
     def show(self, price):
         black = products.plastic((.012, .012, .014), .25)
-        led = products.glow((1, .26, .01), 2.0)
+        led = products.glow((1, .20, .004), 1.3)
         self.off = self.text('- - - -', .62, products.glow((1, .36, .02), 1.6), .004, .001, width=2.4)
         self.on = self.text(price, .92, led, .006, .002, width=2.55)
         # the display hangs on the front of the counter
@@ -137,7 +137,7 @@ class Market(Place):
     """A sunny stall: the product drops on an upturned crate, the price is chalked on a board."""
     exposure = -.62
     sky = (.5, .7, .95)
-    widest, tallest = 2.5, 2.3
+    widest, tallest = 2.5, 2.05
 
     def __init__(self, w, h, samples):
         super().__init__(w, h, samples)
@@ -231,7 +231,8 @@ class Market(Place):
         self.puffs(t)
         k = clamp((i - PRICE_HIT + 7) / 7)
         q = (i - PRICE_HIT) / FPS
-        self.board.location = (0, -2.14, lerp(-4.6, -.20, 1 - (1 - k) ** 2) + (.10 * math.exp(-6 * q) * math.sin(15 * q) if q > 0 else 0))
+        self.board.location = (0, -2.14, lerp(-4.6, .20, 1 - (1 - k) ** 2) + (.10 * math.exp(-6 * q) * math.sin(15 * q) if q > 0 else 0))
+        self.board.scale = (.90,) * 3           # high enough that the facts below never cover the price
         self.board.rotation_euler = (-.10, .04 * math.exp(-3 * max(0, q)) * math.sin(11 * max(0, q)), 0)
         self.walk(i, path, (0, -1.0, 1.5))
 
@@ -240,7 +241,7 @@ class Window(Place):
     """A shop window at night: the shutter rolls up, the product turns inside, the price lights up in neon."""
     exposure = .05
     sky = (.05, .06, .13)
-    widest, tallest = 2.4, 2.25
+    widest, tallest = 2.4, 2.02
 
     def __init__(self, w, h, samples):
         super().__init__(w, h, samples)
@@ -307,11 +308,11 @@ class Window(Place):
 
     def show(self, price):
         self.sign, self.power, w = self.neon(price, .92, (1, .10, .42), 2.9)
-        self.sign.location = (0, -1.72, .12)
-        clear_ = material('plate', (.010, .010, .014), Roughness=.10, Coat_Weight=1)
-        box((w + .5, .05, .98), (0, -1.60, .12), clear_, .04)
-        self.glow_ = self.area((0, -2.3, .15), (0, -4.5, -.6), 2.6, .5, 0, (1, .12, .42))
-        self.wash = self.area((0, -2.7, .15), (0, -1.4, .15), 2.6, .5, 0, (1, .12, .42))
+        self.sign.location, self.sign.scale = (0, -1.78, .53), (.90,) * 3       # high enough that the facts below never cover the price
+        clear_ = material('plate', (.008, .008, .011), Roughness=.62)
+        box((w * .90 + .42, .05, .86), (0, -1.66, .53), clear_, .04)
+        self.glow_ = self.area((0, -2.3, .50), (0, -4.5, -.6), 2.6, .5, 0, (1, .12, .42))
+        self.wash = self.area((0, -2.7, .50), (0, -1.4, .50), 2.6, .5, 0, (1, .12, .42))
         self.open_, self.open_power, _ = self.neon('OPEN', .85, (.10, .85, 1), 2.6)
 
     def lit(self, k):

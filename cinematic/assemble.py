@@ -91,6 +91,14 @@ def shaded():
     return im
 
 
+def veil():
+    """A soft dark top for the bright places, so the product's name reads on full shelves, trees and curtains."""
+    a = (np.clip((640 - np.arange(H)) / 340, 0, 1) * 185).astype(np.uint8)
+    im = Image.new('RGBA', (W, H), (0, 6, 18, 255))
+    im.putalpha(Image.fromarray(np.repeat(a[:, None], W, 1)))
+    return im
+
+
 def stamp(deal):
     t = dt.datetime.fromisoformat(deal['checked'])
     return f'checked {t.day} {t:%b}, {t:%H:%M}'
@@ -335,6 +343,8 @@ def main():
         first = (place_sounds.OPENING[place], words_for.count_words(deals))
     opening = Image.alpha_composite(shaded(), layer([(first[0], 124, True, (255, 255, 255), 2), (first[1], 64, True, GOLD, 2)], 1300))
     opening = Image.alpha_composite(opening, hook)
+    if place in place_sounds.OPENING:
+        hook = Image.alpha_composite(veil(), hook)
     talk, lines, STARTS, total = voice(plan)
     place_sounds.STARTS = STARTS
     make_sound = christmas if plan.get('setting') == 'gifts' else place_sounds.tune(place) or sound
@@ -358,8 +368,8 @@ def main():
                 else:           # the camera keeps creeping in while the voice finishes
                     z = 1 - .045 * (1 - math.exp(-(i - SHOT + 1) / 70))
                     f = still.resize((W, H), Image.BICUBIC, box=(W * (1 - z) / 2, H * (1 - z) * .55, W * (1 + z) / 2, H * z + H * (1 - z) * .55))
-                f.paste(badge, ((W - badge.width) // 2, 96), badge)
                 put(f, hook, 1)
+                f.paste(badge, ((W - badge.width) // 2, 96), badge)
                 a = ease((i - 2) / 9)
                 put(f, tops[d], a, (1 - a) * -30)
                 b = ease((i - PRICE_HIT - 5) / 10)

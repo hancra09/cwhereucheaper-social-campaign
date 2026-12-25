@@ -15,6 +15,7 @@ import soundfile as sf
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from scipy.signal import butter, fftconvolve, sosfilt
 
+import data_deal  # noqa: E402
 import lines as words_for  # noqa: E402
 import place_sounds  # noqa: E402
 
@@ -303,6 +304,11 @@ def main():
             tops.append(layer([(d['top'][0], 84, True, (255, 255, 255), 2), (d['top'][1], 50, True, GOLD, 2)], 270))
             bottoms.append(layer([(d['bottom'][0], 54, True, (255, 255, 255), 2)] + [(x, 34, False, SOFT, 2) for x in d['bottom'][1:]], 1462, 840, panel=True))
             continue
+        if d.get('data'):
+            facts, note = data_deal.panel(d, data_deal.day_stamp(d))
+            tops.append(layer([(d['amount'] + ' of data', 84, True, (255, 255, 255), 1), ('from ' + d['shop'], 54, True, GOLD, 1)], 258))
+            bottoms.append(layer([(facts[0], 50, True, (255, 255, 255), 1)] + [(x, 38, False, SOFT, 1) for x in facts[1:]] + [(note, 28, False, SOFT, 1)], 1462, 840, panel=True))
+            continue
         if d['options'].get('board'):    # a white photo board stands behind these words: smaller, on the calm dark panel
             tops.append(layer([(words_for.screen_name(d['name']), 52, True, (255, 255, 255), 2), ('at ' + d['shop'], 46, True, GOLD, 1)], 288, 840, panel=True))
         else:
@@ -317,16 +323,16 @@ def main():
         hook = layer([(own['hook'], 38, False, SOFT, 1)], 205)
         end = layer([(own['end'][0], 104, True, (255, 255, 255), 2), (own['end'][1], 76, True, GOLD, 2)] + [(x, 34, False, SOFT, 2) for x in own['end'][2:]], 800)
     else:
-        hook = layer([(f'{len(deals)} real price drops', 40, False, SOFT, 1)], 205)
+        hook = layer([(words_for.count_words(deals), 40, False, SOFT, 1)], 205)
         end = layer([('Check before', 118, True, (255, 255, 255), 1), ('you buy.', 118, True, GOLD, 1),
                      ('cwhereucheaper.co.za', 56, True, (255, 255, 255), 1),
                      (f'Prices checked before {day.day} {day:%b} and can change. AI voice.', 28, False, SOFT, 2)], 800)
-    first = own.get('open', deals[0]['top']) if own else (f'{len(deals)} real price drops', 'Below their usual price')
+    first = own.get('open', deals[0]['top']) if own else (words_for.count_words(deals), 'Real savings, checked by us' if any(d.get('data') for d in deals) else 'Below their usual price')
     if plan.get('setting') == 'gifts' and not own:
-        first = ('Merry Christmas!', f'{len(deals)} real price drops to unwrap')
+        first = ('Merry Christmas!', words_for.count_words(deals) + ' to unwrap')
     place = plan.get('setting') if not own else None
     if place in place_sounds.OPENING:
-        first = (place_sounds.OPENING[place], f'{len(deals)} real price drops')
+        first = (place_sounds.OPENING[place], words_for.count_words(deals))
     opening = Image.alpha_composite(shaded(), layer([(first[0], 124, True, (255, 255, 255), 2), (first[1], 64, True, GOLD, 2)], 1300))
     opening = Image.alpha_composite(opening, hook)
     talk, lines, STARTS, total = voice(plan)

@@ -35,6 +35,8 @@ def known(name):
 
 
 def candidates(deal):
+    if deal.get('data'):          # there is no pack to photograph, and network logos are not ours to use
+        return
     if any(x in (deal.get('shop', '') + ' ' + (deal.get('link') or '')).lower() for x in NOT_READ):
         return
     for url in (known(deal['name']), deal.get('photo')):

@@ -88,7 +88,7 @@ class Till(Place):
 
     def show(self, price):
         black = products.plastic((.012, .012, .014), .25)
-        led = products.glow((1, .36, .02), 3.4)
+        led = products.glow((1, .26, .01), 2.0)
         self.off = self.text('- - - -', .62, products.glow((1, .36, .02), 1.6), .004, .001, width=2.4)
         self.on = self.text(price, .92, led, .006, .002, width=2.55)
         # the display hangs on the front of the counter

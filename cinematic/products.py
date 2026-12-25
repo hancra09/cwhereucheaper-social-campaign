@@ -567,6 +567,63 @@ def photo(path, height=2.7, depth=.34, board=False):
     return [o]
 
 
+def data_phone(amount='5GB', lasts=''):
+    """A plain phone that shows how much data you get, with a SIM card twice its real size. No network's colours or logo."""
+    W, H = 1.34, 2.62
+    w, h = 720, 1440
+    im = Image.new('RGB', (1, h))
+    for y in range(h):
+        k = y / h
+        im.putpixel((0, y), tuple(int(a + (b - a) * k) for a, b in zip((14, 118, 190), (6, 20, 70))))
+    im = im.resize((w, h))
+    d = ImageDraw.Draw(im)
+    for i in range(5):                                   # signal bars
+        d.rounded_rectangle((w / 2 - 205 + i * 86, 560 - 62 * (i + 1), w / 2 - 143 + i * 86, 560), 16, fill=(255, 194, 58))
+    size = 300
+    while d.textlength(amount, font=ImageFont.truetype(FONT, size)) > w * .84:
+        size -= 6
+    d.text((w / 2, 760), amount, font=ImageFont.truetype(FONT, size), fill=(255, 255, 255), anchor='mm')
+    d.text((w / 2, 960), 'of data', font=ImageFont.truetype(FONT, 104), fill=(255, 255, 255), anchor='mm')
+    if lasts:
+        d.text((w / 2, 1130), lasts, font=ImageFont.truetype(FONT, 88), fill=(255, 194, 58), anchor='mm')
+    path = f'{TMP}/data_screen.png'
+    im.save(path)
+    lean = math.radians(-9)
+    screen = decal(path, W - .13, H - .13, (0, 0, 0), rough=.08)
+    m = screen.data.materials[0].node_tree
+    pic, b = next(n for n in m.nodes if n.type == 'TEX_IMAGE'), m.nodes['Principled BSDF']
+    m.links.new(pic.outputs[0], b.inputs['Emission Color'])
+    b.inputs['Emission Strength'].default_value = .85
+    phone = [box((W, .13, H), (0, .066, 0), material('frame', (.055, .060, .070), Metallic=.9, Roughness=.26), .064),
+             box((W - .05, .02, H - .05), (0, -.004, 0), glass(), .009), screen, cyl(.026, .006, (0, -.0165, H / 2 - .15), black(.1), (math.pi / 2, 0, 0), 0, 32)]
+    screen.location.y = -.0155
+    # the SIM: a cut corner, a gold chip with its lines
+    sw, sh, cut, t = .84, 1.10, .24, .05
+    edge = [(-sw / 2, -sh / 2), (sw / 2, -sh / 2), (sw / 2, sh / 2 - cut), (sw / 2 - cut, sh / 2), (-sw / 2, sh / 2)]
+    n = len(edge)
+    sim = mesh('sim', [(x, -t / 2, z) for x, z in edge] + [(x, t / 2, z) for x, z in edge],
+               [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, i + n, (i + 1) % n + n, (i + 1) % n) for i in range(n)], plastic((.86, .87, .88), .3), False)
+    r = sim.modifiers.new('b', 'BEVEL')
+    r.width, r.segments = .018, 4
+    gold, line = material('chip', (.95, .62, .20), Metallic=1, Roughness=.24), material('line', (.16, .09, .02), Roughness=.6)
+    y = -t / 2 - .008
+    card = [sim, box((.50, .018, .44), (0, y, -.16), gold, .008)]
+    card += [box((.17, .006, .012), (sx * .165, y - .010, -.16 + dz), line, 0) for sx in (-1, 1) for dz in (-.075, .075)]
+    card += [box((.012, .006, .44), (sx * .085, y - .010, -.16), line, 0) for sx in (-1, 1)]
+
+    def place(parts, rot, at):
+        e = bpy.data.objects.new('hold', None)
+        bpy.context.scene.collection.objects.link(e)
+        e.rotation_euler, e.location = rot, at
+        bpy.context.view_layer.update()
+        for o in parts:
+            o.matrix_world = e.matrix_world @ o.matrix_world
+        bpy.data.objects.remove(e)
+    place(phone, (lean, 0, math.radians(8)), (-.30, .10, H / 2 * math.cos(lean)))
+    place(card, (math.radians(-14), 0, math.radians(-14)), (.62, -.62, sh / 2 * math.cos(math.radians(14)) + .012))
+    return phone + card
+
+
 def build(kind, options):
     if kind in globals():
         return globals()[kind](**options)

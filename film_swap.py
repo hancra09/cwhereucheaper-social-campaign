@@ -19,6 +19,7 @@ import campaign as C
 import post_tags
 
 sys.path.insert(0, str(Path(__file__).parent / 'cinematic'))
+import data_deal  # noqa: E402
 import pick  # noqa: E402
 
 FIRST_VERSION = 20           # films are stored as video-creative-v20.mp4, v21, ... on the slot's release
@@ -41,14 +42,35 @@ def ledger_for(day):
 def film_item(plan, before):
     day = dt.date.fromisoformat(plan['day'])
     label = f'{day.day} {day:%b}'
-    lines = [f"{d['name']}: {d['price_label']} at {d['shop']}, usually {d['usual']}. {d['total']}." for d in plan['deals']]
+    lines = [data_deal.caption_line(d) if d.get('data') else f"{d['name']}: {d['price_label']} at {d['shop']}, usually {d['usual']}. {d['total']}."
+             for d in plan['deals']]
+    data = sum(bool(d.get('data')) for d in plan['deals'])
+    count = f"{len(plan['deals']) - data} real price drops" + (f' and {data} data deal' if data else '')
     dates = sorted({dt.datetime.fromisoformat(d['checked']).date() for d in plan['deals']})
     stamps = ' and '.join(f'{x.day} {x:%b}' for x in dates)
     real = [d['kind'] == 'photo' for d in plan['deals']]
     pictures = 'Product photos: the shops.' if all(real) else 'Pictures are shop photos or illustrations.' if any(real) else 'Pictures are illustrations.'
-    return {**before, 'title': f"{len(plan['deals'])} real price drops in South Africa ({label})",
+    return {**before, 'title': f'{count} in South Africa ({label})',
             'caption': '\n'.join(lines), **post_tags.for_deals(plan['deals']),
             'disclosure': f'Prices checked {stamps} and can change. {pictures} AI voice.'}
+
+
+def still_true(plan, deals):
+    """Every price in the film is still on our own pages: the shop deals on Savings, the data deal on Data deals."""
+    day = dt.date.fromisoformat(plan['day'])
+    shops = {**plan, 'deals': [d for d in plan['deals'] if not d.get('data')]}
+    return pick.still_true(shops, deals) and all(data_deal.still_true(d, day) for d in plan['deals'] if d.get('data'))
+
+
+def networks_before(day, weeks=8):
+    """The networks of the data deals on the last Saturdays, newest first."""
+    out = []
+    for k in range(1, weeks + 1):
+        if day - dt.timedelta(days=7 * k) < data_deal.FIRST:
+            break
+        _, ledger = ledger_for(day - dt.timedelta(days=7 * k))
+        out += [d['shop'] for d in ((ledger.get('film') or {}).get('plan') or {}).get('deals', []) if d.get('data')]
+    return out
 
 
 def make_plan(day, out, now):
@@ -60,9 +82,11 @@ def make_plan(day, out, now):
     used |= {pick.key({'name': n}) for n in SHOWN_BEFORE.get(day - dt.timedelta(days=1), [])}
     deals = pick.parse(pick.fetch(), now)
     current = (ledger.get('film') or {}).get('plan')
-    if current and current.get('look') == LOOK and pick.still_true(current, deals):
+    if current and current.get('look') == LOOK and still_true(current, deals):
         return None
-    plan = {'day': day.isoformat(), 'look': LOOK, 'setting': pick.setting_for(day), 'made': now.isoformat(), 'deals': pick.choose(deals, used, now)}
+    data = data_deal.choose(day, networks_before(day)) if data_deal.on(day) else None
+    chosen = pick.choose(deals, used, now, pick.COUNT - 1) + [data] if data else pick.choose(deals, used, now)
+    plan = {'day': day.isoformat(), 'look': LOOK, 'setting': pick.setting_for(day), 'made': now.isoformat(), 'deals': chosen}
     Path(out).write_text(json.dumps(plan, indent=2) + '\n')
     return plan
 
@@ -80,7 +104,7 @@ def swap(plan, video, now):
     if due < now + MIN_LEAD:
         raise SystemExit('Too close to 08:00 to change ' + tag + '; the planned video stays.')
     # The prices must still be on the page at the moment of the swap.
-    if not pick.still_true(plan, pick.parse(pick.fetch(), now)):
+    if not still_true(plan, pick.parse(pick.fetch(), now)):
         raise SystemExit('A price changed while the film was made; the planned video stays until the next run.')
     return put_in(tag, release, ledger, film_item(plan, ledger.get('content') or {}), video, {'plan': plan}, now)
 

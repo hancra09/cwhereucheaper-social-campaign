@@ -87,8 +87,9 @@ def for_deals(deals):
     else:
         search = 'Best specials in South Africa'
     kind = hashtag(types[0]) if types and types[0] else ''
-    shop = shop_tag(deals[0]['shop']) if deals else ''
+    data = '#DataDeals' if any(d.get('data') for d in deals) else ''        # Saturdays: people who search for data must find it
+    shop = data or (shop_tag(deals[0]['shop']) if deals else '')
     rows = {'instagram': ['#Specials', '#SaveMoney', kind, shop, '#SouthAfrica'],
-            'facebook': ['#Specials', kind, '#SouthAfrica'],
-            'tiktok': ['#Specials', '#SaveMoney', kind, '#SouthAfrica', '#CWhereUCheaper']}
+            'facebook': ['#Specials', data or kind, '#SouthAfrica'],
+            'tiktok': ['#Specials', data or '#SaveMoney', kind, '#SouthAfrica', '#CWhereUCheaper']}
     return {'search': search, 'question': 'Which one would you buy?', 'tags': {k: ' '.join(dict.fromkeys(x for x in v if x)) for k, v in rows.items()}}

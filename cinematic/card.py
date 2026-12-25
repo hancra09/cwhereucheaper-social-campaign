@@ -14,6 +14,7 @@ import soundfile as sf
 from PIL import Image, ImageDraw, ImageFilter
 
 import assemble as A
+import data_deal
 import lines as words_for
 import place_sounds
 
@@ -92,6 +93,39 @@ def deal_card(deal, photo):
     return out
 
 
+def data_card(deal):
+    """The same white card for the data deal of the week: how much, from whom, the price and what comes with it."""
+    w, h = 960, 1440
+    im = Image.new('RGBA', (w, h))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((0, 0, w - 1, h - 1), 48, fill=PAPER)
+    for i in range(5):                       # signal bars, drawn
+        d.rounded_rectangle((w / 2 - 170 + i * 72, 300 - 46 * (i + 1), w / 2 - 118 + i * 72, 300), 14, fill=(20, 96, 180))
+    f, _, size = fit(d, deal['amount'] + ' of data', 130, 840)
+    d.text((w / 2, 350), deal['amount'] + ' of data', font=f, fill=INK, anchor='ma')
+    d.text((w / 2, 510), 'from ' + deal['shop'], font=A.font(54), fill=(20, 96, 180), anchor='ma')
+    f, _, size = fit(d, deal['price_label'], 250, 800)
+    d.text((w / 2, 610), deal['price_label'], font=f, fill=RED, anchor='ma')
+    facts, note = data_deal.panel(deal, data_deal.day_stamp(deal))
+    f, _, _ = fit(d, facts[0], 48, 800)
+    b = d.textlength(facts[0], font=f) / 2 + 44
+    d.rounded_rectangle((w / 2 - b, 930, w / 2 + b, 1014), 42, fill=GOLD)
+    d.text((w / 2, 972), facts[0], font=f, fill=INK, anchor='mm')
+    y = 1056
+    for x in facts[1:]:
+        f, rows, size = fit(d, x, 42, 860, 2, False)
+        for r in rows:
+            d.text((w / 2, y), r, font=f, fill=INK, anchor='ma')
+            y += int(size * 1.3)
+    d.text((w / 2, h - 60), note.split(' · ')[0].capitalize(), font=A.font(30, False), fill=GREY, anchor='ma')
+    out = Image.new('RGBA', (W, H))
+    shadow = Image.new('RGBA', (W, H))
+    ImageDraw.Draw(shadow).rounded_rectangle((66, 292, 1014, 1746), 52, fill=(0, 0, 0, 150))
+    out.alpha_composite(shadow.resize((W // 4, H // 4)).filter(ImageFilter.GaussianBlur(7)).resize((W, H)))
+    out.alpha_composite(im, (60, 262))
+    return out
+
+
 def main():
     plan, photos, out = json.loads(Path(sys.argv[1]).read_text()), Path(sys.argv[2]), Path(sys.argv[3])
     deals = plan['deals']
@@ -101,7 +135,7 @@ def main():
     base.paste(badge, ((W - badge.width) // 2, 100), badge)
     first = 'Merry Christmas!' if plan.get('setting') == 'gifts' else "Today's price drops"
     cover = base.copy()
-    title = A.layer([(first, 116, True, PAPER, 2), (f'{len(deals)} real price drops', 62, True, GOLD, 1)], 330)
+    title = A.layer([(first, 116, True, PAPER, 2), (words_for.count_words(deals), 62, True, GOLD, 1)], 330)
     cover.paste(title, (0, 0), title)
     pics = [photos / f'{i}.png' for i in range(len(deals))]
     for i, p in enumerate(pics):             # all products together, so the first second already shows what is on offer
@@ -113,10 +147,15 @@ def main():
             k = min(330 / q.width, 262 / q.height)
             q = q.resize((round(q.width * k), round(q.height * k)), Image.LANCZOS)
             cover.paste(q, (290 - q.width // 2, y + 155 - q.height // 2), q)
+        elif deals[i].get('data'):
+            d.text((290, y + 128), deals[i]['amount'], font=A.font(100), fill=INK, anchor='mm')
+            d.text((290, y + 218), 'of data', font=A.font(40), fill=INK, anchor='mm')
         f, _, _ = fit(d, deals[i]['price_label'], 92, 430)
         d.text((720, y + 128), deals[i]['price_label'], font=f, fill=RED, anchor='mm')
-        d.text((720, y + 218), 'at ' + deals[i]['shop'], font=A.font(40), fill=INK, anchor='mm')
-    cards = [deal_card(x, p) for x, p in zip(deals, pics)]
+        where = ('from ' if deals[i].get('data') else 'at ') + deals[i]['shop']
+        f, _, _ = fit(d, where, 40, 430)
+        d.text((720, y + 218), where, font=f, fill=INK, anchor='mm')
+    cards = [data_card(x) if x.get('data') else deal_card(x, p) for x, p in zip(deals, pics)]
     end = A.layer([('Check before', 118, True, PAPER, 1), ('you buy.', 118, True, GOLD, 1), ('cwhereucheaper.co.za', 56, True, PAPER, 1),
                    (f'Prices checked before {day.day} {day:%b} and can change. AI voice.', 28, False, A.SOFT, 2)], 760)
     talk, said, starts, total = A.voice(plan)

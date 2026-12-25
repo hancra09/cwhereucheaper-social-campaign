@@ -10,6 +10,7 @@ import daily_mix as D
 import film_swap as F
 
 sys.path.insert(0, str(Path(__file__).parent / 'cinematic'))
+import data_deal  # noqa: E402
 import kinds  # noqa: E402
 import lines  # noqa: E402
 import pick  # noqa: E402
@@ -65,6 +66,7 @@ class Film(unittest.TestCase):
         self.assertEqual(lines.spoken_name('PlayStation 5 Dualsense Cosmic Red controller - 10234798'), 'PS5 Dualsense Cosmic Red controller')
         self.assertEqual(lines.spoken_name('20M Washer Hose Accessories compatible with Karcher K2 K3'), '20 metre Washer Hose')
         self.assertEqual(lines.spoken_name('Selati White Sugar 1Kg'), 'Selati White Sugar, 1 kilo')
+        self.assertEqual(lines.spoken_name('Moulinex 50gm Coffee Grinder - AR110830'), 'Moulinex 50 gram Coffee Grinder')
 
     def test_check_times_are_real_dates(self):
         by = {d['name']: d for d in self.deals()}
@@ -176,6 +178,74 @@ class Film(unittest.TestCase):
             self.swap(PAGE.replace('R42', 'R46'))
         with self.assertRaises(SystemExit):
             self.swap(now=dt.datetime(2026, 12, 24, 7, 50, tzinfo=C.SAST))
+
+
+def box(name='Capitec Connect 5GB', price='R45', day='24 December 2026', title='Cheapest 5GB for a week', lasts='7 days', more='<p>Also gives 50 minutes to any network.</p>'):
+    facts = [('Data you can use any time', '5GB'), ('Price for each GB', 'R9'), ('How long it lasts', lasts), ('What you need', 'A Capitec Connect SIM'), ('Price checked', day)]
+    return (f'<h2>{title}</h2><section class="win"><div class="dd-head"><p class="name">{name}</p><p class="cost">{price}</p></div><dl>'
+            + ''.join(f'<div><dt>{a}</dt><dd>{b}</dd></div>' for a, b in facts) + f'</dl>{more}<a class="go" href="#">See it</a></section>')
+
+
+class DataDeal(unittest.TestCase):
+    """One data deal a week, on Saturdays (owner's yes, 25 Dec 2026)."""
+    DAY = dt.date(2026, 12, 26)
+
+    def pages(self, **other):
+        return lambda gb, span: other.get(f'{span}{gb}', '') if other else box(title=f'Cheapest {gb}GB for a {span}')
+
+    def test_only_on_saturdays_from_the_first_date(self):
+        self.assertEqual(data_deal.choose(self.DAY, [], self.pages())['shop'], 'Capitec Connect')
+        for day in (dt.date(2026, 12, 19), dt.date(2026, 12, 27), dt.date(2027, 1, 1)):
+            self.assertIsNone(data_deal.choose(day, [], self.pages()))
+
+    def test_old_missing_or_unread_prices_are_left_out(self):
+        good = data_deal.parse(box(), 5, 'week')
+        self.assertTrue(data_deal.usable(good, self.DAY))
+        self.assertFalse(data_deal.usable(data_deal.parse(box(day='23 December 2026'), 5, 'week'), self.DAY))
+        self.assertFalse(data_deal.usable(data_deal.parse(box(name='Cell C 5GB'), 5, 'week'), self.DAY))
+        for bad in ('', box(day='soon'), box(price='Ask'), box(name='AirMobile 6GB, bought twice'), box(title='Cheapest 10GB for a week')):
+            self.assertIsNone(data_deal.parse(bad, 5, 'week'))
+
+    def test_a_different_network_each_week(self):
+        read = self.pages(week5=box(), month20=box('Pi by MTN 20GB', 'R199', title='Cheapest 20GB for a month'))
+        self.assertEqual(data_deal.choose(self.DAY, ['Capitec Connect'], read)['shop'], 'Pi by MTN')
+        self.assertEqual(data_deal.choose(self.DAY, ['Pi by MTN', 'Capitec Connect'], read)['shop'], 'Capitec Connect')
+        self.assertIsNone(data_deal.choose(self.DAY, ['Capitec Connect'], self.pages(week5=box())))
+
+    def test_a_changed_price_is_noticed(self):
+        deal = data_deal.parse(box(), 5, 'week')
+        self.assertTrue(data_deal.still_true(deal, self.DAY, self.pages(week5=box())))
+        for now in (box(price='R49'), box(lasts='3 days'), ''):
+            self.assertFalse(data_deal.still_true(deal, self.DAY, self.pages(week5=now)))
+
+    def test_words_are_true_and_complete(self):
+        deal = data_deal.parse(box(), 5, 'week')
+        plan = {'day': '2026-12-26', 'deals': pick.parse(PAGE, NOW)[:2] + [deal]}
+        item = F.film_item(plan, {})
+        self.assertEqual(item['title'], '2 real price drops and 1 data deal in South Africa (26 Dec)')
+        for part in ('Data: Capitec Connect 5GB, R45. Lasts 7 days.', '50 minutes to any network', 'Capitec Connect SIM needed', 'SIM cost not included', 'cwhereucheaper.co.za/data-deals'):
+            self.assertIn(part, item['caption'])
+        voice = lines.lines_for(plan['deals'])[2]
+        for part in ('Capitec Connect', '45 rand', '5 gigs for a week', '50 minutes', 'need their SIM'):
+            self.assertIn(part, voice)
+        shown = ' '.join(data_deal.panel(deal, data_deal.day_stamp(deal))[0])
+        for words in (item['caption'], voice, shown):          # some sellers are not in our comparison
+            self.assertEqual(words.lower().count('cheapest'), words.lower().count('we found'))
+            self.assertNotIn('usually R45', words)
+        self.assertEqual(lines.count_words(plan['deals']), '2 real price drops + 1 data deal')
+        for service, most in (('instagram', 5), ('facebook', 3), ('tiktok', 5)):
+            self.assertIn('#DataDeals', item['tags'][service].split())
+            self.assertLessEqual(len(item['tags'][service].split()), most)
+
+    def test_the_film_has_two_shop_deals_and_the_data_deal_or_three_shop_deals(self):
+        now = dt.datetime(2026, 12, 25, 15, 40, tzinfo=C.SAST)
+        page = PAGE
+        for read, kinds_ in ((box(), [False, False, True]), (box(day='20 December 2026'), [False] * 3)):
+            with patch.object(F, 'ledger_for', return_value=(None, {})), patch.object(pick, 'fetch', return_value=page), \
+                    patch.object(data_deal, 'NEEDS', [(5, 'week')]), patch.object(data_deal.urllib.request, 'urlopen') as web, patch.object(F.Path, 'write_text'):
+                web.return_value.__enter__.return_value.read.return_value = read.encode()
+                plan = F.make_plan(self.DAY, 'plan.json', now)
+            self.assertEqual([bool(d.get('data')) for d in plan['deals']], kinds_)
 
 
 class Clock(unittest.TestCase):

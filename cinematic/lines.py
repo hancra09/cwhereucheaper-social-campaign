@@ -3,7 +3,9 @@
 Nothing here is a stock line: every sentence is built from that deal's own checked facts."""
 import re
 
-UNITS = {'l': 'litre', 'lt': 'litre', 'ml': 'millilitre', 'kg': 'kilo', 'g': 'gram', 'm': 'metre', 'mm': 'millimetre', 'mah': 'milliamp hour'}
+import data_deal
+
+UNITS = {'l': 'litre', 'lt': 'litre', 'ml': 'millilitre', 'kg': 'kilo', 'g': 'gram', 'gm': 'gram', 'm': 'metre', 'mm': 'millimetre', 'mah': 'milliamp hour'}
 FILLER = re.compile(r'\b(stain removal|detergent|accessories|high potency|premium|value pack)\b', re.I)
 
 
@@ -27,7 +29,7 @@ def saving(deal):
 
 def screen_name(name):
     """The shop's title without article numbers and double spaces."""
-    name = re.sub(r'\s+-\s+[\d-]{5,}$', '', name)
+    name = re.sub(r'\s+-\s+(?=[A-Z\d-]*\d{3})[A-Z\d-]{5,}$', '', name)
     return re.sub(r'\s+', ' ', name).strip()
 
 
@@ -47,11 +49,17 @@ def spoken_name(name):
         if m.end() < len(m.string.rstrip()):         # '20 metre washer hose', but 'washing liquid, 3 litres'
             return f'{n} {u} '
         return f', {n} {u}' + ('' if n == '1' else 's')
-    name = re.sub(r'\b(\d+(?:\.\d+)?) ?(ml|lt|l|kg|g|mm|m|mah)\b', unit, name, count=1, flags=re.I)
+    name = re.sub(r'\b(\d+(?:\.\d+)?) ?(ml|lt|l|kg|gm|g|mm|m|mah)\b', unit, name, count=1, flags=re.I)
     # shouting brand names are read as words, short ones like OMO and PS5 too
     name = ' '.join(w.capitalize() if w.isupper() and len(w) > 4 else w for w in name.split())
     name = re.sub(r'\s*,[\s,]*', ', ', name).strip(' ,')
     return name
+
+
+def count_words(deals):
+    """'3 real price drops', or '2 real price drops + 1 data deal' on a Saturday."""
+    data = sum(bool(d.get('data')) for d in deals)
+    return f'{len(deals) - data} real price drops' + (f' + {data} data deal' if data else '')
 
 
 def lines_for(deals):
@@ -60,6 +68,9 @@ def lines_for(deals):
     for i, d in enumerate(deals):
         if d.get('say'):
             out.append(d['say'])
+            continue
+        if d.get('data'):
+            out.append(data_deal.say(d, money))
             continue
         n, shop, now, usual, less = spoken_name(d['name']), d['shop'], money(rand(d['price_label'])), money(rand(d['usual'])), saving(d)
         out.append((

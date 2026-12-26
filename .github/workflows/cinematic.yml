@@ -107,7 +107,7 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: plan
-      - run: python3 -c "import bpy" || (sudo apt-get update -qq || true; sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxkbcommon0 libsm6 libgl1 libegl1)
+      - run: python3 -c "import bpy" || bash install-packages.sh libxi6 libxxf86vm1 libxfixes3 libxkbcommon0 libsm6 libgl1 libegl1
       - run: python3 cinematic/film.py plan.json frames ${{ matrix.part }} 18 720 1280 24 | grep -v "Saved:"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -135,7 +135,7 @@ jobs:
         with:
           path: ~/.cache/cwuc-voice-assets
           key: cwuc-kokoro-model-files-v1.1-${{ runner.os }}-${{ runner.arch }}
-      - run: command -v ffmpeg || (sudo apt-get update -qq || true; sudo apt-get install -y -qq ffmpeg)
+      - run: command -v ffmpeg || bash install-packages.sh ffmpeg
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: plan

@@ -45,7 +45,7 @@ jobs:
         with:
           path: ~/.cache/cwuc-voice-assets
           key: cwuc-kokoro-model-files-v1.1-${{ runner.os }}-${{ runner.arch }}
-      - run: command -v ffmpeg || (sudo apt-get update -qq || true; sudo apt-get install -y -qq ffmpeg)
+      - run: command -v ffmpeg || bash install-packages.sh ffmpeg
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           pattern: frames-*

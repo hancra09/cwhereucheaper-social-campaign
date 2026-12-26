@@ -121,6 +121,30 @@ def swap_cut(tag, video, now):
     return put_in(tag, release, ledger, ledger['content'], video, {'cut': Path(video).name}, now)
 
 
+# Craig's test of 26 Dec 2026: these TikTok posts carry the "Promotional content" label. A new film keeps it.
+PROMOTIONAL_LABEL = {'20261227-early', '20261227-am', '20261227-pm', '20261228-am', '20261228-pm'}
+
+
+def edit_post(before, item, service, tag, public):
+    """Put the film in one post. The film and its prices matter more than the label, so it goes in without it if Buffer refuses."""
+    metadata = [C.native_metadata(service, item)]
+    if service == 'tiktok' and tag in PROMOTIONAL_LABEL:
+        metadata.insert(0, {'tiktok': {**metadata[0]['tiktok'], 'isBrandOrganic': True}})
+    while True:
+        meta = metadata.pop(0)
+        try:
+            result = C.buffer('mutation($input:EditPostInput!){editPost(input:$input){... on PostActionSuccess{post{' + C.POST_FIELDS + '}} ... on MutationError{message}}}',
+                              {'input': {'id': before['id'], 'text': C.caption(item, service, tag), 'assets': [{'video': {'url': public}}],
+                                         'metadata': meta}})['editPost']
+        except Exception:
+            if not metadata:
+                raise
+            result = {}
+        if result.get('post') or not metadata:
+            return result
+        print('::warning::' + tag + '/' + service + ': Buffer refused the promotional label; trying without it', flush=True)
+
+
 def put_in(tag, release, ledger, item, video, film, now):
     """Store the film on the slot's release and swap it into the scheduled posts. The first version is kept under "before_film"."""
     names = {a['name'] for a in release.get('assets', [])}
@@ -138,9 +162,7 @@ def put_in(tag, release, ledger, item, video, film, now):
         if not before or before['status'] != 'scheduled':
             print('SKIP: no scheduled post for ' + tag + '/' + service, flush=True)
             continue
-        result = C.buffer('mutation($input:EditPostInput!){editPost(input:$input){... on PostActionSuccess{post{' + C.POST_FIELDS + '}} ... on MutationError{message}}}',
-                          {'input': {'id': before['id'], 'text': C.caption(item, service, tag), 'assets': [{'video': {'url': public}}],
-                                     'metadata': C.native_metadata(service, item)}})['editPost']
+        result = edit_post(before, item, service, tag, public)
         after = result.get('post')
         if not after:
             raise RuntimeError('Buffer edit refused for ' + tag + '/' + service + ': ' + str(result.get('message')))

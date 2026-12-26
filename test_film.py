@@ -59,6 +59,27 @@ class Film(unittest.TestCase):
         plan = {'deals': [{'name': 'Gel Wax 125ml', 'price_label': 'R235', 'shop': 'Splush'}]}
         self.assertFalse(pick.still_true(plan, pick.parse(card('Gel Wax 125ml', 'R235', 'Splush', 'R270', 13, 'checked 26 Dec, 14:53'), now)))
 
+    def test_promotional_label_survives_a_new_film_and_never_blocks_one(self):
+        item, sent = {'title': 'T'}, []
+
+        def buffer(_, v, refuse=()):
+            meta = v['input']['metadata']
+            sent.append(meta)
+            if 'raise' in refuse and 'isBrandOrganic' in str(meta):
+                raise RuntimeError('unknown field')
+            return {'editPost': {'message': 'no'} if 'message' in refuse and 'isBrandOrganic' in str(meta) else {'post': {'id': 'x'}}}
+
+        ai = {'isAiGenerated': True}
+        for tag, service, refuse, want in (('20261227-early', 'tiktok', (), [{'tiktok': {**ai, 'isBrandOrganic': True}}]),
+                                           ('20261229-am', 'tiktok', (), [{'tiktok': ai}]),
+                                           ('20261227-early', 'facebook', (), [{'facebook': {'type': 'reel'}}]),
+                                           ('20261227-early', 'tiktok', ('raise',), [{'tiktok': {**ai, 'isBrandOrganic': True}}, {'tiktok': ai}]),
+                                           ('20261227-early', 'tiktok', ('message',), [{'tiktok': {**ai, 'isBrandOrganic': True}}, {'tiktok': ai}])):
+            sent.clear()
+            with patch.object(C, 'caption', return_value='c'), patch.object(C, 'buffer', side_effect=lambda q, v: buffer(q, v, refuse)):
+                self.assertEqual(F.edit_post({'id': 'x'}, item, service, tag, 'u'), {'post': {'id': 'x'}})
+            self.assertEqual(sent, want, (tag, service, refuse))
+
     def test_ask_the_shop_about_delivery_is_said(self):
         plain, ask = pick.parse(card('Kettle', 'R199', 'Takealot', 'R249') + card('Iron', 'R149', 'A Shop', 'R199', extra='<p>Ask this shop if it delivers to you</p>'), NOW)
         self.assertNotIn('ask the shop', plain['total'])

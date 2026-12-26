@@ -63,7 +63,7 @@ TYPES = [
 TEST_DAYS = ('20261227', '20261229')
 TEST_TAGS = {'tiktok': '#fyp #foryou #foryoupage #viral #fyp\u30b7',
              'instagram': '#love #instagood #instagram #photooftheday #beautiful',
-             'facebook': '#facebook #love #trending #photooftheday #viralvideo'}
+             'facebook': '#fyp #viral #reels #trending #love'}
 
 
 def in_test(tag):

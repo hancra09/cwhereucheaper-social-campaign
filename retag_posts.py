@@ -78,7 +78,7 @@ def retag(tag, now, write, first=''):
     for service, before, text in todo:
         result = C.buffer('mutation($input:EditPostInput!){editPost(input:$input){... on PostActionSuccess{post{' + C.POST_FIELDS + '}} ... on MutationError{message}}}',
                           {'input': {'id': before['id'], 'text': text, 'assets': [{'video': {'url': ledger['delivery_video']}}],
-                                     'metadata': C.native_metadata(service, item)}})['editPost']
+                                     'metadata': C.native_metadata(service, item, tag)}})['editPost']
         after = result.get('post')
         if not after:
             raise RuntimeError('Buffer edit refused for ' + tag + '/' + service + ': ' + str(result.get('message')))

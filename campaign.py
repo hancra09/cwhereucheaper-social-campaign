@@ -16,6 +16,7 @@ import urllib.request
 from content_factory import build_month, theme_for, validate_plan
 from entertainment import VERSION as ENTERTAINMENT_VERSION, episode_item, fingerprint, giveaway_item, is_giveaway_slot, select_opening
 from media_delivery import publish as publish_delivery
+import post_tags
 from daily_mix import MIX_FROM, mix_item, caption as mix_caption, LIBRARY_KINDS, EARLY_LEAD_HOURS, EARLY_LEAD_BY_DAY
 
 SAST = dt.timezone(dt.timedelta(hours=2))
@@ -419,11 +420,11 @@ def creative_asset(item, release, ledger, *, new_slot=False):
     return asset['browser_download_url'], metadata
 
 
-def native_metadata(service, item):
+def native_metadata(service, item, tag=''):
     if service == 'facebook':
         return {'facebook': {'type': 'reel'}}
     if service == 'tiktok':
-        return {'tiktok': {'isAiGenerated': True}}
+        return {'tiktok': {'isAiGenerated': True, **({'isBrandOrganic': True} if post_tags.in_test(tag) else {})}}
     if service == 'instagram':
         # Buffer's InstagramPostMetadataInput: type and shouldShareToFeed are required.
         return {'instagram': {'type': 'reel', 'shouldShareToFeed': True, 'isAiGenerated': True}}
@@ -492,7 +493,7 @@ def upgrade_creative(now, *, only_slots=None):
                     completed.add(service)
                     continue
                 result=buffer('mutation($input:EditPostInput!){editPost(input:$input){... on PostActionSuccess{post{'+POST_FIELDS+'}} ... on MutationError{message}}}',
-                    {'input':{'id':before['id'],'text':expected_text,'assets':[{'video':{'url':url}}], 'metadata':native_metadata(service,item)}})['editPost']
+                    {'input':{'id':before['id'],'text':expected_text,'assets':[{'video':{'url':url}}], 'metadata':native_metadata(service,item,tag)}})['editPost']
                 after=result.get('post')
                 if not after:raise RuntimeError('Creative edit refused: '+str(result.get('message')))
                 if any(after[k]!=before[k] for k in ('id','channelId','dueAt','status')):
@@ -557,7 +558,7 @@ def apply_growth_test(now):
         for service,before in current.items():
             expected=caption(item,service,tag)
             result=buffer('mutation($input:EditPostInput!){editPost(input:$input){... on PostActionSuccess{post{'+POST_FIELDS+'}} ... on MutationError{message}}}',
-              {'input':{'id':before['id'],'text':expected,'assets':[{'video':{'url':url}}], 'metadata':native_metadata(service,item)}})['editPost']
+              {'input':{'id':before['id'],'text':expected,'assets':[{'video':{'url':url}}], 'metadata':native_metadata(service,item,tag)}})['editPost']
             after=result.get('post')
             if not after: raise RuntimeError('Edit refused: '+tag+'/'+service+': '+str(result.get('message')))
             if any(after[k]!=before[k] for k in ('id','channelId','dueAt','status')) or after['text']!=expected or not any(a.get('source')==url for a in after.get('assets',[])):
@@ -711,7 +712,7 @@ def run(day, slot, *, now, immediate=False, preflight=False, request_item=None):
             save(release, ledger)
             # Facebook requires its native Reel type and does not accept the
             # TikTok/YouTube isAiGenerated input. AI narration is disclosed in text.
-            meta = native_metadata(service, item)
+            meta = native_metadata(service, item, tag)
             inp = {'channelId': channel, 'text': text, 'assets': [{'video': {'url': destination_video}}],
                 'metadata': meta, 'schedulingType': 'automatic', 'mode': 'shareNow' if immediate else 'customScheduled',
                 'needsApproval': False, 'aiAssisted': True}
@@ -839,7 +840,7 @@ def redo_delivery(now, *, limit=2, asset=REDO_ASSET, flag='delivery_redo', meta=
             text = caption(item, service, tag)
             result = buffer('mutation($input:EditPostInput!){editPost(input:$input){... on PostActionSuccess{post{' + POST_FIELDS + '}} ... on MutationError{message}}}',
                 {'input': {'id': before['id'], 'text': text, 'assets': [{'video': {'url': public}}],
-                           'metadata': native_metadata(service, item)}})['editPost']
+                           'metadata': native_metadata(service, item, tag)}})['editPost']
             after = result.get('post')
             if not after:
                 raise RuntimeError('Buffer edit refused for ' + tag + '/' + service + ': ' + str(result.get('message')))
@@ -886,7 +887,7 @@ def post_now(now, *, slot='early'):
     save(release, ledger)
     for service, channel in slot_channels(tag).items():
         inp = {'channelId': channel, 'text': caption(item, service, tag), 'assets': [{'video': {'url': public}}],
-               'metadata': native_metadata(service, item), 'schedulingType': 'automatic', 'mode': 'shareNow',
+               'metadata': native_metadata(service, item, tag), 'schedulingType': 'automatic', 'mode': 'shareNow',
                'needsApproval': False, 'aiAssisted': True}
         result = buffer('mutation($input:CreatePostInput!){createPost(input:$input){... on PostActionSuccess{post{' + POST_FIELDS + '}} ... on MutationError{message}}}', {'input': inp})['createPost']
         if 'post' not in result:
@@ -959,7 +960,7 @@ def refresh_media(now):
             before = matches[0]
             result = buffer('mutation($input:EditPostInput!){editPost(input:$input){... on PostActionSuccess{post{' + POST_FIELDS + '}} ... on MutationError{message}}}',
                 {'input': {'id': before['id'], 'assets': [{'video': {'url': url}}],
-                    'metadata': native_metadata(service, ledger.get('content') or {'title': ''})}})['editPost']
+                    'metadata': native_metadata(service, ledger.get('content') or {'title': ''}, tag)}})['editPost']
             after = result.get('post')
             if not after:
                 raise RuntimeError('Buffer media edit refused: ' + str(result.get('message')))

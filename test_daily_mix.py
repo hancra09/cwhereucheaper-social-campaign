@@ -107,6 +107,26 @@ class DailyMix(unittest.TestCase):
                 at = text.splitlines().index(e['question'])
                 self.assertRegex(text.splitlines()[at + 1], r'^(Link in bio\.|https://www\.cwhereucheaper\.co\.za/)')
 
+    def test_research_test_has_popular_tags_and_the_label_for_three_days_only(self):
+        import post_tags as T
+        for day in ('20261226', '20261227', '20261228', '20261229', '20261230'):
+            date = dt.datetime.strptime(day, '%Y%m%d').date()
+            for slot in ('early', 'am', 'pm'):
+                tag, item = f'{day}-{slot}', D.mix_item(date, slot, 'creative-v8')
+                if slot == 'early':
+                    item = {**item, **T.for_deals([{'name': 'OMO Auto Washing Liquid 3L', 'shop': 'Takealot'}])}
+                for service in ('instagram', 'facebook', 'tiktok'):
+                    text = C.caption(item, service, tag)
+                    test = '20261227' <= day <= '20261229'
+                    tags = re.findall(r'#\w+', text)
+                    self.assertEqual(tags, (T.TEST_TAGS if test else item['tags'])[service].split(), (tag, service))
+                    self.assertEqual(len(tags) == 5, test or len(item['tags'][service].split()) == 5)
+                    self.assertTrue(C.has_tag(text, tag))
+                    with patch.object(T, 'TEST_DAYS', ('0', '0')):       # only the hashtags differ
+                        usual = C.caption(item, service, tag)
+                    self.assertEqual(re.sub(r'#\w+', '', text).split(), re.sub(r'#\w+', '', usual).split())
+                    self.assertEqual('isBrandOrganic' in str(C.native_metadata(service, item, tag)), test and service == 'tiktok')
+
     def test_paper_lane_is_for_buyers_everywhere(self):
         for e in D.library()['paperlane']:
             self.assertNotIn('africa', (e['search'] + ' ' + ' '.join(e['tags'].values())).lower())

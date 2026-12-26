@@ -121,15 +121,11 @@ def swap_cut(tag, video, now):
     return put_in(tag, release, ledger, ledger['content'], video, {'cut': Path(video).name}, now)
 
 
-# Owner's test, 26 Dec 2026: these TikTok posts carry the "Promotional content" label. A new film keeps it.
-PROMOTIONAL_LABEL = {'20261227-early', '20261227-am', '20261227-pm', '20261228-am', '20261228-pm'}
-
-
 def edit_post(before, item, service, tag, public):
     """Put the film in one post. The film and its prices matter more than the label, so it goes in without it if Buffer refuses."""
-    metadata = [C.native_metadata(service, item)]
-    if service == 'tiktok' and tag in PROMOTIONAL_LABEL:
-        metadata.insert(0, {'tiktok': {**metadata[0]['tiktok'], 'isBrandOrganic': True}})
+    metadata = [C.native_metadata(service, item, tag)]
+    if 'isBrandOrganic' in str(metadata):
+        metadata.append(C.native_metadata(service, item))
     while True:
         meta = metadata.pop(0)
         try:

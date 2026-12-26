@@ -58,6 +58,22 @@ TYPES = [
 ]
 
 
+# Owner's research test, 26 Dec 2026: from 27 to 29 December every post carries its app's five most used hashtags instead of
+# its own, and TikTok posts also the "Promotional content" label. From 30 December everything is as before.
+TEST_DAYS = ('20261227', '20261229')
+TEST_TAGS = {'tiktok': '#fyp #foryou #foryoupage #viral #fyp\u30b7',
+             'instagram': '#love #instagood #instagram #photooftheday #beautiful',
+             'facebook': '#facebook #love #trending #photooftheday #viralvideo'}
+
+
+def in_test(tag):
+    return TEST_DAYS[0] <= tag[:8] <= TEST_DAYS[1]
+
+
+def test_tags(service, tag):
+    return TEST_TAGS.get(service, '') if in_test(tag) else ''
+
+
 def type_of(name):
     if NOT_THE_ITEM.search(name):
         return None

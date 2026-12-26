@@ -121,7 +121,7 @@ def swap_cut(tag, video, now):
     return put_in(tag, release, ledger, ledger['content'], video, {'cut': Path(video).name}, now)
 
 
-# Craig's test of 26 Dec 2026: these TikTok posts carry the "Promotional content" label. A new film keeps it.
+# Owner's test, 26 Dec 2026: these TikTok posts carry the "Promotional content" label. A new film keeps it.
 PROMOTIONAL_LABEL = {'20261227-early', '20261227-am', '20261227-pm', '20261228-am', '20261228-pm'}
 
 

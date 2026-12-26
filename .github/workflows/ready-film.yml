@@ -28,7 +28,7 @@ concurrency:
 jobs:
   swap:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 16
     env:
       BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
       GH_TOKEN: ${{ github.token }}
@@ -36,7 +36,29 @@ jobs:
       FILE: ${{ inputs.file }}
       SLOT: ${{ inputs.slot }}
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      # The 1.5 GB of finished videos stay out; daily_mix.py fetches only the one it needs. 26 Dec 2026: this
+      # download hung and held up every run, so a stuck one is stopped after 2 minutes and tried once more.
+      - id: code
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/mix-library/*
+            !/ready-films/*
+            /ready-films/${{ inputs.file }}
+      - if: steps.code.outcome != 'success'
+        timeout-minutes: 4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/mix-library/*
+            !/ready-films/*
+            /ready-films/${{ inputs.file }}
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.12'

@@ -1,8 +1,11 @@
 import datetime as dt
 import re
+import subprocess
+import tempfile
 import json
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import daily_mix as D
 import campaign as C
@@ -44,7 +47,7 @@ class DailyMix(unittest.TestCase):
             day, slot = when.split()
             day = dt.date.fromisoformat(day)
             self.assertEqual(D.mix_item(day, slot, 'v')['asset'], film['asset'])
-            self.assertTrue((D.LIBRARY_DIR / film['instead_of']).is_file())
+            self.assertTrue(D.in_library(film['instead_of']))
             if D.kind_for(day, slot) != 'susie':
                 later = day + dt.timedelta(days=2 * len(lib[D.kind_for(day, slot)]))
                 self.assertEqual(D.mix_item(later, slot, 'v')['asset'], film['instead_of'])
@@ -55,7 +58,28 @@ class DailyMix(unittest.TestCase):
         self.assertEqual(len(assets), len(set(assets)))
         self.assertEqual([e['ep'] for e in lib['susie']], list(range(1, len(lib['susie']) + 1)))
         for name in assets:
-            self.assertEqual((D.LIBRARY_DIR / name).read_bytes()[4:8], b'ftyp', name)
+            self.assertTrue(D.in_library(name), name)
+            if (D.LIBRARY_DIR / name).is_file():      # a run on GitHub has not downloaded them all
+                self.assertEqual((D.LIBRARY_DIR / name).read_bytes()[4:8], b'ftyp', name)
+
+    def test_a_video_that_was_not_downloaded_is_fetched(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root, films = Path(folder), Path(folder) / 'mix-library'
+            films.mkdir()
+            (films / 'a.mp4').write_bytes(b'\0\0\0\x18ftypmp42')
+            git = ['git', '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-C', folder]
+            for step in (['init', '-q'], ['add', '-f', '.'], ['commit', '-qm', 'x']):
+                subprocess.run(git + step, check=True)
+            (films / 'a.mp4').unlink()
+            D._names_in_repository.cache_clear()
+            try:
+                with patch.object(D, 'ROOT', root), patch.object(D, 'LIBRARY_DIR', films):
+                    self.assertTrue(D.in_library('a.mp4'))
+                    self.assertFalse(D.in_library('b.mp4'))
+                    self.assertEqual(D.library_file('a.mp4').read_bytes()[4:8], b'ftyp')
+                    self.assertFalse(D.library_file('b.mp4', tries=1).is_file())
+            finally:
+                D._names_in_repository.cache_clear()
 
     def test_captions_carry_slot_tag(self):
         for slot in ('early', 'am', 'pm'):

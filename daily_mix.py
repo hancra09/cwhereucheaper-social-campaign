@@ -7,6 +7,7 @@
 The 15:00 Drop Club posts stop from the same date (their videos now go out at 18:30).
 """
 import datetime as dt
+import functools
 import hashlib
 import html
 import json
@@ -30,6 +31,35 @@ EARLY_LEAD_HOURS = 19     # posts exist by mid-afternoon, so the cinematic film 
 EARLY_LEAD_BY_DAY = {dt.date(2026, 12, 25): 43}   # Christmas Day is ready by the afternoon of 23 Dec
 DEALS_COUNT = 5
 LIBRARY_KINDS = ('susie', 'dropclub', 'paperlane')
+
+
+@functools.lru_cache(maxsize=1)
+def _names_in_repository():
+    done = subprocess.run(['git', 'ls-files', LIBRARY_DIR.name], cwd=ROOT, capture_output=True, text=True, timeout=30)
+    return frozenset(Path(line).name for line in done.stdout.splitlines())
+
+
+def in_library(name):
+    """True for a video we keep, also when this run has not downloaded it."""
+    return (LIBRARY_DIR / name).is_file() or name in _names_in_repository()
+
+
+def library_file(name, tries=3, seconds=120):
+    """The video itself. A run on GitHub starts without the 1.5 GB library and fetches only the video it needs."""
+    path = LIBRARY_DIR / name
+    for attempt in range(1, tries + 1):
+        if path.is_file():
+            break
+        try:
+            data = subprocess.run(['git', 'cat-file', 'blob', f'HEAD:{LIBRARY_DIR.name}/{name}'], cwd=ROOT, check=True,
+                                  capture_output=True, timeout=seconds).stdout
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+            print(f'library: {name}: try {attempt} of {tries} failed ({type(error).__name__})', flush=True)
+            continue
+        path.parent.mkdir(exist_ok=True)
+        path.write_bytes(data)
+        print(f'library: fetched {name} ({len(data) / 1e6:.0f} MB)', flush=True)
+    return path
 
 
 def library():
@@ -62,16 +92,16 @@ def mix_item(day, slot, version):
     if kind == 'susie':
         ep = idx + 1
         entry = next((e for e in lib['susie'] if e['ep'] == ep), None)
-        if not entry or not (LIBRARY_DIR / entry['asset']).is_file():
+        if not entry or not in_library(entry['asset']):
             return {**base, 'title': f'Susie the Shopper episode {ep}', 'mix_hold': f'Susie episode {ep} is not made yet'}
     else:
         rows = lib[kind]
         entry = rows[(idx // 2) % len(rows)]
     # One date can have its own version of the film (owner, 23 Dec 2026: new openings). Repeats keep the library film.
     special = lib.get('one_day_films', {}).get(f'{day.isoformat()} {slot}')
-    if special and special['instead_of'] == entry['asset'] and (LIBRARY_DIR / special['asset']).is_file():
+    if special and special['instead_of'] == entry['asset'] and in_library(special['asset']):
         entry = {**entry, 'asset': special['asset']}
-    if not (LIBRARY_DIR / entry['asset']).is_file():
+    if not in_library(entry['asset']):
         return {**base, 'title': entry['title'], 'mix_hold': entry['asset'] + ' is not in mix-library yet'}
     return {**base, 'title': entry['title'], 'caption': entry['caption'], 'asset': entry['asset'],
             'beats': [(kind.upper(), entry['asset'])], 'script': kind + ' ' + entry['asset'],
@@ -193,7 +223,7 @@ def render_mix(item, tag, destination, work, *, fetch=None):
     meta = {'mix_kind': kind, 'creative_version': item['creative_version'], 'creative_policy': item['creative_policy'],
             'opening_asset': item.get('asset'), 'script_segments': [line for _, line in item['beats']]}
     if kind in LIBRARY_KINDS:
-        source = LIBRARY_DIR / item['asset']
+        source = library_file(item['asset'])
         data = source.read_bytes()
         assert data[4:8] == b'ftyp', 'Library video is not an MP4'
         destination.write_bytes(data)

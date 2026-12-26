@@ -2,9 +2,6 @@ name: Cloud video campaign
 run-name: Cloud video campaign ${{ inputs.dispatch_id }}
 
 on:
-  push:
-    paths:
-      - '.campaign-activate'
   schedule:
     - cron: '53 4 * * *'
     - cron: '23 9,15 * * *'
@@ -46,7 +43,7 @@ permissions:
   actions: write
 
 concurrency:
-  group: cwuc-campaign
+  group: light-runs-proof
   cancel-in-progress: false
 
 jobs:
@@ -97,6 +94,11 @@ jobs:
         with:
           path: ~/.cache/cwuc-voice-assets
           key: cwuc-kokoro-model-files-v1.1-${{ runner.os }}-${{ runner.arch }}
+      - name: Proof, only the needed files are here
+        run: |
+          du -sh . .git; ls
+          test ! -e mix-library && test ! -e ready-films
+          time python3 -c "import daily_mix as D; p=D.library_file(D.library()['susie'][8]['asset']); print(p.stat().st_size); assert p.read_bytes()[4:8]==b'ftyp'"
       - name: Check campaign safety guards
         run: |
           python3 -m unittest -q test_campaign.py test_creative.py test_response.py test_product_response.py test_comparison_response.py test_response_schedule.py test_daily_limit.py test_giveaway.py test_buffer_economy.py test_tiktok_search.py test_creative_3d.py test_dropclub.py test_daily_mix.py test_film.py test_install_packages.py > safety-fixture-output.log
@@ -135,10 +137,6 @@ jobs:
           if [[ "$EVENT_SCHEDULE" == '10 17 * * 0' ]]; then mode=review; fi
           if [[ "$mode" == smoke ]]; then export ALLOW_SMOKE=1; fi
           python3 campaign.py --mode "$mode" --request-topic "$REQUEST_TOPIC" --request-id "$REQUEST_ID" --request-subject "$REQUEST_SUBJECT" --request-origin "$REQUEST_ORIGIN"
-      - name: Start the cinematic film when GitHub skipped its schedule
-        if: always()
-        continue-on-error: true
-        run: python3 film_clock.py
       - name: Keep the test 3D video
         if: always() && (inputs.mode == 'test-3d' || inputs.mode == 'ad-video')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
@@ -146,3 +144,13 @@ jobs:
           name: test-3d
           path: test-3d/
           retention-days: 5
+
+  stuck:
+    runs-on: ubuntu-24.04
+    steps:
+      - id: code
+        continue-on-error: true
+        timeout-minutes: 1
+        run: sleep 200
+      - if: steps.code.outcome != 'success'
+        run: echo "second try starts, the first one ended as ${{ steps.code.outcome }}"

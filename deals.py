@@ -24,7 +24,7 @@ import urllib.parse
 import urllib.request
 from html.parser import HTMLParser
 
-from cinematic.kinds import never_posted
+from cinematic.kinds import never_posted, wrong_reading
 
 SITE = 'https://www.cwhereucheaper.co.za/'
 SAST = dt.timezone(dt.timedelta(hours=2))
@@ -141,12 +141,26 @@ def recent(checked, now):
     return False
 
 
+def read_at(checked, now):
+    """'today, 06:49' / '26 Dec, 14:53' -> when the price was read; None when unclear."""
+    m = re.match(r'(today|yesterday|\d{1,2} [a-z]{3}),? (\d{1,2}):(\d{2})', checked.lower())
+    if not m:
+        return None
+    if m.group(1) in ('today', 'yesterday'):
+        day = now.date() - dt.timedelta(days=m.group(1) == 'yesterday')
+    else:
+        day = dt.datetime.strptime(f'{m.group(1)} {now.year}', '%d %b %Y').date()
+        if day > now.date():
+            day = day.replace(year=now.year - 1)
+    return dt.datetime.combine(day, dt.time(int(m.group(2)), int(m.group(3))), SAST)
+
+
 def best_pair(listings, now, exclude=()):
     groups = {}
     for x in listings:
         k = key(x['name'])
         if (k and k not in exclude and not x['regional'] and recent(x['checked'], now)
-                and x.get('total') is not None):
+                and x.get('total') is not None and not wrong_reading(x['shop'], read_at(x['checked'], now))):
             groups.setdefault(k, []).append(x)
     best = None
     for items in groups.values():
@@ -398,7 +412,9 @@ def find_price_drop(day, slot, *, fetcher=None, now=None):
         fetcher = fetch_real_deals
     now = now or dt.datetime.now(SAST)
     try:
-        rows = [r for r in parse_real_deals(fetcher()) if len(r['name']) <= MAX_DROP_NAME]
+        # This table has no read time, so for a shop with known wrong readings the day after the repair has to be over.
+        rows = [r for r in parse_real_deals(fetcher()) if len(r['name']) <= MAX_DROP_NAME
+                and not wrong_reading(r['shop'], now - dt.timedelta(hours=26))]
     except Exception as error:
         print(f'REAL SPECIAL {day}-{slot}: unavailable ({type(error).__name__}); story bank used', flush=True)
         return None

@@ -59,6 +59,8 @@ def parse(page, now):
             continue
         if kinds.never_posted(words) or 'durban' in words.lower():
             continue
+        if kinds.wrong_reading(shop, when):
+            continue
         if re.search(r'cheaper at ', words):      # another shop beats it, so it is not the deal to show
             continue
         ends = re.split(r'\s+·\s+checked', total)[0]

@@ -1,4 +1,5 @@
 """Which model fits a deal name. Anything unclear gets a plain parcel, never a wrong product."""
+import datetime as dt
 import hashlib
 import re
 
@@ -53,6 +54,18 @@ def kind_for(name):
 
 # Shops and brands that are never posted about, kept as (length, fingerprint) of the name.
 NEVER_POSTED = {(10, 'e26419b5a92f37c7bdc7332b')}
+
+
+# 26 Dec 2026: our own readings of this shop were about 13% too low until the website was repaired, so a price
+# read before that time is never shown. Newer readings count as normal, so this ends by itself.
+SAST = dt.timezone(dt.timedelta(hours=2))
+WRONG_BEFORE = {'splush': dt.datetime(2026, 12, 26, 22, 0, tzinfo=SAST)}
+
+
+def wrong_reading(shop, read_at):
+    """True when we know this shop's price was read wrongly at that time."""
+    repaired = WRONG_BEFORE.get(re.sub(r'\.co\.za$', '', shop.strip().lower()))
+    return bool(repaired and (read_at is None or read_at < repaired))
 
 
 def fingerprint(name):

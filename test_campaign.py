@@ -405,3 +405,20 @@ class QuickPriceDeals(unittest.TestCase):
         found = deals.find_deal(now.date(), 'pm', fetcher=lambda q: listings, now=now)
         self.assertEqual(found['gap'], 15.0)
         deals.USED.clear()
+
+    def test_prices_we_know_we_read_wrongly_are_skipped_until_read_again(self):
+        import datetime as _dt
+        import deals
+        now = _dt.datetime(2026, 12, 27, 13, tzinfo=c.SAST)
+        row = lambda shop, price, seen: {'name': 'Gel Wax Finish Clear 125ml', 'shop': shop, 'price': price, 'total': price, 'checked': seen, 'regional': False}
+        other = row('Takealot', 270.0, 'today, 09:00')
+        for seen in ('26 Dec, 14:53', 'yesterday, 21:59'):
+            self.assertIsNone(deals.best_pair([row('Splush', 235.0, seen), other], now), seen)
+        self.assertEqual(deals.best_pair([row('Splush', 235.0, '27 Dec, 02:00'), other], now)[2], 35.0)
+        self.assertEqual(deals.best_pair([row('Makro', 235.0, '26 Dec, 14:53'), other], now)[2], 35.0)
+        table = ('<h1>Real specials this week</h1><table><tbody><tr><td>Splush</td><td>Finish Gel Wax 125ml</td><td>R270</td>'
+                 '<td>R235</td><td>13%</td><td>25 Dec</td></tr></tbody></table>')
+        deals.USED.clear()
+        self.assertIsNone(deals.find_price_drop(now.date(), 'early', fetcher=lambda: table, now=now))
+        self.assertIsNotNone(deals.find_price_drop(now.date(), 'early', fetcher=lambda: table, now=now + _dt.timedelta(days=1)))
+        deals.USED.clear()

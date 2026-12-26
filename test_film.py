@@ -47,6 +47,18 @@ class Film(unittest.TestCase):
         self.assertNotIn('Thing', names)
         self.assertNotIn('Colgate Total', names)
 
+    def test_prices_we_know_we_read_wrongly_are_skipped_until_read_again(self):
+        now = dt.datetime(2026, 12, 27, 4, 36, tzinfo=C.SAST)
+        for shop, when, kept in (('Splush', 'checked 26 Dec, 14:53', 0), ('Splush.co.za', 'checked yesterday, 21:59', 0),
+                                 ('Splush', 'checked yesterday, 22:00', 1), ('Splush', 'checked today, 01:10', 1),
+                                 ('Takealot', 'checked 26 Dec, 14:53', 1)):
+            self.assertEqual(len(pick.parse(card('Gel Wax 125ml', 'R235', shop, 'R270', 13, when), now)), kept, (shop, when))
+
+    def test_a_film_with_a_wrong_reading_is_not_true_any_more(self):
+        now = dt.datetime(2026, 12, 27, 4, 36, tzinfo=C.SAST)
+        plan = {'deals': [{'name': 'Gel Wax 125ml', 'price_label': 'R235', 'shop': 'Splush'}]}
+        self.assertFalse(pick.still_true(plan, pick.parse(card('Gel Wax 125ml', 'R235', 'Splush', 'R270', 13, 'checked 26 Dec, 14:53'), now)))
+
     def test_ask_the_shop_about_delivery_is_said(self):
         plain, ask = pick.parse(card('Kettle', 'R199', 'Takealot', 'R249') + card('Iron', 'R149', 'A Shop', 'R199', extra='<p>Ask this shop if it delivers to you</p>'), NOW)
         self.assertNotIn('ask the shop', plain['total'])

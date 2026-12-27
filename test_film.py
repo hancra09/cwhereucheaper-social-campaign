@@ -1,6 +1,7 @@
 import datetime as dt
 import importlib.util
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -47,12 +48,17 @@ class Film(unittest.TestCase):
         self.assertNotIn('Thing', names)
         self.assertNotIn('Colgate Total', names)
 
+    @patch.dict(kinds.WRONG_BEFORE, {'splush': dt.datetime(2026, 12, 26, 22, 0, tzinfo=kinds.SAST)})
     def test_prices_we_know_we_read_wrongly_are_skipped_until_read_again(self):
         now = dt.datetime(2026, 12, 27, 4, 36, tzinfo=C.SAST)
         for shop, when, kept in (('Splush', 'checked 26 Dec, 14:53', 0), ('Splush.co.za', 'checked yesterday, 21:59', 0),
                                  ('Splush', 'checked yesterday, 22:00', 1), ('Splush', 'checked today, 01:10', 1),
                                  ('Takealot', 'checked 26 Dec, 14:53', 1)):
             self.assertEqual(len(pick.parse(card('Gel Wax 125ml', 'R235', shop, 'R270', 13, when), now)), kept, (shop, when))
+
+    def test_splush_stays_out_until_its_repair_is_live(self):
+        now = dt.datetime(2026, 12, 28, 4, 36, tzinfo=C.SAST)
+        self.assertEqual(pick.parse(card('Gel Wax 125ml', 'R235', 'Splush', 'R270', 13, 'checked today, 01:10'), now), [])
 
     def test_a_film_with_a_wrong_reading_is_not_true_any_more(self):
         now = dt.datetime(2026, 12, 27, 4, 36, tzinfo=C.SAST)
@@ -132,6 +138,37 @@ class Film(unittest.TestCase):
         self.assertEqual(kinds.kind_for('20M Washer Hose Accessories compatible with Karcher K2')[0], 'hose')
         self.assertEqual(kinds.kind_for('Ingco Long Pruning Lopper, 725 mm Size')[0], 'lopper')
         self.assertEqual(kinds.kind_for('PlayStation 5 Dualsense Cosmic Red controller')[0], 'controller')
+
+    def test_a_part_or_another_thing_is_never_drawn_as_the_product(self):
+        """27 Dec 2026: R431 for a trigger handle was shown as a whole pressure washer."""
+        for name in ('KÄRCHER Pressure Washers Trigger', 'Karcher Pressure Washer Trigger Gun', 'Karcher Pressure Washer Detergent 1L', 'Air Fryer Paper 50 Pack',
+                     'Philips Air Fryer Basket', 'Moulinex 50gm Black Coffee & Spice Grinder - AR110830', 'Nespresso Coffee Machine', 'Coffee Table Oak',
+                     'Finish Dishwasher Tablets 30s', 'Rice Cooker 1.8L', 'Watering Can 10L', 'Washing Machine Cleaner', 'DualSense Charging Dock for Controller',
+                     'Kettlebell 8kg', 'Coffee Capsules 10 Pack Pods', 'Toothpaste Dispenser', 'Sugar Bowl', 'Washing Machine Drum Belt'):
+            self.assertEqual(kinds.kind_for(name)[0], 'parcel', name)
+        for name, kind in (('Karcher K 2 Premium Pressure Washer Black', 'pressure_washer'), ('Karcher K2 Pressure Cleaner', 'pressure_washer'), ('Samsung 8kg Front Loader Washing Machine', 'washer'),
+                           ('Philips 6.2L Air Fryer', 'air_fryer'), ('Russell Hobbs 1.7L Kettle', 'kettle'), ('10000mAh Portable Charger', 'power_bank'),
+                           ('OMO Stain Removal Auto Washing Powder Detergent with Comfort Freshness 3kg', 'bag'), ('Huletts Sunsweet Brown Sugar 2 Kg', 'bag'),
+                           ('OMO Stain Removal Auto Washing Liquid Detergent with Comfort Freshness 3L', 'jug'), ('Sunlight Dishwashing Liquid 750ml', 'jug'),
+                           ('Jacobs Kronung Instant Coffee 200g', 'jar'), ('VITATECH Vitamin C Tablets', 'pill_bottle'), ('Himalaya Mint Fresh Herbal Gel Toothpaste 75 ml', 'tube')):
+            self.assertEqual(kinds.kind_for(name)[0], kind, name)
+
+    def test_easily_misread_names_come_last(self):
+        for name in ('KÄRCHER Pressure Washers Trigger', 'RYOBI 18V Li-Ion Multi Purpose Tool', 'Bosch Cordless Drill', 'Air Fryer Liners'):
+            self.assertTrue(kinds.easily_misread(name), name)
+        for name in ('Samsung 470Lt French Door Refrigerator - RF49A5202B1/FA', 'Ryobi - Glue Gun In Carry Case - 80W', '10000mAh Portable Charger', 'Bosch 18V Drill Kit with 2 Batteries'):
+            self.assertFalse(kinds.easily_misread(name), name)
+        def deal(name, shop, price, usual):
+            return {'name': name, 'shop': shop, 'kind': 'parcel', 'options': {}, 'price_label': price, 'usual': usual, 'checked': NOW.isoformat()}
+        deals = [deal('RYOBI 18V Li-Ion Multi Purpose Tool', 'Amazon', 'R655', 'R899'), deal('Fridge', 'H', 'R900', 'R1900'), deal('Dryer', 'H', 'R399', 'R449'),
+                 deal('Powder', 'T', 'R119', 'R149'), deal('Sugar', 'Amazon', 'R44', 'R49')]
+        self.assertEqual([d['name'] for d in pick.choose(deals, set(), NOW)], ['Fridge', 'Dryer', 'Powder'])
+        self.assertEqual([d['name'] for d in pick.choose(deals, {'fridge', 'dryer'}, NOW)], ['RYOBI 18V Li-Ion Multi Purpose Tool', 'Powder', 'Sugar'])
+
+    def test_a_film_with_a_wrong_model_is_made_again(self):
+        self.assertFalse(pick.drawn_right({'deals': [{'name': 'KÄRCHER Pressure Washers Trigger', 'kind': 'pressure_washer'}]}))
+        self.assertTrue(pick.drawn_right({'deals': [{'name': 'KÄRCHER Pressure Washers Trigger', 'kind': 'photo'}, {'name': 'x', 'kind': 'data_phone', 'data': True},
+                                                    {'name': 'Karcher K 2 Premium Pressure Washer Black', 'kind': 'pressure_washer'}]}))
 
     def test_named_colour_is_used(self):
         self.assertEqual(kinds.kind_for('Karcher K 2 Premium Pressure Washer Black')[1]['color'], kinds.COLOURS['black'])
@@ -323,6 +360,19 @@ class RealPhotos(unittest.TestCase):
         import photos
         for deal in ({'name': 'Kettle', 'shop': 'Mopani', 'photo': 'https://x/y.jpg', 'link': 'https://x/'}, {'name': 'Kettle', 'shop': 'X', 'photo': None, 'link': 'https://www.mopani.co.za/kettle'}):
             self.assertEqual(list(photos.candidates(deal)), [])
+
+    def test_a_deal_with_no_picture_that_fits_is_skipped(self):
+        import photos
+        from PIL import Image
+        def deal(name, kind, price, usual, photo=True):
+            return {'name': name, 'shop': 'S', 'kind': kind, 'options': {}, 'price_label': price, 'usual': usual, 'photo': 'https://x/' + ('ok' if photo else 'no')}
+        plan = {'deals': [deal('Trigger', 'parcel', 'R431', 'R479', False), deal('Fridge', 'parcel', 'R900', 'R930'), deal('Vitamins', 'pill_bottle', 'R42', 'R49', False),
+                          {'name': 'Data', 'shop': 'N', 'data': True, 'kind': 'data_phone', 'options': {}}],
+                'spares': [deal('Case', 'parcel', 'R10', 'R20', False), deal('Lopper', 'lopper', 'R269', 'R280'), deal('Other', 'parcel', 'R1', 'R2')]}
+        with tempfile.TemporaryDirectory() as folder:
+            done = photos.dress(plan, folder, fetch=lambda u: u, cut=lambda raw: (Image.new('RGBA', (300, 300)), .9) if raw.endswith('ok') else None)
+        self.assertEqual([(d['name'], d['kind']) for d in done['deals']], [('Fridge', 'photo'), ('Lopper', 'photo'), ('Vitamins', 'pill_bottle'), ('Data', 'data_phone')])
+        self.assertNotIn('spares', done)
 
     def test_a_box_the_cut_out_dropped_comes_back(self):
         """23 Dec 2026: the Colgate box behind the tube was cut away, only the tube was left."""

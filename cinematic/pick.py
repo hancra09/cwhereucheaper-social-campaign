@@ -90,22 +90,38 @@ def choose(deals, used, now, count=COUNT):
     """Fresh, real drops: a mix of shops and products, nothing shown the day before."""
     fresh = [d for d in deals if now - dt.datetime.fromisoformat(d['checked']) < dt.timedelta(hours=36)
              and key(d) not in used and rand(d['price_label']) < rand(d['usual'])]
-    fresh.sort(key=lambda d: (d['kind'] == 'parcel', -saved(d)))
+    # An order, not a limit: names that are easily misread come last. A deal with no picture that fits is swapped in photos.py.
+    fresh.sort(key=lambda d: (kinds.easily_misread(d['name']), -saved(d)))
     out = []
-    for strict in (3, 2, 1, 0):
+    for strict, least in ((3, 20), (2, 20), (3, 0), (2, 0), (1, 0), (0, 0)):     # a clear saving counts more than a third shop
         for d in fresh:
+            if least and (saved(d) < least or kinds.easily_misread(d['name'])):
+                continue
             if len(out) == count:
                 break
             if d in out:
                 continue
             same_shop = sum(d['shop'] == o['shop'] for o in out)
-            same_kind = any(d['kind'] == o['kind'] and d['options'] == o['options'] for o in out)
+            same_kind = d['kind'] != 'parcel' and any(d['kind'] == o['kind'] and d['options'] == o['options'] for o in out)
             if (strict == 3 and (same_shop or same_kind)) or (strict == 2 and (same_shop > 1 or same_kind)) or (strict == 1 and same_kind):
                 continue
             out.append(d)
     if len(out) < count:
         raise SystemExit(f'Only {len(out)} proven deals today; the film is held and the planned video stays.')
     return sorted(out, key=lambda d: -saved(d))      # most rand saved opens the film
+
+
+def spares(deals, used, now, chosen):
+    """The other fresh drops, in the same order: photos.py takes one when a chosen deal has no picture that fits."""
+    taken = {key(d) for d in chosen}
+    fresh = [d for d in deals if now - dt.datetime.fromisoformat(d['checked']) < dt.timedelta(hours=36)
+             and key(d) not in used | taken and rand(d['price_label']) < rand(d['usual'])]
+    return sorted(fresh, key=lambda d: (kinds.easily_misread(d['name']), -saved(d)))
+
+
+def drawn_right(plan):
+    """False when a film shows a drawn model that doesn't fit the deal's name (any more)."""
+    return all(d.get('data') or d['kind'] == 'photo' or kinds.kind_for(d['name'])[0] == d['kind'] for d in plan['deals'])
 
 
 PLACES = ('till', 'studio', 'market', 'window')       # a new place every morning, in turn

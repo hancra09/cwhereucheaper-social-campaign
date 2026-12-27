@@ -13,7 +13,7 @@ KINDS = [
     (r'\bwasher dryer|washing machine|front loader', 'washer', {}),
     (r'\blopper\b', 'lopper', {}),
     (r'\bair ?fryer', 'air_fryer', {}),
-    (r'\bkettle', 'kettle', {}),
+    (r'\bkettle\b', 'kettle', {}),
     (r'\bpower ?bank|portable charger', 'power_bank', {}),
     (r'\b(dualsense|xbox|gamepad|wireless) .*controller', 'controller', {}),
     (r'\btoothpaste|colgate (triple|total|optic white|max)(?!.*brush)', 'tube', {}),
@@ -37,6 +37,37 @@ COLOURS = {'black': (.014, .015, .018), 'red': (.36, .008, .020), 'blue': (.010,
            'pink': (.70, .10, .30), 'purple': (.12, .03, .34), 'yellow': (.80, .42, .010), 'grey': (.16, .17, .19), 'silver': (.42, .43, .46)}
 
 
+# 27 Dec 2026: "KÄRCHER Pressure Washers Trigger", R431 for the trigger handle, was shown as a whole pressure washer.
+# So a drawn model needs a name that is only the product itself. One word for a part, an extra or another thing that
+# shares the word (coffee machine, dishwasher tablets, watering can) and nothing is drawn.
+ITSELF = re.compile(r'\bpressure (?:washer|cleaner)\b|\bportable charger\b|\bwashing machine\b|\bdishwashing liquid\b', re.I)
+SOMETHING_ELSE = re.compile(
+    r'\b(triggers?|guns?|handles?|grips?|brush(es)?|filters?|adapt[eo]rs?|connectors?|couplings?|valves?|seals?|o-?rings?|pumps?|belts?|motors?|elements?|'
+    r'switch(es)?|knobs?|doors?|drums?|trays?|baskets?|racks?|lids?|jugs?|bases?|remotes?|charg(ers?|ing)|docks?|batter(y|ies)|skins?|stickers?|decals?|straps?|'
+    r'sleeves?|pouch(es)?|parts?|trolleys?|paper|parchment|wands?|extensions?|pipes?|foam|detergents?|shampoo|cleaners?|descal\w*|mats?|pads?|wheels?|thumb\w*|'
+    r'machines?|makers?|cookers?|grinders?|plungers?|frothers?|mugs?|cups?|bowls?|tables?|openers?|dispensers?|squeezers?|bins?|pods?|watering|trash|garbage|'
+    r'rubbish|jerry|dishwashers?|toilets?|pools?|dentures?|scoops?|containers?|canisters?|toys?|costumes?|books?|cakes?|vinegar|noodles?|for (your|the|all)|fits?)\b', re.I)
+# Soaps are named after their job, so these words belong to them.
+SOAPS = re.compile(r'\b(detergents?|dishwashing|machines?)\b', re.I)
+
+
+# Easy to take for more than it is: a part or extra, or a battery tool whose name doesn't say if the battery is in the box.
+PART = re.compile(r'\b(triggers?|spares?|replacements?|accessor\w*|attachments?|nozzles?|lances?|compatible|liners?|covers?|cables?|adapt[eo]rs?|chargers?|'
+                  r'filters?|belts?|seals?|valves?|blades?|brackets?|for iphone)\b', re.I)
+
+
+def easily_misread(name):
+    battery_tool = re.search(r'\b\d\dV\b|\bcordless\b', name, re.I) and not re.search(r'batter|tool only|bare|\bkit\b', name, re.I)
+    return bool(battery_tool or PART.search(ITSELF.sub(' ', name)))
+
+
+def only_the_product(name, kind):
+    rest = ITSELF.sub(' ', name)
+    if kind in ('jug', 'bag') and re.search(r'\bwash|\blaundry|\bauto\b|softener', name, re.I):
+        rest = SOAPS.sub(' ', rest)
+    return not SOMETHING_ELSE.search(rest)
+
+
 def kind_for(name):
     for pattern, kind, options in CLEAR:
         if re.search(pattern, name, re.I):
@@ -44,6 +75,8 @@ def kind_for(name):
     if not NOT_THE_ITEM.search(name):
         for pattern, kind, options in KINDS:
             if re.search(pattern, name, re.I):
+                if not only_the_product(name, kind):
+                    return 'parcel', {}
                 if kind in ('pressure_washer', 'controller'):
                     named = [c for c in COLOURS if re.search(r'\b' + c + r'\b', name, re.I)]
                     if len(named) == 1:
@@ -56,10 +89,10 @@ def kind_for(name):
 NEVER_POSTED = {(10, 'e26419b5a92f37c7bdc7332b')}
 
 
-# 26 Dec 2026: our own readings of this shop were about 13% too low until the website was repaired, so a price
-# read before that time is never shown. Newer readings count as normal, so this ends by itself.
+# Since 25 Dec 2026 our own readings of this shop are about 13% too low (VAT left out), so none of its prices is shown
+# until the website's repair is live. Then put the time of the repair here: prices read after it count as normal.
 SAST = dt.timezone(dt.timedelta(hours=2))
-WRONG_BEFORE = {'splush': dt.datetime(2026, 12, 26, 22, 0, tzinfo=SAST)}
+WRONG_BEFORE = {'splush': dt.datetime(2099, 1, 1, tzinfo=SAST)}
 
 
 def wrong_reading(shop, read_at):

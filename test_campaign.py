@@ -406,6 +406,7 @@ class QuickPriceDeals(unittest.TestCase):
         self.assertEqual(found['gap'], 15.0)
         deals.USED.clear()
 
+    @patch.dict('cinematic.kinds.WRONG_BEFORE', {'splush': dt.datetime(2026, 12, 26, 22, 0, tzinfo=c.SAST)})
     def test_prices_we_know_we_read_wrongly_are_skipped_until_read_again(self):
         import datetime as _dt
         import deals

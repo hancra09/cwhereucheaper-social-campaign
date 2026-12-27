@@ -82,11 +82,12 @@ def make_plan(day, out, now):
     used |= {pick.key({'name': n}) for n in SHOWN_BEFORE.get(day - dt.timedelta(days=1), [])}
     deals = pick.parse(pick.fetch(), now)
     current = (ledger.get('film') or {}).get('plan')
-    if current and current.get('look') == LOOK and still_true(current, deals):
+    if current and current.get('look') == LOOK and still_true(current, deals) and pick.drawn_right(current):
         return None
     data = data_deal.choose(day, networks_before(day)) if data_deal.on(day) else None
     chosen = pick.choose(deals, used, now, pick.COUNT - 1) + [data] if data else pick.choose(deals, used, now)
-    plan = {'day': day.isoformat(), 'look': LOOK, 'setting': pick.setting_for(day), 'made': now.isoformat(), 'deals': chosen}
+    plan = {'day': day.isoformat(), 'look': LOOK, 'setting': pick.setting_for(day), 'made': now.isoformat(), 'deals': chosen,
+            'spares': pick.spares(deals, used, now, chosen)}
     Path(out).write_text(json.dumps(plan, indent=2) + '\n')
     return plan
 

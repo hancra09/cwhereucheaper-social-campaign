@@ -18,6 +18,8 @@ import numpy as np
 from PIL import Image, ImageFilter
 from scipy import ndimage
 
+from pick import saved
+
 HERE = Path(__file__).parent
 SEE_THROUGH = {'lopper', 'hose'}          # open shapes: no loose water drops in the gaps
 NOT_READ = ('mopani',)                    # their terms forbid automatic reading (owner's yes, 24 Dec 2026): use the drawn model
@@ -122,27 +124,44 @@ def cut_out(raw):
     return out, fill
 
 
+def picture(deal, path, fetch, cut):
+    """Give the deal its real photo. False when there is none we can trust."""
+    for url in candidates(deal):
+        try:
+            done = cut(fetch(url))
+        except Exception as e:  # noqa: BLE001 - no picture is fine; a wrong one is not
+            print('picture skipped:', deal['name'][:40], type(e).__name__, e)
+            continue
+        if not done:
+            print('picture not clear enough:', deal['name'][:40])
+            continue
+        im, fill = done
+        im.save(path)
+        deal['dry'] = fill < .62 or bool(im.info.get('board')) or deal['kind'] in SEE_THROUGH
+        deal['model'], deal['kind'], deal['options'] = deal['kind'], 'photo', {'path': str(path), **({'board': True} if im.info.get('board') else {})}
+        deal['plinth'] = 1.2
+        return True
+    return False
+
+
 def dress(plan, folder, fetch=get, cut=cut_out):
+    """A deal without a real photo keeps its drawn model. One with neither is skipped: the next proven deal takes its place."""
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
+    spares, replaced = plan.pop('spares', []), False
     for i, deal in enumerate(plan['deals']):
-        for url in candidates(deal):
-            try:
-                done = cut(fetch(url))
-            except Exception as e:  # noqa: BLE001 - no picture is fine; a wrong one is not
-                print('picture skipped:', deal['name'][:40], type(e).__name__, e)
-                continue
-            if not done:
-                print('picture not clear enough:', deal['name'][:40])
-                continue
-            im, fill = done
-            path = folder / f'{i}.png'
-            im.save(path)
-            deal['dry'] = fill < .62 or bool(im.info.get('board')) or deal['kind'] in SEE_THROUGH
-            deal['model'], deal['kind'], deal['options'] = deal['kind'], 'photo', {'path': str(path), **({'board': True} if im.info.get('board') else {})}
-            deal['plinth'] = 1.2
-            break
+        path = folder / f'{i}.png'
+        if not picture(deal, path, fetch, cut) and deal['kind'] == 'parcel':
+            while spares:
+                other = spares.pop(0)
+                if picture(other, path, fetch, cut) or other['kind'] != 'parcel':
+                    print('no picture fits', deal['name'][:40], '- instead:', other['name'][:40])
+                    plan['deals'][i] = deal = other
+                    replaced = True
+                    break
         print(deal['name'][:50], '->', deal['kind'])
+    if replaced:        # most rand saved still opens the film; a data deal still closes it
+        plan['deals'].sort(key=lambda d: (bool(d.get('data')), 0 if d.get('data') else -saved(d)))
     return plan
 
 

@@ -110,6 +110,11 @@ def mix_item(day, slot, version):
             'disclosure': entry.get('disclosure', '')}
 
 
+# Owner, 27 Dec 2026: Facebook and TikTok captions ask people to follow. Every Susie caption already does, in its own words.
+FOLLOW = 'Follow us for new deals every morning.'
+FOLLOW_FROM = '20261227-pm'
+
+
 def caption(item, service, tag):
     kind = item['mix_kind']
     disclosure = item.get('disclosure') or {
@@ -120,6 +125,8 @@ def caption(item, service, tag):
     own = (item.get('tags') or {}).get(service)
     hashtags = post_tags.test_tags(service, tag) or own or item['hashtags']
     words = item['caption'] + ('\n' + item['question'] if own and item.get('question') else '')      # one easy question for the comments
+    if service in ('facebook', 'tiktok') and kind != 'susie' and tag >= FOLLOW_FROM:
+        words += '\n' + FOLLOW
     if service == 'tiktok':
         return f"{item['search']}\n{item['title']}\n\n{words}\nLink in bio.\n{disclosure} {hashtags} (ref {tag})"
     # No #fragment: the slot tag must end the link (audits match 'utm_content=<tag>' at a word end).

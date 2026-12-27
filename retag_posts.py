@@ -35,9 +35,9 @@ def new_item(tag, ledger, first=''):
 
 
 def words_kept(old, new, title, question=''):
-    """From the title on, every word is the same apart from the hashtags and the question. Before it stands one search line at most."""
+    """From the title on, every word is the same apart from the hashtags, the question and the "Follow us" line. Before it stands one search line at most."""
     def body(text):
-        return [' '.join(w for w in line.split() if not w.startswith('#')) for line in text.splitlines() if line.strip() and line != question]
+        return [' '.join(w for w in line.split() if not w.startswith('#')) for line in text.splitlines() if line.strip() and line not in (question, D.FOLLOW)]
     a, b = body(old), body(new)
     return title in a[:2] and title in b[:2] and a[a.index(title):] == b[b.index(title):]
 

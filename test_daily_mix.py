@@ -127,6 +127,22 @@ class DailyMix(unittest.TestCase):
                     self.assertEqual(re.sub(r'#\w+', '', text).split(), re.sub(r'#\w+', '', usual).split())
                     self.assertEqual('isBrandOrganic' in str(C.native_metadata(service, item, tag)), test and service == 'tiktok')
 
+    def test_facebook_and_tiktok_ask_once_to_follow(self):
+        for day in range(27, 32):
+            for slot in ('early', 'am', 'pm'):
+                tag, item = f'202612{day}-{slot}', D.mix_item(dt.date(2026, 12, day), slot, 'creative-v8')
+                item = {'question': 'Which one would you buy?', **item, 'tags': item.get('tags') or {'facebook': '#A', 'tiktok': '#A', 'instagram': '#A'}}
+                for service in ('instagram', 'facebook', 'tiktok'):
+                    lines = C.caption(item, service, tag).splitlines()
+                    ours = service != 'instagram' and slot != 'am' and tag != '20261227-early'
+                    self.assertEqual(lines.count(D.FOLLOW), int(ours), (tag, service))
+                    if ours:
+                        at = lines.index(D.FOLLOW)
+                        self.assertEqual(lines[at - 1], item['question'])
+                        self.assertRegex(lines[at + 1], r'^(Link in bio\.|https://www\.cwhereucheaper\.co\.za/)')
+        for e in D.library()['susie']:
+            self.assertIn("Follow so you don't miss the next one", e['caption'])
+
     def test_paper_lane_is_for_buyers_everywhere(self):
         for e in D.library()['paperlane']:
             self.assertNotIn('africa', (e['search'] + ' ' + ' '.join(e['tags'].values())).lower())

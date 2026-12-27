@@ -27,7 +27,7 @@ FIRST_FILM = dt.date(2026, 12, 24)   # 23 Dec has the film the owner approved on
 SHOWN_BEFORE = {dt.date(2026, 12, 23): ['Karcher K 2 Premium Pressure Washer Black',
                                         'OMO Stain Removal Auto Washing Liquid Detergent with Comfort Freshness 3L'],
                 # The corrected film, posted by hand: the first one showed a whole washer for the price of its trigger.
-                dt.date(2026, 12, 27): ['Wahl Cutek Professional 2000 Watt Hair Dryer - 5439-216']}
+                dt.date(2026, 12, 27): ['Ryobi - Glue Gun In Carry Case - 80W', 'Huletts Sunsweet Brown Sugar 2 Kg']}
 MIN_LEAD = dt.timedelta(minutes=20)
 LOOK = 2                     # real product photos and a voice that names each deal (owner, 23 Dec 2026)
 
@@ -75,6 +75,17 @@ def networks_before(day, weeks=8):
     return out
 
 
+def shown_before(day, days=7):
+    """Kinds of product in the films of the last days (owner, 27 Dec 2026: "we did the hair dryer already")."""
+    names = []
+    for k in range(1, days + 1):
+        date = day - dt.timedelta(days=k)
+        names += SHOWN_BEFORE.get(date, [])
+        if date >= FIRST_FILM:
+            names += [d['name'] for d in ((ledger_for(date)[1].get('film') or {}).get('plan') or {}).get('deals', []) if not d.get('data')]
+    return {pick.kinds.thing(n) for n in names}
+
+
 def make_plan(day, out, now):
     if day < FIRST_FILM:
         return None
@@ -87,9 +98,10 @@ def make_plan(day, out, now):
     if current and current.get('look') == LOOK and still_true(current, deals) and pick.drawn_right(current):
         return None
     data = data_deal.choose(day, networks_before(day)) if data_deal.on(day) else None
-    chosen = pick.choose(deals, used, now, pick.COUNT - 1) + [data] if data else pick.choose(deals, used, now)
+    recent = shown_before(day)
+    chosen = pick.choose(deals, used, now, pick.COUNT - (1 if data else 0), recent) + ([data] if data else [])
     plan = {'day': day.isoformat(), 'look': LOOK, 'setting': pick.setting_for(day), 'made': now.isoformat(), 'deals': chosen,
-            'spares': pick.spares(deals, used, now, chosen)}
+            'spares': pick.spares(deals, used, now, chosen, recent)}
     Path(out).write_text(json.dumps(plan, indent=2) + '\n')
     return plan
 

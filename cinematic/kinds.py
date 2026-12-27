@@ -56,9 +56,37 @@ PART = re.compile(r'\b(triggers?|spares?|replacements?|accessor\w*|attachments?|
                   r'filters?|belts?|seals?|valves?|blades?|brackets?|for iphone)\b', re.I)
 
 
+# What a viewer would call it, whatever the brand or size: two of the same within a week feel like the same film.
+THINGS = [
+    ('pressure washer', r'pressure (washer|cleaner)|k[aä]rcher|washer hose'), ('garden cutter', r'lopper|pruner|pruning|secateur|shears|hedge trimmer'),
+    ('hair dryer', r'hair ?dryer'), ('hair styler', r'straightener|curling|hair ?styler'), ('shaver', r'clippers?|shavers?|razors?|trimmer'),
+    ('laundry', r'washing (liquid|powder)|laundry|fabric (softener|conditioner)|auto(matic)? (washing )?(liquid|powder)|stain remov'),
+    ('dishwashing', r'dish ?wash(ing|er) (liquid|tablets|powder)'), ('dishwasher', r'dishwasher'), ('toothpaste', r'toothpaste|colgate'),
+    ('vitamins', r'vitamins?|supplement|ashwagandha|capsules'), ('fridge', r'fridge|refrigerator|freezer'),
+    ('washing machine', r'washing machine|front loader|top loader|washer dryer|tumble dryer'), ('air fryer', r'air ?fryer'), ('kettle', r'kettle'),
+    ('toaster', r'toaster'), ('microwave', r'microwave'), ('grinder', r'grinder|\bmill\b'), ('blender', r'blender|mixer|food processor'), ('coffee', r'coffee'),
+    ('vacuum', r'vacuum'), ('iron', r'steam iron|\biron\b'), ('cooling', r'\bfans?\b|air ?con'), ('heater', r'heater'), ('tv', r'\btv\b|television'),
+    ('gaming', r'dualsense|xbox|playstation|nintendo|gamepad|controller'), ('earphones', r'headphones?|ear ?buds?|earphones?|headset'), ('speaker', r'speaker|soundbar'),
+    ('power bank', r'power ?bank|portable charger'), ('laptop', r'laptop|notebook|chromebook'), ('phone', r'smart ?phone|galaxy [asz]\d|iphone'), ('watch', r'watch'),
+    ('nappies', r'nappies|nappy|diapers?'), ('wipes', r'wipes'), ('sugar', r'sugar'), ('rice', r'\brice\b'), ('cooking oil', r'(cooking|sunflower|canola|olive) oil'),
+    ('maize meal', r'maize|mealie'), ('tea', r'\btea\b|rooibos'), ('milk', r'\bmilk\b'), ('pet food', r'(dog|cat|pet) food'), ('drinks', r'energy drink|cool ?drink|\bjuice\b|\bcola\b'),
+    ('sunscreen', r'sun ?screen'), ('hair wash', r'shampoo'), ('skin care', r'lotion|\bcream\b|serum'), ('fragrance', r'perfume|deodorant|parfum|cologne'),
+    ('shoes', r'shoes?|sneakers?|sandals?'), ('bag', r'backpack|school bag|handbag'), ('lunch box', r'lunch ?box'), ('cooler', r'cooler box'), ('gazebo', r'gazebo|\btents?\b'),
+    ('glue gun', r'glue gun'), ('multi tool', r'multi[ -]?(purpose |function )?tool'), ('drill', r'\bdrill'), ('braai', r'braai'), ('hose', r'\bhose\b'),
+]
+
+
+def thing(name):
+    return next((what for what, words in THINGS if re.search(words, name, re.I)), re.sub(r'[^a-z0-9]+', ' ', name.lower()).strip())
+
+
 def easily_misread(name):
-    battery_tool = re.search(r'\b\d\dV\b|\bcordless\b', name, re.I) and not re.search(r'batter|tool only|bare|\bkit\b', name, re.I)
-    return bool(battery_tool or PART.search(ITSELF.sub(' ', name)))
+    return bool(battery_unsaid(name) or PART.search(ITSELF.sub(' ', name)))
+
+
+def battery_unsaid(name):
+    """A cordless tool whose name doesn't say if the battery is in the box. The film and the caption then tell people to check."""
+    return bool(re.search(r'\b\d\dV\b|\bcordless\b', name, re.I) and not re.search(r'batter|tool only|bare|\bkit\b', name, re.I))
 
 
 def only_the_product(name, kind):

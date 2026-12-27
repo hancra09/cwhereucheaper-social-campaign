@@ -67,6 +67,8 @@ def parse(page, now):
         # A shop that doesn't say it delivers in the whole country: the film and the caption say so too.
         if re.search(r'ask th(?:is|e) shop if it delivers', words, re.I) and not re.search(r'ask th(?:is|e) shop', ends, re.I):
             ends += ' · ask the shop if it delivers to you'
+        if kinds.battery_unsaid(name):
+            ends += ' · check if the battery is included'
         kind, options = kinds.kind_for(name)
         photo = re.search(r'<img[^>]+src="(https://[^"]+)"', block)
         link = re.search(r'<a class="see" href="(https://[^"]+)"', block)
@@ -86,37 +88,40 @@ def saved(deal):
     return rand(deal['usual']) - rand(deal['price_label'])
 
 
-def choose(deals, used, now, count=COUNT):
-    """Fresh, real drops: a mix of shops and products, nothing shown the day before."""
+def fresh_drops(deals, used, now, recent):
+    """An order, not a limit: a kind of product shown in the last days comes after all others, and easily misread names after clear ones."""
     fresh = [d for d in deals if now - dt.datetime.fromisoformat(d['checked']) < dt.timedelta(hours=36)
              and key(d) not in used and rand(d['price_label']) < rand(d['usual'])]
-    # An order, not a limit: names that are easily misread come last. A deal with no picture that fits is swapped in photos.py.
-    fresh.sort(key=lambda d: (kinds.easily_misread(d['name']), -saved(d)))
+    return sorted(fresh, key=lambda d: (kinds.thing(d['name']) in recent, kinds.easily_misread(d['name']), -saved(d)))
+
+
+def choose(deals, used, now, count=COUNT, recent=frozenset()):
+    """Fresh, real drops: a mix of shops and products. recent: the kinds of product (kinds.thing) filmed in the last 7 days."""
+    fresh = fresh_drops(deals, used, now, recent)
     out = []
-    for strict, least in ((3, 20), (2, 20), (3, 0), (2, 0), (1, 0), (0, 0)):     # a clear saving counts more than a third shop
-        for d in fresh:
-            if least and (saved(d) < least or kinds.easily_misread(d['name'])):
-                continue
-            if len(out) == count:
-                break
-            if d in out:
-                continue
-            same_shop = sum(d['shop'] == o['shop'] for o in out)
-            same_kind = d['kind'] != 'parcel' and any(d['kind'] == o['kind'] and d['options'] == o['options'] for o in out)
-            if (strict == 3 and (same_shop or same_kind)) or (strict == 2 and (same_shop > 1 or same_kind)) or (strict == 1 and same_kind):
-                continue
-            out.append(d)
+    # A clear saving counts more than a third shop, and a new kind of product more than either.
+    for repeat in (False, True):
+        for strict, least in ((3, 20), (2, 20), (3, 0), (2, 0), (1, 0), (0, 0)):
+            for d in fresh:
+                if len(out) == count:
+                    break
+                if d in out or (not repeat and kinds.thing(d['name']) in recent):
+                    continue
+                if least and (saved(d) < least or kinds.easily_misread(d['name'])):
+                    continue
+                same_shop = sum(d['shop'] == o['shop'] for o in out)
+                same_kind = any(kinds.thing(d['name']) == kinds.thing(o['name']) or (d['kind'] != 'parcel' and d['kind'] == o['kind'] and d['options'] == o['options']) for o in out)
+                if (strict == 3 and (same_shop or same_kind)) or (strict == 2 and (same_shop > 1 or same_kind)) or (strict == 1 and same_kind):
+                    continue
+                out.append(d)
     if len(out) < count:
         raise SystemExit(f'Only {len(out)} proven deals today; the film is held and the planned video stays.')
     return sorted(out, key=lambda d: -saved(d))      # most rand saved opens the film
 
 
-def spares(deals, used, now, chosen):
+def spares(deals, used, now, chosen, recent=frozenset()):
     """The other fresh drops, in the same order: photos.py takes one when a chosen deal has no picture that fits."""
-    taken = {key(d) for d in chosen}
-    fresh = [d for d in deals if now - dt.datetime.fromisoformat(d['checked']) < dt.timedelta(hours=36)
-             and key(d) not in used | taken and rand(d['price_label']) < rand(d['usual'])]
-    return sorted(fresh, key=lambda d: (kinds.easily_misread(d['name']), -saved(d)))
+    return fresh_drops(deals, used | {key(d) for d in chosen}, now, recent | {kinds.thing(d['name']) for d in chosen})
 
 
 def drawn_right(plan):

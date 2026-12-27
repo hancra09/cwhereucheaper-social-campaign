@@ -165,6 +165,24 @@ class Film(unittest.TestCase):
         self.assertEqual([d['name'] for d in pick.choose(deals, set(), NOW)], ['Fridge', 'Dryer', 'Powder'])
         self.assertEqual([d['name'] for d in pick.choose(deals, {'fridge', 'dryer'}, NOW)], ['RYOBI 18V Li-Ion Multi Purpose Tool', 'Powder', 'Sugar'])
 
+    def test_no_kind_of_product_twice_in_a_week_while_others_are_there(self):
+        self.assertEqual(kinds.thing('OMO Auto Washing Powder 3kg'), kinds.thing('OMO Stain Removal Auto Washing Liquid Detergent 3L'))
+        self.assertEqual(kinds.thing('KÄRCHER Pressure Washers Trigger'), kinds.thing('Karcher K 2 Premium Pressure Washer Black'))
+        self.assertEqual(kinds.thing('Wahl Cutek Hair Dryer'), kinds.thing('Remington Hairdryer 2200W'))
+        def deal(name, shop, price, usual):
+            return {'name': name, 'shop': shop, 'kind': 'parcel', 'options': {}, 'price_label': price, 'usual': usual, 'checked': NOW.isoformat()}
+        deals = [deal('Wahl Hair Dryer', 'H', 'R399', 'R449'), deal('Fridge', 'H', 'R900', 'R1900'), deal('OMO washing powder', 'T', 'R119', 'R149'),
+                 deal('Glue Gun', 'T', 'R169', 'R195'), deal('Brown Sugar', 'A', 'R44', 'R49')]
+        recent = {'hair dryer', 'laundry'}
+        self.assertEqual([d['name'] for d in pick.choose(deals, set(), NOW, recent=recent)], ['Fridge', 'Glue Gun', 'Brown Sugar'])
+        self.assertEqual([d['name'] for d in pick.choose(deals[:4], set(), NOW, recent=recent)], ['Fridge', 'Wahl Hair Dryer', 'Glue Gun'])
+        with patch.object(F, 'ledger_for', side_effect=lambda d: (None, {'film': {'plan': {'deals': [{'name': 'Samsung Fridge'}, {'name': 'Capitec', 'data': True}]}}} if d.day == 25 else {})):
+            self.assertEqual(F.shown_before(dt.date(2026, 12, 28)) & {'fridge', 'glue gun', 'sugar', 'Capitec'}, {'fridge', 'glue gun', 'sugar'})
+
+    def test_a_cordless_tool_says_check_the_battery(self):
+        found = pick.parse(card('RYOBI 18V Li-Ion Multi Purpose Tool', 'R655', 'Amazon', 'R899', 27, 'checked today, 07:16'), NOW)
+        self.assertTrue(found[0]['total'].endswith('check if the battery is included'), found)
+
     def test_a_film_with_a_wrong_model_is_made_again(self):
         self.assertFalse(pick.drawn_right({'deals': [{'name': 'KÄRCHER Pressure Washers Trigger', 'kind': 'pressure_washer'}]}))
         self.assertTrue(pick.drawn_right({'deals': [{'name': 'KÄRCHER Pressure Washers Trigger', 'kind': 'photo'}, {'name': 'x', 'kind': 'data_phone', 'data': True},

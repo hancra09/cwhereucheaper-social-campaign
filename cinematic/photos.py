@@ -15,8 +15,9 @@ import urllib.request
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage
+from scipy.spatial import ConvexHull
 
 from pick import saved
 
@@ -66,6 +67,38 @@ def candidates(deal):
             yield html.unescape(m.group(1))
 
 
+def hull(mask):
+    """The smallest shape without dents around the product."""
+    ys, xs = np.nonzero(mask)
+    if len(xs) < 50:
+        return mask
+    pts = np.stack([xs, ys], 1)
+    outline = pts[ConvexHull(pts).vertices]
+    im = Image.new('L', mask.shape[::-1])
+    ImageDraw.Draw(im).polygon([tuple(map(int, p)) for p in outline], fill=255)
+    return np.asarray(im) > 0
+
+
+def white_print(solid, rgb):
+    """White print on a pack that the cut-out took for background: the white console on a PlayStation box (27 Dec 2026).
+
+    Behind a product our shops have pure white; print is a little off-white. So a big, white, not pure white area that
+    lies in the pack, with product on nearly every side, belongs to it. A handle's opening is pure white and stays open."""
+    low = rgb.min(2)
+    areas, n = ndimage.label(hull(solid) & ~solid)
+    out = np.zeros_like(solid)
+    if not n:
+        return out
+    sizes = ndimage.sum(np.ones(solid.shape), areas, range(1, n + 1))
+    edge = ~ndimage.binary_erosion(hull(solid), iterations=3)
+    for i in np.nonzero(sizes > .01 * solid.sum())[0] + 1:
+        area = areas == i
+        rim = ndimage.binary_dilation(area, iterations=2) & ~area
+        if low[area].mean() > 215 and (low[area] >= 254).mean() < .35 and (rim & (solid & ~edge)).sum() > .7 * rim.sum():
+            out |= area
+    return out
+
+
 def cut_out(raw):
     """The product alone on a clear background, or None when the result can't be trusted."""
     from rembg import new_session, remove
@@ -93,6 +126,7 @@ def cut_out(raw):
         return None
     sizes = ndimage.sum(np.ones_like(alpha), parts, range(1, n + 1))
     solid[np.concatenate([[False], sizes < .03 * sizes.max()])[parts]] = 0        # stray specks
+    solid[ndimage.binary_dilation(white_print(solid > 128, rgb), iterations=2)] = 255
     a = Image.fromarray(solid.astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.3)).point(lambda v: max(0, min(255, (v - 70) * 2)))
     box = a.point(lambda v: 255 if v > 60 else 0).getbbox()
     board = False

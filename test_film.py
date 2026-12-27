@@ -131,12 +131,30 @@ class Film(unittest.TestCase):
     def test_the_voice_says_what_it_is_not_only_the_brand(self):
         import lines
         self.assertEqual(lines.spoken_name('Ryobi - Glue Gun In Carry Case - 80W'), 'Ryobi Glue Gun In Carry Case')
+        self.assertEqual(lines.spoken_name('Kenwood HMP40.000GY The Go Collection Hand Mixer, Grey'), 'Kenwood The Go Collection Hand Mixer, Grey')
         self.assertEqual(lines.spoken_name('Samsung 470Lt French Door Refrigerator - RF49A5202B1/FA'), 'Samsung 470 litre French Door Refrigerator')
 
     def test_the_last_card_shows_the_days_the_prices_were_read(self):
         import lines
         self.assertEqual(lines.checked_on([{'checked': '2026-12-27T07:18:00+02:00'}, {'checked': '2026-12-27T01:38:00+02:00'}]), '27 Dec')
         self.assertEqual(lines.checked_on([{'checked': '2026-12-27T07:18:00+02:00'}, {'checked': '2026-12-26T17:45:00+02:00'}]), '26 Dec and 27 Dec')
+
+    def test_white_print_on_a_pack_is_not_a_hole_but_a_handle_is(self):
+        try:
+            import numpy as np
+            import photos
+        except ImportError:
+            self.skipTest('only where the pictures are made')
+        rgb = np.full((200, 200, 3), 255, np.uint8)
+        pack = np.zeros((200, 200), bool)
+        pack[20:180, 20:180] = True
+        pack[60:180, 40:90] = False         # a white console that reaches the bottom of the box
+        pack[30:60, 120:170] = False        # an opening with the shop's own white behind it
+        rgb[pack] = 20
+        rgb[60:180, 40:90] = 243
+        found = photos.white_print(pack, rgb)
+        self.assertTrue(found[70:170, 45:85].all())
+        self.assertFalse(found[30:60, 120:170].any())
 
     def test_no_deal_holds_the_film(self):
         with self.assertRaises(SystemExit):

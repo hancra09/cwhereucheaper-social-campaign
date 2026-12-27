@@ -33,7 +33,7 @@ BY_HAND = {dt.date(2026, 12, 27): ('Samsung 470Lt French Door Refrigerator - RF4
 # Kinds of product that stay out of one day's film, agreed by hand: the viewers had them only days before.
 LEAVE_OUT = {dt.date(2026, 12, 28): ('garden cutter', 'hair dryer')}
 MIN_LEAD = dt.timedelta(minutes=20)
-LOOK = 2                     # real product photos and a voice that names each deal (owner, 23 Dec 2026)
+LOOK = 3                     # 2: real product photos and a voice that names each deal (owner, 23 Dec 2026). 3: white print on a pack stays
 
 
 def tag_for(day):

@@ -128,6 +128,11 @@ class Film(unittest.TestCase):
         savings = [pick.saved(d) for d in chosen]
         self.assertEqual(savings, sorted(savings, reverse=True))
 
+    def test_the_voice_says_what_it_is_not_only_the_brand(self):
+        import lines
+        self.assertEqual(lines.spoken_name('Ryobi - Glue Gun In Carry Case - 80W'), 'Ryobi Glue Gun In Carry Case')
+        self.assertEqual(lines.spoken_name('Samsung 470Lt French Door Refrigerator - RF49A5202B1/FA'), 'Samsung 470 litre French Door Refrigerator')
+
     def test_no_deal_holds_the_film(self):
         with self.assertRaises(SystemExit):
             pick.choose([], set(), NOW)

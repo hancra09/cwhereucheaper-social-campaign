@@ -36,7 +36,7 @@ def screen_name(name):
 
 def spoken_name(name):
     """The product as a person would say it, sizes read out in full."""
-    name = screen_name(name)
+    name = re.sub(r"^([\w&'.]+)\s+[-–]\s+(?=\S)", r'\1 ', screen_name(name))         # 'Ryobi - Glue Gun' is one name
     name = re.sub(r'\((\d+) ?x ?[^)]*\)', lambda m: f', pack of {m.group(1)}', name)
     name = re.sub(r'\([^)]*\)', ' ', name)
     name = re.split(r'\s+compatible with\s+|, includes|\s+[-–]\s+', name, flags=re.I)[0]

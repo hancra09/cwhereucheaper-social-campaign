@@ -8,6 +8,7 @@ import datetime as dt
 import html
 import json
 import re
+import time
 import urllib.request
 from pathlib import Path
 
@@ -88,29 +89,31 @@ def saved(deal):
     return rand(deal['usual']) - rand(deal['price_label'])
 
 
-def fresh_drops(deals, used, now, recent):
-    """An order, not a limit: a kind of product shown in the last days comes after all others, and easily misread names after clear ones."""
+def fresh_drops(deals, used, now):
     fresh = [d for d in deals if now - dt.datetime.fromisoformat(d['checked']) < dt.timedelta(hours=36)
              and key(d) not in used and rand(d['price_label']) < rand(d['usual'])]
-    return sorted(fresh, key=lambda d: (kinds.thing(d['name']) in recent, kinds.easily_misread(d['name']), -saved(d)))
+    return sorted(fresh, key=saved, reverse=True)
 
 
-def choose(deals, used, now, count=COUNT, recent=frozenset()):
-    """Fresh, real drops: a mix of shops and products. recent: the kinds of product (kinds.thing) filmed in the last 7 days."""
-    fresh = fresh_drops(deals, used, now, recent)
-    out = []
-    # A clear saving counts more than a third shop, and a new kind of product more than either.
-    for repeat in (False, True):
-        for strict, least in ((3, 20), (2, 20), (3, 0), (2, 0), (1, 0), (0, 0)):
+# In this order (owner, 27 Dec 2026: "we did the hair dryer already"): how many days ago this kind of product may last have
+# been filmed, the least it must save, and whether a name that is easily misread will do. Yesterday's kinds never come back.
+STEPS = [(7, 20, False), (3, 20, False), (3, 20, True), (1, 20, False), (7, 0, True), (3, 0, True), (1, 0, True)]
+
+
+def choose(deals, used, now, count=COUNT, ago=None):
+    """Fresh, real drops: a mix of shops and products. ago: kind of product (kinds.thing) -> days since its last film."""
+    ago, out = ago or {}, []
+    fresh = fresh_drops(deals, used, now)
+    for days, least, misread in STEPS:
+        for strict in (3, 2) if least else (3, 2, 1, 0):
             for d in fresh:
                 if len(out) == count:
                     break
-                if d in out or (not repeat and kinds.thing(d['name']) in recent):
-                    continue
-                if least and (saved(d) < least or kinds.easily_misread(d['name'])):
+                what = kinds.thing(d['name'])
+                if d in out or ago.get(what, 99) <= days or saved(d) < least or (kinds.easily_misread(d['name']) and not misread):
                     continue
                 same_shop = sum(d['shop'] == o['shop'] for o in out)
-                same_kind = any(kinds.thing(d['name']) == kinds.thing(o['name']) or (d['kind'] != 'parcel' and d['kind'] == o['kind'] and d['options'] == o['options']) for o in out)
+                same_kind = any(what == kinds.thing(o['name']) or (d['kind'] != 'parcel' and d['kind'] == o['kind'] and d['options'] == o['options']) for o in out)
                 if (strict == 3 and (same_shop or same_kind)) or (strict == 2 and (same_shop > 1 or same_kind)) or (strict == 1 and same_kind):
                     continue
                 out.append(d)
@@ -119,9 +122,11 @@ def choose(deals, used, now, count=COUNT, recent=frozenset()):
     return sorted(out, key=lambda d: -saved(d))      # most rand saved opens the film
 
 
-def spares(deals, used, now, chosen, recent=frozenset()):
-    """The other fresh drops, in the same order: photos.py takes one when a chosen deal has no picture that fits."""
-    return fresh_drops(deals, used | {key(d) for d in chosen}, now, recent | {kinds.thing(d['name']) for d in chosen})
+def spares(deals, used, now, chosen, ago=None):
+    """The other fresh drops, best first: photos.py takes one when a chosen deal has no picture that fits."""
+    ago = {**(ago or {}), **{kinds.thing(d['name']): 0 for d in chosen}}
+    rest = [d for d in fresh_drops(deals, used | {key(d) for d in chosen}, now) if ago.get(kinds.thing(d['name']), 99) > 1]
+    return sorted(rest, key=lambda d: (ago.get(kinds.thing(d['name']), 99) <= 3, kinds.easily_misread(d['name']), -saved(d)))
 
 
 def drawn_right(plan):
@@ -140,9 +145,15 @@ def setting_for(day):
 
 
 def fetch():
-    req = urllib.request.Request(PAGE, headers={'User-Agent': 'CWhereUCheaper-social/1.0'})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return r.read().decode('utf-8', 'replace')
+    """The page is empty for a few minutes whenever its list is made again (27 Dec 2026), so an empty one is read again."""
+    for wait in (45,) * 10 + (0,):
+        req = urllib.request.Request(PAGE, headers={'User-Agent': 'CWhereUCheaper-social/1.0'})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            page = r.read().decode('utf-8', 'replace')
+        if '<article class="h3-deal' in page or not wait:
+            return page
+        print('the deals page is empty; reading it again in', wait, 'seconds', flush=True)
+        time.sleep(wait)
 
 
 def still_true(plan, deals):

@@ -163,7 +163,7 @@ class Film(unittest.TestCase):
         deals = [deal('RYOBI 18V Li-Ion Multi Purpose Tool', 'Amazon', 'R655', 'R899'), deal('Fridge', 'H', 'R900', 'R1900'), deal('Dryer', 'H', 'R399', 'R449'),
                  deal('Powder', 'T', 'R119', 'R149'), deal('Sugar', 'Amazon', 'R44', 'R49')]
         self.assertEqual([d['name'] for d in pick.choose(deals, set(), NOW)], ['Fridge', 'Dryer', 'Powder'])
-        self.assertEqual([d['name'] for d in pick.choose(deals, {'fridge', 'dryer'}, NOW)], ['RYOBI 18V Li-Ion Multi Purpose Tool', 'Powder', 'Sugar'])
+        self.assertEqual([d['name'] for d in pick.choose(deals, {'fridge', 'dryer'}, NOW)], ['RYOBI 18V Li-Ion Multi Purpose Tool', 'Powder', 'Sugar'])        # says: check the battery
 
     def test_no_kind_of_product_twice_in_a_week_while_others_are_there(self):
         self.assertEqual(kinds.thing('OMO Auto Washing Powder 3kg'), kinds.thing('OMO Stain Removal Auto Washing Liquid Detergent 3L'))
@@ -173,11 +173,15 @@ class Film(unittest.TestCase):
             return {'name': name, 'shop': shop, 'kind': 'parcel', 'options': {}, 'price_label': price, 'usual': usual, 'checked': NOW.isoformat()}
         deals = [deal('Wahl Hair Dryer', 'H', 'R399', 'R449'), deal('Fridge', 'H', 'R900', 'R1900'), deal('OMO washing powder', 'T', 'R119', 'R149'),
                  deal('Glue Gun', 'T', 'R169', 'R195'), deal('Brown Sugar', 'A', 'R44', 'R49')]
-        recent = {'hair dryer', 'laundry'}
-        self.assertEqual([d['name'] for d in pick.choose(deals, set(), NOW, recent=recent)], ['Fridge', 'Glue Gun', 'Brown Sugar'])
-        self.assertEqual([d['name'] for d in pick.choose(deals[:4], set(), NOW, recent=recent)], ['Fridge', 'Wahl Hair Dryer', 'Glue Gun'])
+        names = lambda ago, some=deals: [d['name'] for d in pick.choose(some, set(), NOW, ago=ago)]
+        self.assertEqual(names({'hair dryer': 5, 'laundry': 6}), ['Fridge', 'Wahl Hair Dryer', 'Glue Gun'])        # a weak saving loses to a kind of 5 days ago
+        self.assertEqual(names({'hair dryer': 1, 'laundry': 1}), ['Fridge', 'Glue Gun', 'Brown Sugar'])            # but yesterday's kinds never come back
+        self.assertEqual(names({'hair dryer': 2, 'laundry': 5}), ['Fridge', 'OMO washing powder', 'Glue Gun'])
+        with self.assertRaises(SystemExit):
+            names({'hair dryer': 1, 'laundry': 1}, deals[:4])
         with patch.object(F, 'ledger_for', side_effect=lambda d: (None, {'film': {'plan': {'deals': [{'name': 'Samsung Fridge'}, {'name': 'Capitec', 'data': True}]}}} if d.day == 25 else {})):
-            self.assertEqual(F.shown_before(dt.date(2026, 12, 28)) & {'fridge', 'glue gun', 'sugar', 'Capitec'}, {'fridge', 'glue gun', 'sugar'})
+            ago = F.shown_before(dt.date(2026, 12, 28))
+            self.assertEqual({k: ago.get(k) for k in ('fridge', 'glue gun', 'sugar', 'pressure washer', 'capitec')}, {'fridge': 3, 'glue gun': 1, 'sugar': 1, 'pressure washer': 5, 'capitec': None})
 
     def test_a_cordless_tool_says_check_the_battery(self):
         found = pick.parse(card('RYOBI 18V Li-Ion Multi Purpose Tool', 'R655', 'Amazon', 'R899', 27, 'checked today, 07:16'), NOW)
@@ -378,6 +382,13 @@ class RealPhotos(unittest.TestCase):
         import photos
         for deal in ({'name': 'Kettle', 'shop': 'Mopani', 'photo': 'https://x/y.jpg', 'link': 'https://x/'}, {'name': 'Kettle', 'shop': 'X', 'photo': None, 'link': 'https://www.mopani.co.za/kettle'}):
             self.assertEqual(list(photos.candidates(deal)), [])
+
+    def test_the_large_picture_is_tried_first(self):
+        import photos
+        small = ['https://media.takealot.com/covers_tsins/1/1_2-xlpreview.jpg', 'https://m.media-amazon.com/images/I/51GCBDnbBtL._AC_UL320_.jpg', 'https://x.co.za/a.jpg']
+        self.assertEqual([next(photos.candidates({'name': 'x', 'shop': 's', 'photo': u})) for u in small],
+                         ['https://media.takealot.com/covers_tsins/1/1_2-zoom.jpg', 'https://m.media-amazon.com/images/I/51GCBDnbBtL._AC_SL1000_.jpg', 'https://x.co.za/a.jpg'])
+        self.assertEqual(list(photos.candidates({'name': 'x', 'shop': 's', 'photo': small[0]}))[1], small[0])
 
     def test_a_deal_with_no_picture_that_fits_is_skipped(self):
         import photos

@@ -36,6 +36,15 @@ def known(name):
     return table.get(re.sub(r'[^a-z0-9]+', ' ', name.lower()).strip())
 
 
+def larger(url):
+    """The same picture in the shop's own large size: our page only needs a small one."""
+    if '//media.takealot.com/' in url:
+        return re.sub(r'-(xlpreview|pdpxl|full)(?=\.\w+$)', '-zoom', url)
+    if '//m.media-amazon.com/images/I/' in url:
+        return re.sub(r'\._[A-Z0-9_,]+_(?=\.\w+$)', '._AC_SL1000_', url)
+    return url
+
+
 def candidates(deal):
     if deal.get('data'):          # there is no pack to photograph, and network logos are not ours to use
         return
@@ -43,6 +52,8 @@ def candidates(deal):
         return
     for url in (known(deal['name']), deal.get('photo')):
         if url:
+            if larger(url) != url:
+                yield larger(url)
             yield url
     if deal.get('link'):
         try:

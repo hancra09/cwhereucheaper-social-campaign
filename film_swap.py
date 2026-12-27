@@ -25,7 +25,9 @@ import pick  # noqa: E402
 FIRST_VERSION = 20           # films are stored as video-creative-v20.mp4, v21, ... on the slot's release
 FIRST_FILM = dt.date(2026, 12, 24)   # 23 Dec has the film the owner approved on 22 Dec; it is never replaced
 SHOWN_BEFORE = {dt.date(2026, 12, 23): ['Karcher K 2 Premium Pressure Washer Black',
-                                        'OMO Stain Removal Auto Washing Liquid Detergent with Comfort Freshness 3L']}
+                                        'OMO Stain Removal Auto Washing Liquid Detergent with Comfort Freshness 3L'],
+                # The corrected film, posted by hand: the first one showed a whole washer for the price of its trigger.
+                dt.date(2026, 12, 27): ['Wahl Cutek Professional 2000 Watt Hair Dryer - 5439-216']}
 MIN_LEAD = dt.timedelta(minutes=20)
 LOOK = 2                     # real product photos and a voice that names each deal (owner, 23 Dec 2026)
 

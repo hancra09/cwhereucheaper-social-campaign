@@ -30,6 +30,8 @@ SHOWN_BEFORE = {dt.date(2026, 12, 23): ['Karcher K 2 Premium Pressure Washer Bla
                 dt.date(2026, 12, 27): ['Ryobi - Glue Gun In Carry Case - 80W', 'Huletts Sunsweet Brown Sugar 2 Kg']}
 # Deals agreed by hand for one day, used while all of them are still proven.
 BY_HAND = {dt.date(2026, 12, 27): ('Samsung 470Lt French Door Refrigerator - RF49A5202B1/FA', 'Ryobi - Glue Gun In Carry Case - 80W', 'Huletts Sunsweet Brown Sugar 2 Kg')}
+# Kinds of product that stay out of one day's film, agreed by hand: the viewers had them only days before.
+LEAVE_OUT = {dt.date(2026, 12, 28): ('garden cutter', 'hair dryer')}
 MIN_LEAD = dt.timedelta(minutes=20)
 LOOK = 2                     # real product photos and a voice that names each deal (owner, 23 Dec 2026)
 
@@ -49,7 +51,8 @@ def film_item(plan, before):
     lines = [data_deal.caption_line(d) if d.get('data') else f"{d['name']}: {d['price_label']} at {d['shop']}, usually {d['usual']}. {d['total']}."
              for d in plan['deals']]
     data = sum(bool(d.get('data')) for d in plan['deals'])
-    count = f"{len(plan['deals']) - data} real price drops" + (f' and {data} data deal' if data else '')
+    n = len(plan['deals']) - data
+    count = ('1 real price drop' if n == 1 else f'{n} real price drops') + (f' and {data} data deal' if data else '')
     dates = sorted({dt.datetime.fromisoformat(d['checked']).date() for d in plan['deals']})
     stamps = ' and '.join(f'{x.day} {x:%b}' for x in dates)
     real = [d['kind'] == 'photo' for d in plan['deals']]
@@ -102,7 +105,7 @@ def make_plan(day, out, now):
     if current and current.get('look') == LOOK and still_true(current, deals) and pick.drawn_right(current):
         return None
     data = data_deal.choose(day, networks_before(day)) if data_deal.on(day) else None
-    ago = shown_before(day)
+    ago = {**shown_before(day), **{what: 0 for what in LEAVE_OUT.get(day, ())}}
     by_hand = [d for d in deals if d['name'] in BY_HAND.get(day, ())]
     chosen = by_hand if len(by_hand) == pick.COUNT else pick.choose(deals, used, now, pick.COUNT - (1 if data else 0), ago) + ([data] if data else [])
     plan = {'day': day.isoformat(), 'look': LOOK, 'setting': pick.setting_for(day), 'made': now.isoformat(), 'deals': chosen,

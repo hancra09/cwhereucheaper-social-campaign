@@ -335,7 +335,7 @@ def main():
         end = layer([('Check before', 118, True, (255, 255, 255), 1), ('you buy.', 118, True, GOLD, 1),
                      ('cwhereucheaper.co.za', 56, True, (255, 255, 255), 1),
                      (f'Prices checked before {day.day} {day:%b} and can change. AI voice.', 28, False, SOFT, 2)], 800)
-    first = own.get('open', deals[0]['top']) if own else (words_for.count_words(deals), 'Real savings, checked by us' if any(d.get('data') for d in deals) else 'Below their usual price')
+    first = own.get('open', deals[0]['top']) if own else (words_for.count_words(deals), 'Real savings, checked by us' if any(d.get('data') for d in deals) else 'Below its usual price' if len(deals) == 1 else 'Below their usual price')
     if plan.get('setting') == 'gifts' and not own:
         first = ('Merry Christmas!', words_for.count_words(deals) + ' to unwrap')
     place = plan.get('setting') if not own else None

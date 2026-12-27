@@ -29,9 +29,9 @@ def card(name, price, shop, usual, below=10, when='checked today, 13:17', extra=
 
 PAGE = ''.join([
     card('Karcher K 2 Pressure Washer', 'R1 899', 'Makro', 'R2 199', 14, 'checked 21 Dec, 17:39'),
-    card('Vitamin C Tablets', 'R42', 'Takealot', 'R49', 14),
-    card('Colgate Triple Action Toothpaste', 'R33.25', 'Amazon.co.za', 'R45', 26),
-    card('Selati White Sugar', 'R26.06', 'Amazon.co.za', 'R28.95', 10),
+    card('Vitamin C Tablets', 'R42', 'Takealot', 'R69', 39),
+    card('Colgate Triple Action Toothpaste', 'R33.25', 'Amazon.co.za', 'R55', 39),
+    card('Selati White Sugar', 'R26.06', 'Amazon.co.za', 'R48.95', 46),
     card('Dualsense Red controller', 'R1 499.99', 'Hirsch&#x27;s', 'R1 699.99', 12),
     card('Thing', 'R10', 'Hiddenshop', 'R20', 50),
     card('Colgate Total', 'R134', 'Takealot', 'R175', 23, extra='<b>R89.01 cheaper at Amazon.co.za, delivery included</b>'),
@@ -128,9 +128,9 @@ class Film(unittest.TestCase):
         savings = [pick.saved(d) for d in chosen]
         self.assertEqual(savings, sorted(savings, reverse=True))
 
-    def test_too_few_deals_holds_the_film(self):
+    def test_no_deal_holds_the_film(self):
         with self.assertRaises(SystemExit):
-            pick.choose(self.deals()[:2], set(), NOW)
+            pick.choose([], set(), NOW)
 
     def test_unclear_products_get_a_parcel(self):
         for name in ('Hose nozzle for pressure washer', 'Lopper replacement blade', 'Air fryer liners 100 pack', 'Garden chair'):
@@ -163,7 +163,7 @@ class Film(unittest.TestCase):
         deals = [deal('RYOBI 18V Li-Ion Multi Purpose Tool', 'Amazon', 'R655', 'R899'), deal('Fridge', 'H', 'R900', 'R1900'), deal('Dryer', 'H', 'R399', 'R449'),
                  deal('Powder', 'T', 'R119', 'R149'), deal('Sugar', 'Amazon', 'R44', 'R49')]
         self.assertEqual([d['name'] for d in pick.choose(deals, set(), NOW)], ['Fridge', 'Dryer', 'Powder'])
-        self.assertEqual([d['name'] for d in pick.choose(deals, {'fridge', 'dryer'}, NOW)], ['RYOBI 18V Li-Ion Multi Purpose Tool', 'Powder', 'Sugar'])        # says: check the battery
+        self.assertEqual([d['name'] for d in pick.choose(deals, {'fridge', 'dryer'}, NOW)], ['RYOBI 18V Li-Ion Multi Purpose Tool', 'Powder'])        # not filled up with R5 savings
 
     def test_no_kind_of_product_twice_in_a_week_while_others_are_there(self):
         self.assertEqual(kinds.thing('OMO Auto Washing Powder 3kg'), kinds.thing('OMO Stain Removal Auto Washing Liquid Detergent 3L'))
@@ -175,17 +175,27 @@ class Film(unittest.TestCase):
                  deal('Glue Gun', 'T', 'R169', 'R195'), deal('Brown Sugar', 'A', 'R44', 'R49')]
         names = lambda ago, some=deals: [d['name'] for d in pick.choose(some, set(), NOW, ago=ago)]
         self.assertEqual(names({'hair dryer': 5, 'laundry': 6}), ['Fridge', 'Wahl Hair Dryer', 'Glue Gun'])        # a weak saving loses to a kind of 5 days ago
-        self.assertEqual(names({'hair dryer': 1, 'laundry': 1}), ['Fridge', 'Glue Gun', 'Brown Sugar'])            # but yesterday's kinds never come back
+        self.assertEqual(names({'hair dryer': 1, 'laundry': 1}), ['Fridge', 'Glue Gun'])            # but yesterday's kinds never come back
         self.assertEqual(names({'hair dryer': 2, 'laundry': 5}), ['Fridge', 'OMO washing powder', 'Glue Gun'])
-        with self.assertRaises(SystemExit):
-            names({'hair dryer': 1, 'laundry': 1}, deals[:4])
+        self.assertEqual(names({'hair dryer': 3, 'laundry': 2}, deals[:1] + deals[2:4]), ['Glue Gun'])             # one strong deal is a film too
+        self.assertEqual(names({'glue gun': 1}, deals[3:]), ['Brown Sugar'])
+        one = {'day': '2026-12-28', 'deals': [{**deals[3], 'total': 'R169 + R75 delivery = R244', 'since': '10 Oct'}]}
+        self.assertEqual(F.film_item(one, {})['title'], '1 real price drop in South Africa (28 Dec)')
         with patch.object(F, 'ledger_for', side_effect=lambda d: (None, {'film': {'plan': {'deals': [{'name': 'Samsung Fridge'}, {'name': 'Capitec', 'data': True}]}}} if d.day == 25 else {})):
             ago = F.shown_before(dt.date(2026, 12, 28))
             self.assertEqual({k: ago.get(k) for k in ('fridge', 'glue gun', 'sugar', 'pressure washer', 'capitec')}, {'fridge': 3, 'glue gun': 1, 'sugar': 1, 'pressure washer': 5, 'capitec': None})
 
-    def test_a_cordless_tool_says_check_the_battery(self):
-        found = pick.parse(card('RYOBI 18V Li-Ion Multi Purpose Tool', 'R655', 'Amazon', 'R899', 27, 'checked today, 07:16'), NOW)
-        self.assertTrue(found[0]['total'].endswith('check if the battery is included'), found)
+    def test_a_cordless_tool_waits_until_somebody_has_read_what_is_in_the_box(self):
+        name = 'RYOBI 18V Li-Ion Multi Purpose Tool'
+        page = card(name, 'R655', 'Amazon', 'R899', 27, 'checked today, 07:16')
+        with patch.dict(kinds.IN_THE_BOX, clear=True):
+            self.assertEqual(pick.parse(page, NOW), [])
+        with patch.dict(kinds.IN_THE_BOX, {('Amazon', name): 'tool only, battery sold separately'}):
+            found = pick.parse(page, NOW)
+        self.assertTrue(found[0]['total'].endswith('tool only, battery sold separately'), found)
+        import lines
+        self.assertTrue(lines.lines_for(found)[0].endswith('Tool only: the battery is sold separately.'))
+        self.assertEqual(lines.count_words(found), '1 real price drop')
 
     def test_a_film_with_a_wrong_model_is_made_again(self):
         self.assertFalse(pick.drawn_right({'deals': [{'name': 'KÄRCHER Pressure Washers Trigger', 'kind': 'pressure_washer'}]}))
@@ -202,7 +212,7 @@ class Film(unittest.TestCase):
 
     def test_fallback_video_reads_the_new_page(self):
         deals = {d['name']: d for d in D.parse_deals(PAGE)}
-        self.assertEqual(deals['Colgate Triple Action Toothpaste']['save'], 'R11.75 cheaper than usual')
+        self.assertEqual(deals['Colgate Triple Action Toothpaste']['save'], 'R21.75 cheaper than usual')
         self.assertNotIn('Colgate Total', deals)
 
     def swap(self, page=PAGE, refuse=False, now=NOW):

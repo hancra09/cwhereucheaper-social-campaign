@@ -84,8 +84,12 @@ def easily_misread(name):
     return bool(battery_unsaid(name) or PART.search(ITSELF.sub(' ', name)))
 
 
+# What a cordless tool comes with, read by hand on that shop's own page: (shop, name as on our page) -> words for the film.
+IN_THE_BOX = {}
+
+
 def battery_unsaid(name):
-    """A cordless tool whose name doesn't say if the battery is in the box. The film and the caption then tell people to check."""
+    """A cordless tool whose name doesn't say if the battery is in the box. It is only filmed once somebody has read that (IN_THE_BOX)."""
     return bool(re.search(r'\b\d\dV\b|\bcordless\b', name, re.I) and not re.search(r'batter|tool only|bare|\bkit\b', name, re.I))
 
 

@@ -133,7 +133,7 @@ def main():
     base = backdrop()
     badge = A.logo(92)
     base.paste(badge, ((W - badge.width) // 2, 100), badge)
-    first = 'Merry Christmas!' if plan.get('setting') == 'gifts' else "Today's price drops"
+    first = 'Merry Christmas!' if plan.get('setting') == 'gifts' else "Today's price drop" if len(deals) == 1 else "Today's price drops"
     cover = base.copy()
     title = A.layer([(first, 116, True, PAPER, 2), (words_for.count_words(deals), 62, True, GOLD, 1)], 330)
     cover.paste(title, (0, 0), title)

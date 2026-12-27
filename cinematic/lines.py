@@ -60,7 +60,8 @@ def spoken_name(name):
 def count_words(deals):
     """'3 real price drops', or '2 real price drops + 1 data deal' on a Saturday."""
     data = sum(bool(d.get('data')) for d in deals)
-    return f'{len(deals) - data} real price drops' + (f' + {data} data deal' if data else '')
+    n = len(deals) - data
+    return ('1 real price drop' if n == 1 else f'{n} real price drops') + (f' + {data} data deal' if data else '')
 
 
 def lines_for(deals):
@@ -74,8 +75,9 @@ def lines_for(deals):
             out.append(data_deal.say(d, money))
             continue
         n, shop, now, usual, less = spoken_name(d['name']), d['shop'], money(rand(d['price_label'])), money(rand(d['usual'])), saving(d)
+        box = ' Tool only: the battery is sold separately.' if 'tool only' in d.get('total', '').lower() else ''
         out.append((
             f"{n}. Usually {usual}. Now it's {now} at {shop}. You save {less}.",
             f"{n}. {shop} has it for {now}, down from its usual {usual}. That's {less} less.",
-            f"And {n}, {now} at {shop}. It usually costs {usual}, so you keep {less}.")[i % 3])
+            f"And {n}, {now} at {shop}. It usually costs {usual}, so you keep {less}.")[i % 3] + box)
     return out

@@ -69,7 +69,10 @@ def parse(page, now):
         if re.search(r'ask th(?:is|e) shop if it delivers', words, re.I) and not re.search(r'ask th(?:is|e) shop', ends, re.I):
             ends += ' · ask the shop if it delivers to you'
         if kinds.battery_unsaid(name):
-            ends += ' · check if the battery is included'
+            box = kinds.IN_THE_BOX.get((shop.replace('.co.za', ''), name))
+            if not box:
+                continue
+            ends += ' · ' + box
         kind, options = kinds.kind_for(name)
         photo = re.search(r'<img[^>]+src="(https://[^"]+)"', block)
         link = re.search(r'<a class="see" href="(https://[^"]+)"', block)
@@ -97,14 +100,18 @@ def fresh_drops(deals, used, now):
 
 # In this order (owner, 27 Dec 2026: "we did the hair dryer already"): how many days ago this kind of product may last have
 # been filmed, the least it must save, and whether a name that is easily misread will do. Yesterday's kinds never come back.
-STEPS = [(7, 20, False), (3, 20, False), (3, 20, True), (1, 20, False), (7, 0, True), (3, 0, True), (1, 0, True)]
+STRONG = [(7, 20, False), (3, 20, False), (3, 20, True)]
+# Only for a morning without one strong deal: a film with one or two strong deals is better than one filled up with R2 savings.
+WEAK = [(1, 20, False), (7, 0, True), (3, 0, True), (1, 0, True)]
 
 
 def choose(deals, used, now, count=COUNT, ago=None):
     """Fresh, real drops: a mix of shops and products. ago: kind of product (kinds.thing) -> days since its last film."""
     ago, out = ago or {}, []
     fresh = fresh_drops(deals, used, now)
-    for days, least, misread in STEPS:
+    for days, least, misread in STRONG + WEAK:
+        if out and (days, least, misread) in WEAK:
+            break
         for strict in (3, 2) if least else (3, 2, 1, 0):
             for d in fresh:
                 if len(out) == count:
@@ -117,16 +124,16 @@ def choose(deals, used, now, count=COUNT, ago=None):
                 if (strict == 3 and (same_shop or same_kind)) or (strict == 2 and (same_shop > 1 or same_kind)) or (strict == 1 and same_kind):
                     continue
                 out.append(d)
-    if len(out) < count:
-        raise SystemExit(f'Only {len(out)} proven deals today; the film is held and the planned video stays.')
+    if not out:
+        raise SystemExit('No proven deals today; the film is held and the planned video stays.')
     return sorted(out, key=lambda d: -saved(d))      # most rand saved opens the film
 
 
 def spares(deals, used, now, chosen, ago=None):
     """The other fresh drops, best first: photos.py takes one when a chosen deal has no picture that fits."""
     ago = {**(ago or {}), **{kinds.thing(d['name']): 0 for d in chosen}}
-    rest = [d for d in fresh_drops(deals, used | {key(d) for d in chosen}, now) if ago.get(kinds.thing(d['name']), 99) > 1]
-    return sorted(rest, key=lambda d: (ago.get(kinds.thing(d['name']), 99) <= 3, kinds.easily_misread(d['name']), -saved(d)))
+    rest = [d for d in fresh_drops(deals, used | {key(d) for d in chosen}, now) if ago.get(kinds.thing(d['name']), 99) > 3 and saved(d) >= 20]
+    return sorted(rest, key=lambda d: (kinds.easily_misread(d['name']), -saved(d)))
 
 
 def drawn_right(plan):

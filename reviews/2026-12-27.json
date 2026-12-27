@@ -1,0 +1,47 @@
+{
+  "week_ending": "2026-12-27",
+  "preferred_themes": [
+    "shopping-check"
+  ],
+  "examples": [
+    {
+      "channel": "tiktok",
+      "title": "Is buying in bulk cheaper South Africa Susie the Shopper, episode 5: The Alert 6 am: the price dropped! Now Christmas lunch for 12: one big bag of rice, or two small ones? A new episode every day at 12:30. Follow so you don't miss the next one. Link in bio. Susie is a cartoon character; the story is illustrative. AI voices. #SusieTheShopper #SaveMoney #SouthAfrica (ref 20261223-am)",
+      "public_post": "https://www.tiktok.com/@cwhereucheaper_za/video/7722445091851209992?utm_campaign=tt4d_open_api&utm_source=7103819247981182978",
+      "theme": "shopping-check"
+    },
+    {
+      "channel": "tiktok",
+      "title": "Best deals in South Africa today Today's top price drops in South Africa (23 Dec) Three price drops we found across South African online shops. Link in bio. Prices checked shortly before posting and can change. AI voice. #Deals #Specials #SouthAfrica #CWhereUCheaper (ref 20261223-early)",
+      "public_post": "https://www.tiktok.com/@cwhereucheaper_za/video/7722375424252333332?utm_campaign=tt4d_open_api&utm_source=7103819247981182978",
+      "theme": "shopping-check"
+    },
+    {
+      "channel": "facebook",
+      "title": "Susie the Shopper, episode 4: The Waiting Game",
+      "public_post": "https://www.facebook.com/reel/1160198676620681/",
+      "theme": "shopping-check"
+    },
+    {
+      "channel": "facebook",
+      "title": "Susie the Shopper, episode 5: The Alert",
+      "public_post": "https://www.facebook.com/reel/1503233781788353/",
+      "theme": "shopping-check"
+    },
+    {
+      "channel": "instagram",
+      "title": "Susie the Shopper, episode 5: The Alert",
+      "public_post": "https://www.instagram.com/reel/DhSa2-OgexP/",
+      "theme": "shopping-check"
+    },
+    {
+      "channel": "instagram",
+      "title": "Susie the Shopper, episode 2: The Hidden Extra",
+      "public_post": "https://www.instagram.com/reel/DhKsYHwB07V/",
+      "theme": "shopping-check"
+    }
+  ],
+  "basis": "Within-channel post metrics, not measured website conversions",
+  "notes": "Early Buffer metrics can lag or be unavailable. Preserve variety; no raw metrics stored.",
+  "status": "signals_available"
+}

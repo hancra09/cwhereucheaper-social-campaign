@@ -1,6 +1,7 @@
 """What the voice says about each real deal: the product, its shop, its price and the saving.
 
 Nothing here is a stock line: every sentence is built from that deal's own checked facts."""
+import datetime as dt
 import re
 
 import data_deal
@@ -62,6 +63,11 @@ def count_words(deals):
     data = sum(bool(d.get('data')) for d in deals)
     n = len(deals) - data
     return ('1 real price drop' if n == 1 else f'{n} real price drops') + (f' + {data} data deal' if data else '')
+
+
+def checked_on(deals):
+    """'27 Dec' or '26 Dec and 27 Dec': the days the prices were really read."""
+    return ' and '.join(f'{x.day} {x:%b}' for x in sorted({dt.datetime.fromisoformat(d['checked']).date() for d in deals}))
 
 
 def lines_for(deals):

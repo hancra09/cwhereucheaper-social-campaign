@@ -133,6 +133,11 @@ class Film(unittest.TestCase):
         self.assertEqual(lines.spoken_name('Ryobi - Glue Gun In Carry Case - 80W'), 'Ryobi Glue Gun In Carry Case')
         self.assertEqual(lines.spoken_name('Samsung 470Lt French Door Refrigerator - RF49A5202B1/FA'), 'Samsung 470 litre French Door Refrigerator')
 
+    def test_the_last_card_shows_the_days_the_prices_were_read(self):
+        import lines
+        self.assertEqual(lines.checked_on([{'checked': '2026-12-27T07:18:00+02:00'}, {'checked': '2026-12-27T01:38:00+02:00'}]), '27 Dec')
+        self.assertEqual(lines.checked_on([{'checked': '2026-12-27T07:18:00+02:00'}, {'checked': '2026-12-26T17:45:00+02:00'}]), '26 Dec and 27 Dec')
+
     def test_no_deal_holds_the_film(self):
         with self.assertRaises(SystemExit):
             pick.choose([], set(), NOW)

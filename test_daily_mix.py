@@ -98,11 +98,11 @@ class DailyMix(unittest.TestCase):
         lib = D.library()
         for e in [x for x in lib['susie'] if x['ep'] >= 7] + lib['dropclub'] + lib['paperlane']:
             item = {'mix_kind': 'susie', **e}
-            for service, most in (('instagram', 5), ('facebook', 3), ('tiktok', 5)):
+            for service in ('instagram', 'facebook', 'tiktok'):
                 text = C.caption(item, service, '20270104-am')
                 tags = re.findall(r'#\w+', text)
-                self.assertEqual(tags, e['tags'][service].split(), e['title'])
-                self.assertLessEqual(len(tags), most)
+                own = e['tags'][service].split()
+                self.assertEqual((tags[:len(own)], len(tags)), (own, 5), e['title'])
                 self.assertEqual(text.startswith(e['search'] + '\n'), service != 'facebook')
                 self.assertTrue(C.has_tag(text, '20270104-am'))
                 at = text.splitlines().index(e['question'])
@@ -120,8 +120,9 @@ class DailyMix(unittest.TestCase):
                     text = C.caption(item, service, tag)
                     test = '20261227' <= day <= '20261229'
                     tags = re.findall(r'#\w+', text)
-                    self.assertEqual(tags, (T.TEST_TAGS if test else item['tags'])[service].split(), (tag, service))
-                    self.assertEqual(len(tags) == 5, test or len(item['tags'][service].split()) == 5)
+                    want = (T.TEST_TAGS if test else item['tags'])[service].split()
+                    self.assertEqual(tags[:len(want)], want, (tag, service))
+                    self.assertEqual(len(tags), 5 if test or day >= T.FIVE_FROM else len(want))
                     self.assertTrue(C.has_tag(text, tag))
                     with patch.object(T, 'TEST_DAYS', ('0', '0')):       # only the hashtags differ
                         usual = C.caption(item, service, tag)
@@ -143,16 +144,31 @@ class DailyMix(unittest.TestCase):
         for day in days:
             for slot in ('early', 'am', 'pm'):
                 for service in ('tiktok', 'instagram', 'facebook'):
-                    if (day, slot) != (dt.date(2027, 1, 1), 'pm'):
-                        self.assertEqual(len(set(tags(day, slot, service))), 5, (day, slot, service))
+                    self.assertEqual(len(set(tags(day, slot, service))), 5, (day, slot, service))
         self.assertEqual(tags(days[0], 'am', 'tiktok'), '#newyear #funny #animation #relatable #tiktoksouthafrica'.split())
         self.assertEqual([('#newyear' in tags(d, 'am', 'instagram'), '#storytime' in tags(d, 'am', 'instagram')) for d in days],
                          [(True, False), (True, False), (False, True), (False, True)])
         self.assertIn('#lunchbox', tags(days[0], 'pm', 'facebook'))
         self.assertNotIn('#lunchbox', tags(days[2], 'pm', 'facebook'))          # a flask has nothing to do with school
-        self.assertIn('#Flask', tags(days[2], 'pm', 'facebook'))
+        self.assertIn('#roadtrip', tags(days[2], 'pm', 'facebook'))
         self.assertIn('#2027planner', tags(days[1], 'pm', 'tiktok'))
         self.assertIn('#savingmoney', tags(days[3], 'early', 'tiktok'))
+
+    def test_every_post_has_five_tags_from_3_january(self):
+        import post_tags as T
+        for n in range(40):
+            day = dt.date(2027, 1, 3) + dt.timedelta(days=n)
+            for slot in ('early', 'am', 'pm'):
+                item = D.mix_item(day, slot, 'creative-v8')
+                if item.get('mix_hold'):            # no episode in the library yet
+                    continue
+                if slot == 'early':
+                    item = {**item, **T.for_deals([{'name': 'Something Without A Type', 'shop': 'Takealot'}])}
+                for service in ('tiktok', 'instagram', 'facebook'):
+                    tags = re.findall(r'#\w+', C.caption(item, service, f'{day:%Y%m%d}-{slot}'))
+                    self.assertEqual((len(tags), len({t.lower() for t in tags})), (5, 5), (day, slot, service, tags))
+                    if service != 'tiktok':
+                        self.assertNotIn('tok', ' '.join(tags).lower())
 
     def test_facebook_and_tiktok_ask_once_to_follow(self):
         for day in range(27, 32):

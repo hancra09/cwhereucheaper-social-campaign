@@ -124,7 +124,7 @@ def caption(item, service, tag):
     }.get(kind, 'AI narration.')
     # Each channel has its own hashtags (owner, 24 Dec 2026). Posts without them keep the older shared set.
     own = (item.get('tags') or {}).get(service)
-    hashtags = post_tags.test_tags(service, tag, item) or own or item['hashtags']
+    hashtags = post_tags.test_tags(service, tag, item) or post_tags.five(own or item['hashtags'], item, tag)
     words = item['caption'] + ('\n' + item['question'] if own and item.get('question') else '')      # one easy question for the comments
     if service in ('facebook', 'tiktok') and kind != 'susie' and tag >= FOLLOW_FROM:
         words += '\n' + FOLLOW

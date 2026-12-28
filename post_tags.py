@@ -1,7 +1,7 @@
 """Search words and hashtags for the 08:00 deals post (owner, 24 Dec 2026: reach more of the shoppers the site is for).
 
 They follow the deals in the film: the product type and the shop of the first one. A type is only named when
-the deal's own name says it clearly. Limits: Instagram and TikTok allow five hashtags on a post; Facebook gets three.
+the deal's own name says it clearly. Limits: Instagram and TikTok allow five hashtags on a post. Every post carries five (see five()).
 """
 import re
 
@@ -70,12 +70,14 @@ TEST_TAGS = {'tiktok': '#fyp #foryou #foryoupage #viral #fyp\u30b7',
 ROUND2_DAYS = ('20261230', '20270102')
 _DEALS = '#southafrica #shopping #deals #savingmoney #moneytips'
 _SCHOOL = '#backtoschool #southafrica #lunchbox #schoollunch #momlife'
+_ROAD = '#roadtrip #travel #summer #southafrica #newyear'
 _PLANNER = '#newyear #newyear2027 #planner #2027planner #budgeting'
 ROUND2_TAGS = {
     'susie': {'tiktok': '#newyear #funny #animation #relatable #tiktoksouthafrica', 'instagram': '#newyear #relatable #funny #animation #comedy',
               'facebook': '#newyear #funny #animation #relatable #comedy'},
     'deals': {'tiktok': '#tiktoksouthafrica #southafricatiktok #satiktok #savingmoney #moneytips', 'instagram': _DEALS, 'facebook': _DEALS},
     'dropclub': {'tiktok': '#backtoschool #tiktoksouthafrica #southafricatiktok #satiktok #lunchbox', 'instagram': _SCHOOL, 'facebook': _SCHOOL},
+    'flask': {'tiktok': '#roadtrip #travel #tiktoksouthafrica #southafricatiktok #satiktok', 'instagram': _ROAD, 'facebook': _ROAD},
     'paperlane': {'tiktok': '#newyear #newyear2027 #planner #2027planner #tiktoksouthafrica', 'instagram': _PLANNER, 'facebook': _PLANNER},
 }
 
@@ -93,12 +95,28 @@ def test_tags(service, tag, item=None):
         return TEST_TAGS.get(service, '') if in_test(tag) else ''
     item = item or {}
     kind, about = item.get('mix_kind'), f"{item.get('title')} {item.get('caption')}"
-    if kind == 'dropclub' and not re.search(r'\b(lunch|school)', about, re.I):
-        return ''           # the school tags don't fit a flask: it keeps its own five
+    if kind == 'dropclub' and re.search(r'\bflask\b', about, re.I):
+        kind = 'flask'           # the school tags don't fit it
     tags = ROUND2_TAGS.get(kind, {}).get(service, '')
     if kind == 'susie' and not re.search(r'\bnew year', about, re.I):
         tags = tags.replace('#newyear', '#storytime')
     return tags
+
+
+# Owner, 26 Dec 2026: "all videos need tags going forward", and "all videos need 5 tags". Where a post has fewer of its own, the
+# tags of the same video on Instagram fill it up, then these.
+FIVE_FROM = '20270103'
+FILL = ('#Shopping', '#SaveMoney', '#Budgeting', '#SouthAfrica')
+
+
+def five(own, item, tag):
+    if tag[:8] < FIVE_FROM:
+        return own
+    out = own.split()
+    for extra in (item.get('tags') or {}).get('instagram', '').split() + list(FILL):
+        if len(out) < 5 and extra.lower() not in {x.lower() for x in out}:
+            out.append(extra)
+    return ' '.join(out)
 
 
 def type_of(name):

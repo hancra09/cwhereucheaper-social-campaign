@@ -100,19 +100,17 @@ def fresh_drops(deals, used, now):
 
 # In this order (owner, 27 Dec 2026: "we did the hair dryer already"): how many days ago this kind of product may last have
 # been filmed, the least it must save, and whether a name that is easily misread will do. Yesterday's kinds never come back.
+# One or two strong deals are a film too (owner, 27 Dec 2026). Without a single one there is no film: a weak or repeated deal
+# never fills the slot, the run fails so that somebody looks, and the owner decides about that morning.
 STRONG = [(7, 20, False), (3, 20, False), (3, 20, True)]
-# Only for a morning without one strong deal: a film with one or two strong deals is better than one filled up with R2 savings.
-WEAK = [(1, 20, False), (7, 0, True), (3, 0, True), (1, 0, True)]
 
 
 def choose(deals, used, now, count=COUNT, ago=None):
     """Fresh, real drops: a mix of shops and products. ago: kind of product (kinds.thing) -> days since its last film."""
     ago, out = ago or {}, []
     fresh = fresh_drops(deals, used, now)
-    for days, least, misread in STRONG + WEAK:
-        if out and (days, least, misread) in WEAK:
-            break
-        for strict in (3, 2) if least else (3, 2, 1, 0):
+    for days, least, misread in STRONG:
+        for strict in (3, 2):
             for d in fresh:
                 if len(out) == count:
                     break
@@ -121,11 +119,11 @@ def choose(deals, used, now, count=COUNT, ago=None):
                     continue
                 same_shop = sum(d['shop'] == o['shop'] for o in out)
                 same_kind = any(what == kinds.thing(o['name']) or (d['kind'] != 'parcel' and d['kind'] == o['kind'] and d['options'] == o['options']) for o in out)
-                if (strict == 3 and (same_shop or same_kind)) or (strict == 2 and (same_shop > 1 or same_kind)) or (strict == 1 and same_kind):
+                if same_kind or same_shop > (0 if strict == 3 else 1):
                     continue
                 out.append(d)
     if not out:
-        raise SystemExit('No proven deals today; the film is held and the planned video stays.')
+        raise SystemExit('No strong new deal for this film. It is held, and the video that is in the posts now stays.')
     return sorted(out, key=lambda d: -saved(d))      # most rand saved opens the film
 
 

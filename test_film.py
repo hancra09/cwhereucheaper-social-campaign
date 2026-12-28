@@ -206,7 +206,9 @@ class Film(unittest.TestCase):
         self.assertEqual(names({'hair dryer': 1, 'laundry': 1}), ['Fridge', 'Glue Gun'])            # but yesterday's kinds never come back
         self.assertEqual(names({'hair dryer': 2, 'laundry': 5}), ['Fridge', 'OMO washing powder', 'Glue Gun'])
         self.assertEqual(names({'hair dryer': 3, 'laundry': 2}, deals[:1] + deals[2:4]), ['Glue Gun'])             # one strong deal is a film too
-        self.assertEqual(names({'glue gun': 1}, deals[3:]), ['Brown Sugar'])
+        for ago, some in (({'glue gun': 1}, deals[3:]), ({'glue gun': 3}, deals[3:4]), ({}, deals[4:])):        # a repeat or a R5 saving never fills the slot
+            with self.assertRaises(SystemExit):
+                names(ago, some)
         one = {'day': '2026-12-28', 'deals': [{**deals[3], 'total': 'R169 + R75 delivery = R244', 'since': '10 Oct'}]}
         self.assertEqual(F.film_item(one, {})['title'], '1 real price drop in South Africa (28 Dec)')
         with patch.object(F, 'ledger_for', side_effect=lambda d: (None, {'film': {'plan': {'deals': [{'name': 'Samsung Fridge'}, {'name': 'Capitec', 'data': True}]}}} if d.day == 25 else {})):
@@ -270,6 +272,8 @@ class Film(unittest.TestCase):
     def test_swap_keeps_ids_and_tag_and_records_the_way_back(self):
         n, edits, saved = self.swap()
         self.assertEqual((n, [e['id'] for e in edits]), (3, ['1', '2', '3']))
+        self.assertEqual({e['assets'][0]['video']['url'] for e in edits}, {'https://public/v20.mp4'})
+        self.assertEqual({e['assets'][0]['video']['metadata']['title'] for e in edits}, {saved[-1]['content']['title']})
         for e in edits:
             self.assertIn('20261224-early', e['text'])
             self.assertIn('Pictures are illustrations', e['text'])

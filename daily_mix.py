@@ -14,6 +14,7 @@ import json
 import os
 import re
 import subprocess
+import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -176,9 +177,15 @@ def parse_deals(page):
 
 
 def fetch_deals():
-    req = urllib.request.Request(ORIGIN + '/savings', headers={'User-Agent': 'CWhereUCheaper-social/1.0'})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return parse_deals(r.read().decode('utf-8', 'replace'))
+    """The page is empty for a few minutes whenever its list is made again (27 Dec 2026), so an empty one is read again."""
+    for wait in (45,) * 5 + (0,):
+        req = urllib.request.Request(ORIGIN + '/savings', headers={'User-Agent': 'CWhereUCheaper-social/1.0'})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            page = r.read().decode('utf-8', 'replace')
+        if '<article class="h3-deal' in page or not wait:
+            return parse_deals(page)
+        print('the deals page is empty; reading it again in', wait, 'seconds', flush=True)
+        time.sleep(wait)
 
 
 def short_name(name, limit=46):

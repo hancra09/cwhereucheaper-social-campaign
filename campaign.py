@@ -432,6 +432,12 @@ def native_metadata(service, item, tag=''):
         'categoryId': '27', 'privacy': 'public', 'madeForKids': False, 'notifySubscribers': True}}
 
 
+def video_assets(url, item):
+    """The video for a post, with its own title: Buffer calls it "Untitled Video" otherwise."""
+    title = ' '.join(str(item.get('title') or '').split())[:100]
+    return [{'video': {'url': url, **({'metadata': {'title': title}} if title else {})}}]
+
+
 def upgrade_creative(now, *, only_slots=None):
     started = time.monotonic()
     channels = buffer('query($id:OrganizationId!){channels(input:{organizationId:$id}){id name service serviceId}}', {'id': ORG})['channels']
@@ -713,7 +719,7 @@ def run(day, slot, *, now, immediate=False, preflight=False, request_item=None):
             # Facebook requires its native Reel type and does not accept the
             # TikTok/YouTube isAiGenerated input. AI narration is disclosed in text.
             meta = native_metadata(service, item, tag)
-            inp = {'channelId': channel, 'text': text, 'assets': [{'video': {'url': destination_video}}],
+            inp = {'channelId': channel, 'text': text, 'assets': video_assets(destination_video, item),
                 'metadata': meta, 'schedulingType': 'automatic', 'mode': 'shareNow' if immediate else 'customScheduled',
                 'needsApproval': False, 'aiAssisted': True}
             if not immediate:

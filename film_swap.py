@@ -153,7 +153,7 @@ def edit_post(before, item, service, tag, public):
         meta = metadata.pop(0)
         try:
             result = C.buffer('mutation($input:EditPostInput!){editPost(input:$input){... on PostActionSuccess{post{' + C.POST_FIELDS + '}} ... on MutationError{message}}}',
-                              {'input': {'id': before['id'], 'text': C.caption(item, service, tag), 'assets': [{'video': {'url': public}}],
+                              {'input': {'id': before['id'], 'text': C.caption(item, service, tag), 'assets': C.video_assets(public, item),
                                          'metadata': meta}})['editPost']
         except Exception:
             if not metadata:

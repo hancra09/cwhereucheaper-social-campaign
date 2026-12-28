@@ -1,4 +1,5 @@
 import datetime as dt
+import io
 import re
 import subprocess
 import tempfile
@@ -194,6 +195,12 @@ class DailyMix(unittest.TestCase):
         self.assertEqual(deals[0]['shop'], 'Yuppiechef')
         self.assertEqual(deals[0]['price'], 'R149.00')
         self.assertEqual(deals[0]['usual'], 'R249.00')
+
+    def test_an_empty_deals_page_is_read_again(self):
+        pages = [b'<div class="h3-deals tdl"></div>', SAMPLE.encode()]
+        with patch.object(D.urllib.request, 'urlopen', side_effect=lambda *a, **k: io.BytesIO(pages.pop(0))), patch.object(D.time, 'sleep') as slept:
+            self.assertEqual([d['name'] for d in D.fetch_deals()], ['Humble & Mash Basket, Small'])
+        slept.assert_called_once_with(45)
 
     def test_deals_wait_until_evening_before(self):
         item = D.mix_item(dt.date(2026, 12, 21), 'early', 'creative-v8')

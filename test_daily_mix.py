@@ -99,18 +99,18 @@ class DailyMix(unittest.TestCase):
         for e in [x for x in lib['susie'] if x['ep'] >= 7] + lib['dropclub'] + lib['paperlane']:
             item = {'mix_kind': 'susie', **e}
             for service, most in (('instagram', 5), ('facebook', 3), ('tiktok', 5)):
-                text = C.caption(item, service, '20270101-am')
+                text = C.caption(item, service, '20270104-am')
                 tags = re.findall(r'#\w+', text)
                 self.assertEqual(tags, e['tags'][service].split(), e['title'])
                 self.assertLessEqual(len(tags), most)
                 self.assertEqual(text.startswith(e['search'] + '\n'), service != 'facebook')
-                self.assertTrue(C.has_tag(text, '20270101-am'))
+                self.assertTrue(C.has_tag(text, '20270104-am'))
                 at = text.splitlines().index(e['question'])
                 self.assertRegex(text.splitlines()[at + 1], r'^(Link in bio\.|https://www\.cwhereucheaper\.co\.za/)')
 
     def test_research_test_has_popular_tags_and_the_label_for_three_days_only(self):
         import post_tags as T
-        for day in ('20261226', '20261227', '20261228', '20261229', '20261230'):
+        for day in ('20261226', '20261227', '20261228', '20261229', '20270103'):
             date = dt.datetime.strptime(day, '%Y%m%d').date()
             for slot in ('early', 'am', 'pm'):
                 tag, item = f'{day}-{slot}', D.mix_item(date, slot, 'creative-v8')
@@ -127,6 +127,32 @@ class DailyMix(unittest.TestCase):
                         usual = C.caption(item, service, tag)
                     self.assertEqual(re.sub(r'#\w+', '', text).split(), re.sub(r'#\w+', '', usual).split())
                     self.assertEqual('isBrandOrganic' in str(C.native_metadata(service, item, tag)), test and service == 'tiktok')
+
+    def test_round_two_has_trending_tags_that_fit_the_video(self):
+        import post_tags as T
+        def tags(day, slot, service):
+            tag = f'{day:%Y%m%d}-{slot}'
+            item = D.mix_item(day, slot, 'creative-v8')
+            if slot == 'early':
+                item = {**item, **T.for_deals([{'name': 'OMO Auto Washing Liquid 3L', 'shop': 'Takealot'}])}
+            text = C.caption(item, service, tag)
+            self.assertTrue(C.has_tag(text, tag))
+            self.assertEqual('isBrandOrganic' in str(C.native_metadata(service, item, tag)), service == 'tiktok')
+            return re.findall(r'#\w+', text)
+        days = [dt.date(2026, 12, 30) + dt.timedelta(days=n) for n in range(4)]
+        for day in days:
+            for slot in ('early', 'am', 'pm'):
+                for service in ('tiktok', 'instagram', 'facebook'):
+                    if (day, slot) != (dt.date(2027, 1, 1), 'pm'):
+                        self.assertEqual(len(set(tags(day, slot, service))), 5, (day, slot, service))
+        self.assertEqual(tags(days[0], 'am', 'tiktok'), '#newyear #funny #animation #relatable #tiktoksouthafrica'.split())
+        self.assertEqual([('#newyear' in tags(d, 'am', 'instagram'), '#storytime' in tags(d, 'am', 'instagram')) for d in days],
+                         [(True, False), (True, False), (False, True), (False, True)])
+        self.assertIn('#lunchbox', tags(days[0], 'pm', 'facebook'))
+        self.assertNotIn('#lunchbox', tags(days[2], 'pm', 'facebook'))          # a flask has nothing to do with school
+        self.assertIn('#Flask', tags(days[2], 'pm', 'facebook'))
+        self.assertIn('#2027planner', tags(days[1], 'pm', 'tiktok'))
+        self.assertIn('#savingmoney', tags(days[3], 'early', 'tiktok'))
 
     def test_facebook_and_tiktok_ask_once_to_follow(self):
         for day in range(27, 32):

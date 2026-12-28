@@ -77,7 +77,7 @@ class Film(unittest.TestCase):
 
         ai = {'isAiGenerated': True}
         for tag, service, refuse, want in (('20261227-early', 'tiktok', (), [{'tiktok': {**ai, 'isBrandOrganic': True}}]),
-                                           ('20261230-am', 'tiktok', (), [{'tiktok': ai}]),
+                                           ('20270103-am', 'tiktok', (), [{'tiktok': ai}]),
                                            ('20261227-early', 'facebook', (), [{'facebook': {'type': 'reel'}}]),
                                            ('20261227-early', 'tiktok', ('raise',), [{'tiktok': {**ai, 'isBrandOrganic': True}}, {'tiktok': ai}]),
                                            ('20261227-early', 'tiktok', ('message',), [{'tiktok': {**ai, 'isBrandOrganic': True}}, {'tiktok': ai}])):

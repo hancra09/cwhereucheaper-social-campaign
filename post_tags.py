@@ -59,19 +59,46 @@ TYPES = [
 
 
 # Owner's research test, 26 Dec 2026: from 27 to 29 December every post carries its app's five most used hashtags instead of
-# its own, and TikTok posts also the "Promotional content" label. From 30 December everything is as before.
+# its own, and TikTok posts also the "Promotional content" label. Round 2, 30 December to 2 January: five trending hashtags that
+# fit the kind of video (post-tags/round2-trending-30-dec-to-2-jan.md in the project files). From 3 January everything is as before.
 TEST_DAYS = ('20261227', '20261229')
 TEST_TAGS = {'tiktok': '#fyp #foryou #foryoupage #viral #fyp\u30b7',
              'instagram': '#love #instagood #instagram #photooftheday #beautiful',
              'facebook': '#fyp #viral #reels #trending #love'}
 
 
+ROUND2_DAYS = ('20261230', '20270102')
+_DEALS = '#southafrica #shopping #deals #savingmoney #moneytips'
+_SCHOOL = '#backtoschool #southafrica #lunchbox #schoollunch #momlife'
+_PLANNER = '#newyear #newyear2027 #planner #2027planner #budgeting'
+ROUND2_TAGS = {
+    'susie': {'tiktok': '#newyear #funny #animation #relatable #tiktoksouthafrica', 'instagram': '#newyear #relatable #funny #animation #comedy',
+              'facebook': '#newyear #funny #animation #relatable #comedy'},
+    'deals': {'tiktok': '#tiktoksouthafrica #southafricatiktok #satiktok #savingmoney #moneytips', 'instagram': _DEALS, 'facebook': _DEALS},
+    'dropclub': {'tiktok': '#backtoschool #tiktoksouthafrica #southafricatiktok #satiktok #lunchbox', 'instagram': _SCHOOL, 'facebook': _SCHOOL},
+    'paperlane': {'tiktok': '#newyear #newyear2027 #planner #2027planner #tiktoksouthafrica', 'instagram': _PLANNER, 'facebook': _PLANNER},
+}
+
+
+def in_round2(tag):
+    return ROUND2_DAYS[0] <= tag[:8] <= ROUND2_DAYS[1]
+
+
 def in_test(tag):
-    return TEST_DAYS[0] <= tag[:8] <= TEST_DAYS[1]
+    return TEST_DAYS[0] <= tag[:8] <= TEST_DAYS[1] or in_round2(tag)
 
 
-def test_tags(service, tag):
-    return TEST_TAGS.get(service, '') if in_test(tag) else ''
+def test_tags(service, tag, item=None):
+    if not in_round2(tag):
+        return TEST_TAGS.get(service, '') if in_test(tag) else ''
+    item = item or {}
+    kind, about = item.get('mix_kind'), f"{item.get('title')} {item.get('caption')}"
+    if kind == 'dropclub' and not re.search(r'\b(lunch|school)', about, re.I):
+        return ''           # the school tags don't fit a flask: it keeps its own five
+    tags = ROUND2_TAGS.get(kind, {}).get(service, '')
+    if kind == 'susie' and not re.search(r'\bnew year', about, re.I):
+        tags = tags.replace('#newyear', '#storytime')
+    return tags
 
 
 def type_of(name):

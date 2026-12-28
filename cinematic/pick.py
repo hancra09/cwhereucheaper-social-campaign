@@ -45,8 +45,27 @@ def checked_at(words, now):
     return dt.datetime.combine(date, dt.time(int(m.group(2)), int(m.group(3))), SAST)
 
 
+def _item(name):
+    """(words, sizes): '6 x 1L' and '1L x 6' are the same sizes."""
+    name = re.sub(r'(\d) (?=(?:ml|l|kg|g)\b)', r'\1', name.lower())
+    words = set(re.findall(r'[a-z0-9]+', name))
+    return {w for w in words if not w[0].isdigit()}, {w for w in words if w[0].isdigit()}
+
+
+def beaten_by(name, price, cards):
+    """True when the page has (nearly) the same item in the same size for less, under another name."""
+    words, sizes = _item(name)
+    for other, label in cards:
+        w, s = _item(other)
+        if other != name and s == sizes and len(words & w) >= .7 * len(words | w) and rand(label) < rand(price):
+            return True
+    return False
+
+
 def parse(page, now):
     deals = []
+    cards = [(text(n), text(p)) for n, p in re.findall(r'<h3>(.*?)</h3>.*?<span class="pr"><strong>(.*?)</strong>', page, re.S)]
+    cards = [(n, p) for n, p in cards if re.fullmatch(MONEY, p)]
     for block in re.findall(r'<article class="h3-deal[^"]*">(.*?)</article>', page, re.S):
         name = text((re.search(r'<h3>(.*?)</h3>', block, re.S) or [0, ''])[1])
         price = text((re.search(r'<span class="pr"><strong>(.*?)</strong>', block, re.S) or [0, ''])[1])
@@ -65,6 +84,8 @@ def parse(page, now):
         if kinds.wrong_reading(shop, when):
             continue
         if re.search(r'cheaper at ', words):      # another shop beats it, so it is not the deal to show
+            continue
+        if beaten_by(name, price, cards):
             continue
         ends = re.split(r'\s+·\s+checked', total)[0]
         # A shop that doesn't say it delivers in the whole country: the film and the caption say so too.

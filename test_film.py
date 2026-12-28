@@ -70,6 +70,13 @@ class Film(unittest.TestCase):
         self.assertNotIn('499', str(deal))
         self.assertEqual([(d['usual'], d['save']) for d in D.parse_deals(page)], [('R349', 'R84 cheaper than usual')])
 
+    def test_the_same_item_for_less_under_another_name_beats_the_deal(self):
+        now = dt.datetime(2026, 12, 28, 19, 45, tzinfo=C.SAST)
+        milk = smaller('Clover Ultra long life full cream milk 6 x 1L', 'R197', 'Takealot', 'R235', 16)
+        for price, kept in (('R188', 0), ('R199', 1)):
+            other = f'<article class="h3-deal"><h3>Clover Full Cream UHT Long Life Milk 1L x 6</h3><span class="pr"><strong>{price}</strong><span>at Takealot</span></span></article>'
+            self.assertEqual(len(pick.parse(milk + other, now)), kept, price)
+
     def test_the_voice_says_how_many_are_in_the_pack(self):
         for name, said in (('Colgate Triple Action - 100ml x 12s', 'Colgate Triple Action, pack of 12'),
                            ('LG 10.5kg/7kg Washer Dryer Silver - F4V5RGP2T', 'LG 10.5 kilo Washer Dryer Silver'),

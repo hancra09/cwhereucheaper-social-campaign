@@ -85,7 +85,10 @@ def easily_misread(name):
 
 
 # What a cordless tool comes with, read by hand on that shop's own page: (shop, name as on our page) -> words for the film.
-IN_THE_BOX = {}
+IN_THE_BOX = {
+    # Bosch's own South African page (28 Dec 2026): one battery pack, charged in 5 hours; the box list names the charger.
+    ("Hirsch's", 'Bosch Cordless Handheld Vacuum Cleaner (Move Lithium 20Vmax Blue) - BHN20L'): 'battery and charger included',
+}
 
 
 def battery_unsaid(name):

@@ -46,6 +46,11 @@ def spoken_name(name):
     """The product as a person would say it, sizes read out in full."""
     name = re.sub(r"^([\w&'.]+)\s+[-–]\s+(?=\S)", r'\1 ', screen_name(name))         # 'Ryobi - Glue Gun' is one name
     name = re.sub(r'\b(?=[A-Z0-9./]*\d\d)(?=[A-Z0-9./]*[A-Z][A-Z])[A-Z0-9./]{6,}\s+', '', name)         # nobody says an article number
+    size = r'\d+(?:\.\d+)? ?(?:ml|lt|l|kg|g)'
+    name = re.sub(rf'(?:\s+-)?\s+{size} x (\d+)s?\b', r', pack of \1', name, flags=re.I)         # '- 100ml x 12s'
+    name = re.sub(rf'\s+(\d+) x (?={size}\b)', r', pack of \1, ', name, flags=re.I)          # '6 x 1L'
+    name = re.sub(r'\s*\((\d+) ?pack\)', r', pack of \1', name, flags=re.I)
+    name = re.sub(r'(\d ?kg)/\d+(?:\.\d+)? ?kg\b', r'\1', name, flags=re.I)                 # a washer dryer's second load
     name = re.sub(r'\((\d+) ?x ?[^)]*\)', lambda m: f', pack of {m.group(1)}', name)
     name = re.sub(r'\([^)]*\)', ' ', name)
     name = re.split(r'\s+compatible with\s+|, includes|\s+[-–]\s+', name, flags=re.I)[0]

@@ -27,6 +27,12 @@ def card(name, price, shop, usual, below=10, when='checked today, 13:17', extra=
             f'since 2 Nov. We first saw {price} on 10 Dec.</p>{extra}<small>{price} + R75 delivery = R999 · {when}</small></article>')
 
 
+def smaller(name, price, shop, usual, below, when='checked today, 13:17'):
+    return (f'<article class="h3-deal"><span class="cd-label cd-smaller">Real, but smaller than advertised</span><h3>{name}</h3><span class="pr"><strong>{price}</strong>'
+            f'<span>at {shop}</span><span class="cd-was">Shop says it was R499</span></span><p>The shop says 47% off. We found {below}%: it was usually {usual} '
+            f'in our checks since 2 Nov. We first saw {price} on 18 Dec.</p><small>{price} + R75 delivery = R340 · {when}</small></article>')
+
+
 PAGE = ''.join([
     card('Karcher K 2 Pressure Washer', 'R1 899', 'Makro', 'R2 199', 14, 'checked 21 Dec, 17:39'),
     card('Vitamin C Tablets', 'R42', 'Takealot', 'R69', 39),
@@ -55,6 +61,21 @@ class Film(unittest.TestCase):
                                  ('Splush', 'checked yesterday, 22:00', 1), ('Splush', 'checked today, 01:10', 1),
                                  ('Takealot', 'checked 26 Dec, 14:53', 1)):
             self.assertEqual(len(pick.parse(card('Gel Wax 125ml', 'R235', shop, 'R270', 13, when), now)), kept, (shop, when))
+
+    def test_a_drop_smaller_than_the_shop_says_counts_with_our_own_numbers(self):
+        now = dt.datetime(2026, 12, 28, 16, 45, tzinfo=C.SAST)
+        page = smaller('Colgate Triple Action - 100ml x 12s', 'R265', 'Takealot', 'R349', 24)
+        deal, = pick.parse(page, now)
+        self.assertEqual((deal['price_label'], deal['usual'], deal['below'], deal['since']), ('R265', 'R349', 24, '2 Nov'))
+        self.assertNotIn('499', str(deal))
+        self.assertEqual([(d['usual'], d['save']) for d in D.parse_deals(page)], [('R349', 'R84 cheaper than usual')])
+
+    def test_the_voice_says_how_many_are_in_the_pack(self):
+        for name, said in (('Colgate Triple Action - 100ml x 12s', 'Colgate Triple Action, pack of 12'),
+                           ('LG 10.5kg/7kg Washer Dryer Silver - F4V5RGP2T', 'LG 10.5 kilo Washer Dryer Silver'),
+                           ('Clover Ultra long life full cream milk 6 x 1L', 'Clover Ultra long life full cream milk, pack of 6, 1 litre'),
+                           ('Pritt Glue Stick 43g (3 Pack) - Non-Toxic Adhesive for School & Office Use', 'Pritt Glue Stick 43 gram, pack of 3')):
+            self.assertEqual(lines.spoken_name(name), said)
 
     def test_splush_stays_out(self):
         now = dt.datetime(2026, 12, 28, 4, 36, tzinfo=C.SAST)

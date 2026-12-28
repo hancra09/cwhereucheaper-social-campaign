@@ -15,7 +15,7 @@ from pathlib import Path
 import kinds
 
 SAST = dt.timezone(dt.timedelta(hours=2))
-PAGE = 'https://www.cwhereucheaper.co.za/savings'
+PAGE = 'https://www.cwhereucheaper.co.za/savings?show=96'      # the plain page stops after 24 cards
 COUNT = 3
 MONEY = r'R\d[\d \u00a0,]*(?:\.\d\d)?'
 
@@ -53,7 +53,9 @@ def parse(page, now):
         shop = text((re.search(r'</strong>\s*<span>at (.*?)</span>', block, re.S) or [0, ''])[1])
         why = text(' '.join(re.findall(r'<p[^>]*>(.*?)</p>', block, re.S)))
         words = text(block)
-        proof = re.search(r'(\d+)% below its usual price of (' + MONEY + r') in our checks since (\d{1,2} [A-Z][a-z]{2})', why)
+        # The second form is for a real drop that is smaller than the shop says: only what we found is used.
+        proof = (re.search(r'(\d+)% below its usual price of (' + MONEY + r') in our checks since (\d{1,2} [A-Z][a-z]{2})', why)
+                 or re.search(r'We found (\d+)%: it was usually (' + MONEY + r') in our checks since (\d{1,2} [A-Z][a-z]{2})', why))
         total = next((s for s in map(text, re.findall(r'<small[^>]*>(.*?)</small>', block, re.S)) if s.startswith(price + ' ')), '')
         when = checked_at(total, now)
         if not (name and shop and re.fullmatch(MONEY, price) and proof and total and when):

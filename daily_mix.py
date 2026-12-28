@@ -154,7 +154,7 @@ def parse_deals(page):
         save = grab(r'<span class="save">(.*?)</span>')
         checked = grab(r'<small>(.*?)</small>')
         if not usual:       # layout since Dec 2026: 'x% below its usual price of R45 in our checks'
-            proof = re.search(r'below its usual price of (R[\d ,]+(?:\.\d\d)?) in our checks', grab(r'<p>(.*?)</p>'))
+            proof = re.search(r'(?:below its usual price of|it was usually) (R[\d ,]+(?:\.\d\d)?) in our checks', grab(r'<p>(.*?)</p>'))
             if not proof or re.search(r'cheaper at ', block):
                 continue
             usual = proof.group(1).strip()
@@ -179,7 +179,7 @@ def parse_deals(page):
 def fetch_deals():
     """The page is empty for a few minutes whenever its list is made again (27 Dec 2026), so an empty one is read again."""
     for wait in (45,) * 5 + (0,):
-        req = urllib.request.Request(ORIGIN + '/savings', headers={'User-Agent': 'CWhereUCheaper-social/1.0'})
+        req = urllib.request.Request(ORIGIN + '/savings?show=96', headers={'User-Agent': 'CWhereUCheaper-social/1.0'})
         with urllib.request.urlopen(req, timeout=60) as r:
             page = r.read().decode('utf-8', 'replace')
         if '<article class="h3-deal' in page or not wait:

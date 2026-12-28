@@ -325,7 +325,8 @@ def main():
         less = f'R{less:.2f}'.replace('.00', '')
         picture = f"Photo: {d['shop']}" if d['kind'] == 'photo' else 'Illustration, not the exact product'
         bottoms.append(layer([(f'{less} less than usual', 62, True, (255, 255, 255), 1),
-                              (f"Usually {d['usual']} in our checks since {d['since']}", 38, False, SOFT, 1), (d['total'], 38, False, SOFT, 2),
+                              (f"Usually {d['usual']} in our checks since {d['since']}", 38, False, SOFT, 1),
+                              (d['total'], 48, True, GOLD, 2) if words_for.dear_delivery(d) else (d['total'], 38, False, SOFT, 2),
                               (f'{stamp(d)} · {picture}', 28, False, SOFT, 1)], 1462, 840, panel=True))
     if own:
         hook = layer([(own['hook'], 38, False, SOFT, 1)], 205)

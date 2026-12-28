@@ -94,7 +94,7 @@ class Film(unittest.TestCase):
 
     def test_every_deal_gets_its_own_true_words(self):
         said = lines.lines_for(self.deals()[:3])
-        self.assertEqual(len({x[-20:] for x in said}), 3)
+        self.assertEqual(len({x.split(' Delivery is')[0][-20:] for x in said}), 3)
         for d, line in zip(self.deals(), said):
             for part in (d['shop'], lines.money(lines.rand(d['price_label'])), lines.money(lines.rand(d['usual']))):
                 self.assertIn(part, line)
@@ -156,18 +156,23 @@ class Film(unittest.TestCase):
         self.assertTrue(found[70:170, 45:85].all())
         self.assertFalse(found[30:60, 120:170].any())
 
-    def test_a_repeat_makes_way_for_a_new_strong_deal(self):
+    def test_a_film_with_a_repeat_or_room_for_a_strong_deal_is_made_again(self):
         def deal(name, shop, price, usual):
             return {'name': name, 'shop': shop, 'kind': 'parcel', 'options': {}, 'price_label': price, 'usual': usual, 'checked': NOW.isoformat()}
         dryer, paste, kettle, sugar = (deal('Wahl Hair Dryer', 'H', 'R399', 'R449'), deal('Colgate Toothpaste', 'T', 'R45', 'R65'),
                                        deal('Russell Hobbs Kettle', 'A', 'R299', 'R399'), deal('Brown Sugar', 'A', 'R44', 'R49'))
-        day, ago = dt.date(2026, 12, 29), {'hair dryer': 4}
-        better = lambda film, page: F.better_now({'deals': film}, day, page, set(), NOW, ago)
-        self.assertFalse(better([dryer, paste], [dryer, paste, sugar]))         # nothing new and strong: the film stays
-        self.assertTrue(better([dryer, paste], [dryer, paste, kettle]))
-        self.assertFalse(better([paste], [paste, kettle]))                      # a film without a repeat is never made again for this
-        with patch.dict(F.LEAVE_OUT, {day: ('hair dryer',)}):
-            self.assertTrue(better([dryer, paste], [dryer, paste]))
+        better = lambda film, page: F.better_now({'deals': film}, page, set(), NOW, {'hair dryer': 4})
+        self.assertTrue(better([dryer, paste], [dryer, paste]))
+        self.assertTrue(better([paste], [paste, kettle, dryer]))
+        self.assertFalse(better([paste], [paste, sugar, dryer]))                # nothing new and strong: the film stays
+        self.assertFalse(better([paste, kettle], [paste, kettle, sugar]))
+
+    def test_delivery_that_eats_up_the_saving_is_said_and_shown(self):
+        paste = {'name': 'Colgate Total 12 Toothpaste - 75ml', 'shop': 'Takealot', 'price_label': 'R45', 'usual': 'R65', 'total': 'R45 + R75 delivery = R120'}
+        self.assertEqual(lines.dear_delivery(paste), 75)
+        self.assertTrue(lines.lines_for([paste])[0].endswith('You save 20 rand. Delivery is 75 rand extra.'))
+        for total, usual in (('R45 + free delivery', 'R65'), ('R45 + R75 delivery = R120', 'R165'), ('R45 + delivery not confirmed (free if you collect in store)', 'R65')):
+            self.assertEqual(lines.dear_delivery({**paste, 'total': total, 'usual': usual}), 0)
 
     def test_no_deal_holds_the_film(self):
         with self.assertRaises(SystemExit):
@@ -215,9 +220,8 @@ class Film(unittest.TestCase):
         deals = [deal('Wahl Hair Dryer', 'H', 'R399', 'R449'), deal('Fridge', 'H', 'R900', 'R1900'), deal('OMO washing powder', 'T', 'R119', 'R149'),
                  deal('Glue Gun', 'T', 'R169', 'R195'), deal('Brown Sugar', 'A', 'R44', 'R49')]
         names = lambda ago, some=deals: [d['name'] for d in pick.choose(some, set(), NOW, ago=ago)]
-        self.assertEqual(names({'hair dryer': 5, 'laundry': 6}), ['Fridge', 'Wahl Hair Dryer', 'Glue Gun'])        # a weak saving loses to a kind of 5 days ago
-        self.assertEqual(names({'hair dryer': 1, 'laundry': 1}), ['Fridge', 'Glue Gun'])            # but yesterday's kinds never come back
-        self.assertEqual(names({'hair dryer': 2, 'laundry': 5}), ['Fridge', 'OMO washing powder', 'Glue Gun'])
+        self.assertEqual(names({'hair dryer': 5, 'laundry': 7}), ['Fridge', 'Glue Gun'])        # one or two strong deals, never a kind of this week
+        self.assertEqual(names({'hair dryer': 8, 'laundry': 7}), ['Fridge', 'Wahl Hair Dryer', 'Glue Gun'])
         self.assertEqual(names({'hair dryer': 3, 'laundry': 2}, deals[:1] + deals[2:4]), ['Glue Gun'])             # one strong deal is a film too
         for ago, some in (({'glue gun': 1}, deals[3:]), ({'glue gun': 3}, deals[3:4]), ({}, deals[4:])):        # a repeat or a R5 saving never fills the slot
             with self.assertRaises(SystemExit):

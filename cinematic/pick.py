@@ -98,11 +98,12 @@ def fresh_drops(deals, used, now):
     return sorted(fresh, key=saved, reverse=True)
 
 
-# In this order (owner, 27 Dec 2026: "we did the hair dryer already"): how many days ago this kind of product may last have
-# been filmed, the least it must save, and whether a name that is easily misread will do. Yesterday's kinds never come back.
+# In this order (owner, 27 Dec 2026: "we did the hair dryer already"): for how many days the same kind of product stays away
+# after its film, the least it must save, and whether a name that is easily misread will do.
 # One or two strong deals are a film too (owner, 27 Dec 2026). Without a single one there is no film: a weak or repeated deal
 # never fills the slot, the run fails so that somebody looks, and the owner decides about that morning.
-STRONG = [(7, 20, False), (3, 20, False), (3, 20, True)]
+WEEK = 7
+STRONG = [(WEEK, 20, False), (WEEK, 20, True)]
 
 
 def choose(deals, used, now, count=COUNT, ago=None):
@@ -130,7 +131,7 @@ def choose(deals, used, now, count=COUNT, ago=None):
 def spares(deals, used, now, chosen, ago=None):
     """The other fresh drops, best first: photos.py takes one when a chosen deal has no picture that fits."""
     ago = {**(ago or {}), **{kinds.thing(d['name']): 0 for d in chosen}}
-    rest = [d for d in fresh_drops(deals, used | {key(d) for d in chosen}, now) if ago.get(kinds.thing(d['name']), 99) > 3 and saved(d) >= 20]
+    rest = [d for d in fresh_drops(deals, used | {key(d) for d in chosen}, now) if ago.get(kinds.thing(d['name']), 99) > WEEK and saved(d) >= 20]
     return sorted(rest, key=lambda d: (kinds.easily_misread(d['name']), -saved(d)))
 
 

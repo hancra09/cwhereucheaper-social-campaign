@@ -28,6 +28,13 @@ def saving(deal):
     return f'{whole} rand' if s == whole else f'over {whole} rand'
 
 
+def dear_delivery(deal):
+    """What delivery costs when it eats up the whole saving (R20 off, R75 delivery), else 0. The film then shows and says it clearly."""
+    m = re.search(r'\+ (R[\d ,]+(?:\.\d\d)?) delivery', deal.get('total') or '')
+    cost = rand(m.group(1)) if m else 0
+    return cost if cost > rand(deal['usual']) - rand(deal['price_label']) else 0
+
+
 def screen_name(name):
     """The shop's title without article numbers and double spaces."""
     name = re.sub(r'\s+-\s+(?=[A-Z\d-]*\d{3})[A-Z\d-]{5,}$', '', name)
@@ -83,6 +90,7 @@ def lines_for(deals):
             continue
         n, shop, now, usual, less = spoken_name(d['name']), d['shop'], money(rand(d['price_label'])), money(rand(d['usual'])), saving(d)
         box = ' Tool only: the battery is sold separately.' if 'tool only' in d.get('total', '').lower() else ''
+        box += f' Delivery is {money(dear_delivery(d))} extra.' if dear_delivery(d) else ''
         out.append((
             f"{n}. Usually {usual}. Now it's {now} at {shop}. You save {less}.",
             f"{n}. {shop} has it for {now}, down from its usual {usual}. That's {less} less.",

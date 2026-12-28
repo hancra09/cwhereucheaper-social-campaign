@@ -93,14 +93,12 @@ def shown_before(day, days=7):
     return ago
 
 
-def better_now(current, day, deals, used, now, ago):
-    """True when the film shows a kind that must stay out of this day, or repeats one of the last week while a new strong deal has turned up."""
-    shown = [pick.kinds.thing(d['name']) for d in current['deals'] if not d.get('data')]
-    if set(shown) & set(LEAVE_OUT.get(day, ())):
+def better_now(current, deals, used, now, ago):
+    """True when the film shows a kind of product that must stay away, or has room for a new strong deal."""
+    shown = {pick.kinds.thing(d['name']) for d in current['deals'] if not d.get('data')}
+    if any(ago.get(what, 99) <= pick.WEEK for what in shown):
         return True
-    if all(ago.get(what, 99) > 7 for what in shown):
-        return False
-    return any(ago.get(pick.kinds.thing(d['name']), 99) > 7 and pick.kinds.thing(d['name']) not in shown for d in pick.choose(deals, used, now, ago=ago))
+    return len(current['deals']) < pick.COUNT and any(pick.kinds.thing(d['name']) not in shown for d in pick.choose(deals, used, now, ago=ago))
 
 
 def make_plan(day, out, now):
@@ -114,7 +112,7 @@ def make_plan(day, out, now):
     current = (ledger.get('film') or {}).get('plan')
     ago = {**shown_before(day), **{what: 0 for what in LEAVE_OUT.get(day, ())}}
     if current and current.get('look') == LOOK and still_true(current, deals) and pick.drawn_right(current) \
-            and not better_now(current, day, deals, used, now, ago):
+            and not better_now(current, deals, used, now, ago):
         return None
     data = data_deal.choose(day, networks_before(day)) if data_deal.on(day) else None
     by_hand = [d for d in deals if d['name'] in BY_HAND.get(day, ())]

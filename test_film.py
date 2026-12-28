@@ -156,6 +156,19 @@ class Film(unittest.TestCase):
         self.assertTrue(found[70:170, 45:85].all())
         self.assertFalse(found[30:60, 120:170].any())
 
+    def test_a_repeat_makes_way_for_a_new_strong_deal(self):
+        def deal(name, shop, price, usual):
+            return {'name': name, 'shop': shop, 'kind': 'parcel', 'options': {}, 'price_label': price, 'usual': usual, 'checked': NOW.isoformat()}
+        dryer, paste, kettle, sugar = (deal('Wahl Hair Dryer', 'H', 'R399', 'R449'), deal('Colgate Toothpaste', 'T', 'R45', 'R65'),
+                                       deal('Russell Hobbs Kettle', 'A', 'R299', 'R399'), deal('Brown Sugar', 'A', 'R44', 'R49'))
+        day, ago = dt.date(2026, 12, 29), {'hair dryer': 4}
+        better = lambda film, page: F.better_now({'deals': film}, day, page, set(), NOW, ago)
+        self.assertFalse(better([dryer, paste], [dryer, paste, sugar]))         # nothing new and strong: the film stays
+        self.assertTrue(better([dryer, paste], [dryer, paste, kettle]))
+        self.assertFalse(better([paste], [paste, kettle]))                      # a film without a repeat is never made again for this
+        with patch.dict(F.LEAVE_OUT, {day: ('hair dryer',)}):
+            self.assertTrue(better([dryer, paste], [dryer, paste]))
+
     def test_no_deal_holds_the_film(self):
         with self.assertRaises(SystemExit):
             pick.choose([], set(), NOW)

@@ -93,6 +93,16 @@ def shown_before(day, days=7):
     return ago
 
 
+def better_now(current, day, deals, used, now, ago):
+    """True when the film shows a kind that must stay out of this day, or repeats one of the last week while a new strong deal has turned up."""
+    shown = [pick.kinds.thing(d['name']) for d in current['deals'] if not d.get('data')]
+    if set(shown) & set(LEAVE_OUT.get(day, ())):
+        return True
+    if all(ago.get(what, 99) > 7 for what in shown):
+        return False
+    return any(ago.get(pick.kinds.thing(d['name']), 99) > 7 and pick.kinds.thing(d['name']) not in shown for d in pick.choose(deals, used, now, ago=ago))
+
+
 def make_plan(day, out, now):
     if day < FIRST_FILM:
         return None
@@ -102,10 +112,11 @@ def make_plan(day, out, now):
     used |= {pick.key({'name': n}) for n in SHOWN_BEFORE.get(day - dt.timedelta(days=1), [])}
     deals = pick.parse(pick.fetch(), now)
     current = (ledger.get('film') or {}).get('plan')
-    if current and current.get('look') == LOOK and still_true(current, deals) and pick.drawn_right(current):
+    ago = {**shown_before(day), **{what: 0 for what in LEAVE_OUT.get(day, ())}}
+    if current and current.get('look') == LOOK and still_true(current, deals) and pick.drawn_right(current) \
+            and not better_now(current, day, deals, used, now, ago):
         return None
     data = data_deal.choose(day, networks_before(day)) if data_deal.on(day) else None
-    ago = {**shown_before(day), **{what: 0 for what in LEAVE_OUT.get(day, ())}}
     by_hand = [d for d in deals if d['name'] in BY_HAND.get(day, ())]
     chosen = by_hand if len(by_hand) == pick.COUNT else pick.choose(deals, used, now, pick.COUNT - (1 if data else 0), ago) + ([data] if data else [])
     plan = {'day': day.isoformat(), 'look': LOOK, 'setting': pick.setting_for(day), 'made': now.isoformat(), 'deals': chosen,

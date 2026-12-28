@@ -134,6 +134,10 @@ class RetiredSlot(unittest.TestCase):
                 c.audit()
             with patch.object(c, 'read_release', return_value=None):
                 c.audit()  # listed in RETIRED_SLOTS by the owner
+                drafts = [{'channelId': ch, 'status': 'draft', 'text': words} for ch, words in
+                          zip(c.slot_channels('20261203-am').values(), ('x\nutm_content=20261203-am\n', 'x #fyp (ref 20261203-am)'))]
+                with patch.object(c, 'existing_posts', return_value=posts + drafts):
+                    c.audit()  # its posts kept as drafts, on TikTok too, are not a failure
                 with patch.dict(c.RETIRED_SLOTS, clear=True):
                     with self.assertRaisesRegex(RuntimeError, '20261203-am'):
                         c.audit()

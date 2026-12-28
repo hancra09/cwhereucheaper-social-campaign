@@ -1346,7 +1346,7 @@ def audit():
     def retired_draft(post):
         # A post the owner (or Claude, on his standing approval) took out of the schedule for a
         # retired slot is kept as a Buffer draft for the record; it is not a publishing failure.
-        return post['status'] == 'draft' and any('utm_content=' + tag in (post.get('text') or '') for tag in RETIRED_SLOTS)
+        return post['status'] == 'draft' and any(has_tag(post.get('text') or '', tag) for tag in RETIRED_SLOTS)
     failed = [p for p in relevant if p['status'] in ('error', 'needs_approval', 'draft') and not retired_draft(p)]
     cutoff = now - dt.timedelta(minutes=15)
     day = max(START, cutoff.date() - dt.timedelta(days=AUDIT_DAYS - 1))
@@ -1359,6 +1359,8 @@ def audit():
                 if service == 'instagram' and day < INSTAGRAM_FROM:
                     continue  # Instagram was connected on 14 Dec; earlier slots never had it.
                 matches = [p for p in relevant if p['channelId'] == channel and has_tag(p['text'], tag)]
+                if matches and all(retired_draft(p) for p in matches):
+                    continue
                 if len(matches) != 1 or matches[0]['status'] != 'sent':
                     if not matches:
                         release = read_release(tag)

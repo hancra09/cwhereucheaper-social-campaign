@@ -121,8 +121,8 @@ def kind_for(name):
 NEVER_POSTED = {(10, 'e26419b5a92f37c7bdc7332b')}
 
 
-# Since 25 Dec 2026 our own readings of this shop are about 13% too low (VAT left out), so none of its prices is shown
-# until the website's repair is live. Then put the time of the repair here: prices read after it count as normal.
+# Prices read before the time given here are never shown. Splush: our readings were about 13% too low (VAT left out),
+# and on 28 Dec 2026 the owner took the shop off the website, so it stays out for good.
 SAST = dt.timezone(dt.timedelta(hours=2))
 WRONG_BEFORE = {'splush': dt.datetime(2099, 1, 1, tzinfo=SAST)}
 

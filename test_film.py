@@ -56,7 +56,7 @@ class Film(unittest.TestCase):
                                  ('Takealot', 'checked 26 Dec, 14:53', 1)):
             self.assertEqual(len(pick.parse(card('Gel Wax 125ml', 'R235', shop, 'R270', 13, when), now)), kept, (shop, when))
 
-    def test_splush_stays_out_until_its_repair_is_live(self):
+    def test_splush_stays_out(self):
         now = dt.datetime(2026, 12, 28, 4, 36, tzinfo=C.SAST)
         self.assertEqual(pick.parse(card('Gel Wax 125ml', 'R235', 'Splush', 'R270', 13, 'checked today, 01:10'), now), [])
 

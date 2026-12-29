@@ -143,6 +143,7 @@ class Film(unittest.TestCase):
                              'Nescafe Ricoffy Refill Instant Coffee Value Pack 800g')):
             self.assertEqual(lines.screen_name(name), shown)
         self.assertEqual(lines.spoken_name('Colgate Optic White Sparkling White Toothpaste, Value Pack - 2 X 75ml'), 'Colgate Optic White Sparkling White Toothpaste, pack of 2')
+        self.assertNotIn('pack of', lines.spoken_name('Dell 24 SE2426H 24 Inch FHD IPS Monitor, 1920x1080, 144Hz Refresh Rate, HDMI, Panel Mount, Black'))
         for whole in ('Bosch Professional Cordless Combi Drill GSB 18V-55 with Two Speed Gearbox, Tool Only, Battery Not Included',
                       'Bosch Cordless Handheld Vacuum Cleaner (Move Lithium 20Vmax Blue) - BHN20L',
                       'High Pressure Washer Trigger Handle, Long Model for Home and Garden Use, replacement for Karcher K2 to K7'):

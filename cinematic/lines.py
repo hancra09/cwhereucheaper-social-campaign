@@ -69,7 +69,7 @@ def spoken_name(name):
     head, _, more = name.partition(', ')
     if len(name) > 50 and ',' in more + (',' if len(head.split()) >= 4 and re.search(r'\w \w', more) else '') and not SIZE.fullmatch(more) \
             and not re.search(r'\b(only|without|exclud\w*|excl|not|replacement|compatible|refurb\w*|renewed)\b', more, re.I):
-        pack = re.search(r'\bpack of (\d+)|\b(\d+) ?x ?\d', more, re.I)
+        pack = re.search(r'\bpack of (\d+)|\b(\d{1,2}) ?x ?\d+ ?(?:ml|l|g|kg)\b', more, re.I)
         name = head + (f', pack of {pack.group(1) or pack.group(2)}' if pack else '')         # four words or more say what it is; the screen shows the rest
     name = re.sub(r'\b(?=[A-Z0-9./]*\d\d)(?=[A-Z0-9./]*[A-Z][A-Z])[A-Z0-9./]{6,}\s+', '', name)         # nobody says an article number
     size = r'\d+(?:\.\d+)? ?(?:ml|lt|l|kg|g)'

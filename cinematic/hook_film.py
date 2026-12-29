@@ -299,6 +299,7 @@ class Look:
         gone = hit + (32 if first else 24)                    # the answer has been read
         free, low = self.free, self.lower(n)
         sky = load(self.frames / f'd{n}-{SHOT - 1:03d}.png') if self.plan['setting'] == 'studio' else None
+        near = 1 - .7 * min(1, max(0, (self.tall(n) - .7) / .4))                      # a tall product has little room left under its name
         for i in range(scene['length']):
             if i < len(row):
                 p, q, part = row[i]
@@ -308,7 +309,7 @@ class Look:
                 self.last = still = f.copy()
             else:                   # while the voice finishes: one quick step closer to product and price, then slowly on
                 j = i - len(row) + 1
-                z = 1 - .07 * A.ease(j / 6) - .045 * (1 - math.exp(-j / 70))
+                z = 1 - near * (.07 * A.ease(j / 6) + .045 * (1 - math.exp(-j / 70)))
                 f = still.resize((W, H), Image.LANCZOS, box=(W * (1 - z) / 2, H * (1 - z) * .74, W * (1 + z) / 2, H * z + H * (1 - z) * .74))
             f = down(f, round(low * (1 - A.ease((i - gone) / 12))), sky)
             A.put(f, self.veil, 1)
@@ -346,15 +347,20 @@ class Look:
             A.put(f, facts, b, (1 - b) * 40)
             yield f
 
+    def tall(self, n):
+        """How tall a product is for its width; a drawn one counts as tall."""
+        d = self.deals[n]
+        if d['kind'] == 'photo' and Path(d['options']['path']).exists():
+            with Image.open(d['options']['path']) as im:
+                return im.height / im.width
+        return 1.2
+
     def lower(self, n):
         """How far the picture sinks during the question, so that a tall product stays in view under the words."""
-        d, tall = self.deals[n], 1.2
+        d, tall = self.deals[n], self.tall(n)
         least, most = {'till': (0, 200), 'studio': (230, 420), 'market': (0, 110), 'window': (0, 90)}.get(self.plan['setting'], (0, 0))
         if d['kind'] != 'photo':
             most = min(most, 260)
-        if d['kind'] == 'photo' and Path(d['options']['path']).exists():
-            with Image.open(d['options']['path']) as im:
-                tall = im.height / im.width
         return round(least + max(0, min(1, (tall - .4) / .6)) * (most - least))
 
     def shape(self):

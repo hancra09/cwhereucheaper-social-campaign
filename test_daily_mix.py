@@ -37,6 +37,13 @@ class DailyMix(unittest.TestCase):
         self.assertEqual(said['2027-01-17'], '31 January 2027')
         self.assertEqual(said['2027-01-19'], '2 February 2027')
 
+    def test_the_school_line_is_the_shops_and_ends_when_schools_open(self):
+        line = 'to arrive before schools open on 13 January.'
+        for day, there in (('2027-01-09', True), ('2027-01-11', True), ('2027-01-23', False), ('2027-01-25', False)):
+            words = D.mix_item(dt.date.fromisoformat(day), 'pm', 'v')['caption']
+            self.assertEqual(line in words, there, day)
+            self.assertNotIn('still confirming', words)
+
     def test_slot_kinds(self):
         d = D.MIX_FROM
         self.assertEqual(D.kind_for(d, 'early'), 'deals')

@@ -85,6 +85,15 @@ def ships(day):
     return f'{date.day} {date:%B %Y}'
 
 
+SCHOOLS_OPEN = dt.date(2027, 1, 13)
+
+
+def words_for(entry, day):
+    """The caption, with the shop page's own line about schools opening for as long as that day is still ahead."""
+    line = entry.get('before_school') if day <= SCHOOLS_OPEN else None
+    return entry['caption'] + (' ' + line if line else '')
+
+
 def mix_item(day, slot, version):
     assert day >= MIX_FROM
     kind = kind_for(day, slot)
@@ -113,7 +122,7 @@ def mix_item(day, slot, version):
         entry = {**entry, 'asset': special['asset']}
     if not in_library(entry['asset']):
         return {**base, 'title': entry['title'], 'mix_hold': entry['asset'] + ' is not in mix-library yet'}
-    return {**base, 'title': entry['title'], 'caption': entry['caption'], 'asset': entry['asset'],
+    return {**base, 'title': entry['title'], 'caption': words_for(entry, day), 'asset': entry['asset'],
             'beats': [(kind.upper(), entry['asset'])], 'script': kind + ' ' + entry['asset'],
             'landing': entry['landing'], 'search': entry['search'], 'hashtags': entry['hashtags'],
             'tags': entry.get('tags', {}), 'question': entry.get('question', ''),

@@ -21,6 +21,13 @@ io = lambda x: (lambda q: q * q * (3 - 2 * q))(min(1, max(0, x)))
 lerp = lambda a, b, t: a + (b - a) * t
 
 
+def stand_height(wide, tall, price=1.32, most=(3.0, 3.05)):
+    """How high the block under a product must be, so that it still clears the price once everything is made to fit.
+    A wide flat pack is made smaller to fit, and its block with it: it needs a higher one."""
+    scale = min(1.25, most[0] / (wide + .24), (most[1] - price) / max(tall, 1e-3))
+    return price / scale
+
+
 class Studio:
     # A film with a hook lets the product wait while its price is still hidden (hook.py). drift: how far the camera and the
     # turning run ahead of, or behind, the picture's own number; swing: extra angle and closeness of the camera; later: how
@@ -276,6 +283,8 @@ class Studio:
             e.to_mesh_clear()
         P = np.concatenate(P)
         lo, hi = P.min(0), P.max(0)
+        if plinth and kind == 'photo':
+            plinth = stand_height(hi[0] - lo[0], hi[2] - lo[2])
         self.away = 2.1
         if kind == 'photo' and not close:         # the opening shows enough of the pack to know it
             tall, up = hi[2] - lo[2], plinth

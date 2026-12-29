@@ -57,13 +57,21 @@ def stick(frame, im, x, y, size=1.0, turn=0.0, clear=1.0):
     frame.paste(im, (round(x - im.width / 2), round(y - im.height / 2)), im)
 
 
-def down(f, by):
-    """The picture moved down; its own top, mirrored, fills the gap (dark under the veil, behind the words)."""
+def down(f, by, sky=None):
+    """The picture moved down; its own top, mirrored, fills the gap (dark under the veil, behind the words).
+    sky: take that top from this picture instead, where something is falling through the real one."""
     if by <= 0:
         return f
     out = Image.new('RGB', f.size)
     out.paste(f, (0, by))
-    out.paste(f.crop((0, 0, f.width, by)).transpose(Image.FLIP_TOP_BOTTOM), (0, 0))
+    if sky is None:
+        out.paste(f.crop((0, 0, f.width, by)).transpose(Image.FLIP_TOP_BOTTOM), (0, 0))
+    else:
+        soft = 90                                                 # the two run into each other here
+        mask = Image.new('L', (1, by + soft), 255)
+        for y in range(soft):
+            mask.putpixel((0, by + y), 255 - 255 * (y + 1) // soft)
+        out.paste(sky.crop((0, 0, f.width, by + soft)).transpose(Image.FLIP_TOP_BOTTOM), (0, 0), mask.resize((f.width, by + soft)))
     return out
 
 
@@ -290,6 +298,7 @@ class Look:
         come = 0 if first else 14                             # a later question waits until its product has nearly arrived
         gone = hit + (32 if first else 24)                    # the answer has been read
         free, low = self.free, self.lower(n)
+        sky = load(self.frames / f'd{n}-{SHOT - 1:03d}.png') if self.plan['setting'] == 'studio' else None
         for i in range(scene['length']):
             if i < len(row):
                 p, q, part = row[i]
@@ -301,7 +310,7 @@ class Look:
                 j = i - len(row) + 1
                 z = 1 - .07 * A.ease(j / 6) - .045 * (1 - math.exp(-j / 70))
                 f = still.resize((W, H), Image.LANCZOS, box=(W * (1 - z) / 2, H * (1 - z) * .74, W * (1 + z) / 2, H * z + H * (1 - z) * .74))
-            f = down(f, round(low * (1 - A.ease((i - gone) / 12))))
+            f = down(f, round(low * (1 - A.ease((i - gone) / 12))), sky)
             A.put(f, self.veil, 1)
             f.paste(self.badge, ((W - self.badge.width) // 2, 96), self.badge)
             leave = 1 - A.ease((i - gone) / 7)                      # how much of the question is still there
@@ -339,12 +348,14 @@ class Look:
 
     def lower(self, n):
         """How far the picture sinks during the question, so that a tall product stays in view under the words."""
-        most = {'till': 200, 'studio': 260}.get(self.plan['setting'], 0)          # elsewhere the product already stands low
         d, tall = self.deals[n], 1.2
+        least, most = {'till': (0, 200), 'studio': (230, 420), 'market': (0, 110), 'window': (0, 90)}.get(self.plan['setting'], (0, 0))
+        if d['kind'] != 'photo':
+            most = min(most, 260)
         if d['kind'] == 'photo' and Path(d['options']['path']).exists():
             with Image.open(d['options']['path']) as im:
                 tall = im.height / im.width
-        return int(max(0, min(1, (tall - .4) / .6)) * most)
+        return round(least + max(0, min(1, (tall - .4) / .6)) * (most - least))
 
     def shape(self):
         """The last product as a dark shape with a gold edge: enough to wonder about, not enough to know."""
@@ -397,7 +408,19 @@ class Look:
 
     def small(self, n, w=300, h=340):
         """One deal as a small numbered picture with its price."""
-        im = load(self.frames / f'd{n}-{SHOT - 1:03d}.png').crop((190, 420, 890, 420 + round(700 * h / w))).resize((w, h), Image.LANCZOS)
+        d, path = self.deals[n], Path(self.deals[n]['options'].get('path') or '-')
+        if d['kind'] == 'photo' and path.exists():               # the product itself, whole, whatever the place looks like
+            im, p = Image.new('RGB', (w, h), (255, 247, 233)), Image.open(path).convert('RGBA')
+            p = p.crop(p.getchannel('A').point(lambda v: 255 * (v > 20)).getbbox() or (0, 0, *p.size))
+            k = min((w - 44) / p.width, (h - 60) / p.height)
+            p = p.resize((max(1, round(p.width * k)), max(1, round(p.height * k))), Image.LANCZOS)
+            at = ((w - p.width) // 2, (h - p.height) // 2 + 8)
+            shade = Image.new('L', (w, h))
+            shade.paste(p.getchannel('A').point(lambda v: v * 90 // 255), (at[0], at[1] + 8))
+            im.paste((90, 70, 50), (0, 0), shade.filter(ImageFilter.GaussianBlur(9)))
+            im.paste(p, at, p)
+        else:
+            im = load(self.frames / f'd{n}-{SHOT - 1:03d}.png').crop((190, 420, 890, 420 + round(700 * h / w))).resize((w, h), Image.LANCZOS)
         mask = Image.new('L', (w, h))
         ImageDraw.Draw(mask).rounded_rectangle((0, 0, w - 1, h - 1), 34, fill=255)
         out = Image.new('RGBA', (w + 60, h + 150))

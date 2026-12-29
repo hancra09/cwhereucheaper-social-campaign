@@ -552,12 +552,22 @@ class Hook(unittest.TestCase):
                 for place in hook.REST:
                     look = hook_film.Look(self.plan({**PASTE, 'options': {'path': f'{folder}/{name}.png'}}, setting=place), Path('f'))
                     low[name, place] = look.lower(0)
-        self.assertEqual([low['tube', p] for p in ('till', 'studio', 'market', 'window')], [0, 0, 0, 0])
-        self.assertEqual([low['tub', p] for p in ('till', 'studio', 'market', 'window')], [200, 260, 0, 0])
+        self.assertEqual([low['tube', p] for p in ('till', 'studio', 'market', 'window')], [0, 230, 0, 0])
+        self.assertEqual([low['tub', p] for p in ('till', 'studio', 'market', 'window')], [200, 420, 110, 90])
         im = Image.new('RGB', (8, 8))
         im.putpixel((3, 2), (255, 0, 0))
         self.assertEqual(hook_film.down(im, 4).getpixel((3, 6)), (255, 0, 0))
         self.assertIs(hook_film.down(im, 0), im)
+
+    def test_the_price_never_hides_a_product_in_the_studio(self):
+        source = (Path(__file__).parent / 'cinematic' / 'studio.py').read_text()
+        space = {}
+        exec(source[source.index('def stand_height'):source.index('class Studio')], space)  # noqa: S102 - our own file; the rest needs Blender
+        for wide, tall in ((3.4, .8), (2.4, 2.4), (1.0, 2.6), (.6, .5), (6, .4)):
+            block = space['stand_height'](wide, tall)
+            scale = min(1.25, 1 / max((wide + .24) / 3.0, (tall + block) / 3.05))
+            self.assertGreaterEqual(block * scale, 1.31, (wide, tall))
+            self.assertLessEqual((block + tall) * scale, 3.06)
 
     def test_exactly_one_tag_is_right_for_every_kind_of_question(self):
         if importlib.util.find_spec('scipy') is None or importlib.util.find_spec('soundfile') is None:

@@ -76,6 +76,15 @@ def kind_for(day, slot):
     return 'paperlane' if (day - MIX_FROM).days % 2 == 0 else 'dropclub'
 
 
+SHIPS = dt.date(2027, 1, 31)        # the shop's own "Expected to ship" date (owner, 28 Dec 2026); change the two together
+
+
+def ships(day):
+    """The date a Drop Club page shows on that day: never closer than 14 days, as in the shop."""
+    date = max(SHIPS, day + dt.timedelta(days=14))
+    return f'{date.day} {date:%B %Y}'
+
+
 def mix_item(day, slot, version):
     assert day >= MIX_FROM
     kind = kind_for(day, slot)
@@ -108,7 +117,7 @@ def mix_item(day, slot, version):
             'beats': [(kind.upper(), entry['asset'])], 'script': kind + ' ' + entry['asset'],
             'landing': entry['landing'], 'search': entry['search'], 'hashtags': entry['hashtags'],
             'tags': entry.get('tags', {}), 'question': entry.get('question', ''),
-            'disclosure': entry.get('disclosure', '')}
+            'disclosure': entry.get('disclosure', '').replace('{ships}', ships(day))}
 
 
 # Owner, 27 Dec 2026: Facebook and TikTok captions ask people to follow. Every Susie caption already does, in its own words.

@@ -24,6 +24,19 @@ SAMPLE = ('<div class="h3-deals tdl"><article class="h3-deal"><span class="ph"><
 
 
 class DailyMix(unittest.TestCase):
+    def test_a_pre_order_gives_the_date_the_shop_gives(self):
+        said = {}
+        for n in range(1, 60):
+            day = dt.date(2026, 12, 29) + dt.timedelta(days=n)
+            if D.kind_for(day, 'pm') == 'dropclub':
+                words = D.caption(D.mix_item(day, 'pm', 'v'), 'instagram', f'{day:%Y%m%d}-pm')
+                self.assertNotIn('{', words)
+                self.assertNotIn('delivery from January', words)
+                said[day.isoformat()] = words.split('expected to ship about ')[1].split('.')[0]
+        self.assertEqual(said['2027-01-01'], '31 January 2027')
+        self.assertEqual(said['2027-01-17'], '31 January 2027')
+        self.assertEqual(said['2027-01-19'], '2 February 2027')
+
     def test_slot_kinds(self):
         d = D.MIX_FROM
         self.assertEqual(D.kind_for(d, 'early'), 'deals')

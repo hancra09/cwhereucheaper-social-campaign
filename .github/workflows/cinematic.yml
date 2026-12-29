@@ -157,7 +157,7 @@ jobs:
 
   finish:
     needs: render
-    if: ${{ !cancelled() && (needs.render.result == 'success' || inputs.finish_run) }}
+    if: ${{ !cancelled() && (needs.render.result == 'success' || inputs.finish_run) && !startsWith(inputs.plan_file, 'hook-') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -235,3 +235,29 @@ jobs:
       - name: Put the film in the scheduled posts
         if: github.event_name == 'schedule' || (inputs.swap && !inputs.plan_file)
         run: python3 film_swap.py swap --plan plan.json --video film.mp4
+
+  # The hook-* films are put together elsewhere: they only need the clean pictures, as one near-lossless clip.
+  clean:
+    needs: render
+    if: ${{ !cancelled() && (needs.render.result == 'success' || inputs.finish_run) && startsWith(inputs.plan_file, 'hook-') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PLAN_FILE: ${{ inputs.plan_file }}
+    steps:
+      - run: command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -yq ffmpeg)
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: frames-*
+          run-id: ${{ inputs.finish_run || github.run_id }}
+          github-token: ${{ github.token }}
+          path: frames
+          merge-multiple: true
+      - run: |
+          NAME="$(basename "$PLAN_FILE" .json)-clean.mp4"
+          ls frames | wc -l
+          ffmpeg -v error -y -framerate 24 -i frames/s-%03d.png -c:v libx264 -preset slow -crf 7 -pix_fmt yuv444p "$NAME"
+          gh release view film-previews >/dev/null 2>&1 || gh release create film-previews --prerelease --title "Film previews" --notes "Finished films, kept for checking."
+          gh release upload film-previews "$NAME" --clobber

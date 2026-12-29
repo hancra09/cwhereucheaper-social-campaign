@@ -20,6 +20,7 @@ import post_tags
 
 sys.path.insert(0, str(Path(__file__).parent / 'cinematic'))
 import data_deal  # noqa: E402
+import hook  # noqa: E402
 import pick  # noqa: E402
 
 FIRST_VERSION = 20           # films are stored as video-creative-v20.mp4, v21, ... on the slot's release
@@ -119,6 +120,8 @@ def make_plan(day, out, now):
     chosen = by_hand if len(by_hand) == pick.COUNT else pick.choose(deals, used, now, pick.COUNT - (1 if data else 0), ago) + ([data] if data else [])
     plan = {'day': day.isoformat(), 'look': LOOK, 'setting': pick.setting_for(day), 'made': now.isoformat(), 'deals': chosen,
             'spares': pick.spares(deals, used, now, chosen, ago)}
+    if hook.on(day, plan['setting']):
+        hook.add(plan)
     Path(out).write_text(json.dumps(plan, indent=2) + '\n')
     return plan
 

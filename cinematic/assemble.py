@@ -214,7 +214,7 @@ def christmas(count, total, talk):
     return M * .9 / np.abs(M).max()
 
 
-def sound(count, total, talk):
+def sound(count, total, talk, marks=None):
     rng = np.random.default_rng(4)
     n = int(total * SR)
     L = np.zeros((n, 2))
@@ -253,16 +253,20 @@ def sound(count, total, talk):
         x = np.sin(2 * np.pi * f * t)
         add(lp(x + .4 * np.sign(x), 500) * (.7 + .3 * np.sin(2 * np.pi * t / 4.5)), 0, .045, p)
     chords = ((220, 277.2, 329.6), (246.9, 311.1, 370), (261.6, 329.6, 392))
-    u = tt(OPEN + .3)
-    add(bp(nz(OPEN + .3), 300, 6000) * (u / u[-1]) ** 3, 0, .20)
+    marks = marks or [(s / FPS, (s + PRICE_HIT) / FPS) for s in STARTS[:count]]
+    if marks[0][0] is not None:
+        u = tt(OPEN + .3)
+        add(bp(nz(OPEN + .3), 300, 6000) * (u / u[-1]) ** 3, 0, .20)
     for i in range(6):      # single drops during the close-up
         v, f = tt(.06), 900 + 900 * rng.random()
         add(np.sin(2 * np.pi * (f * v + f * 5 * v * v)) * np.exp(-v * 60), .12 + i * .19, .10, rng.uniform(-.6, .6))
-    for i in range(count):
-        a, b = (STARTS[i] + HIT) / FPS, (STARTS[i] + PRICE_HIT) / FPS
+    for i, (a, b) in enumerate(marks):
         u = tt(.8)
         add(bp(nz(.8), 400, 5000) * (u / .8) ** 4, b - .8, .22)
-        boom(a, .7); splash(a, 1); metal(a, .6); boom(b, .85); splash(b, .7); metal(b, 1.5)
+        if a is not None:
+            a += HIT / FPS
+            boom(a, .7); splash(a, 1); metal(a, .6)
+        boom(b, .85); splash(b, .7); metal(b, 1.5)
         v = tt(2.6)
         for f in chords[i % 3]:
             add(np.sin(2 * np.pi * f * v) * np.exp(-v * 1.4) * np.minimum(1, v / .02), b, .04)
@@ -288,12 +292,39 @@ def check(path, seconds):
     subprocess.run(['ffmpeg', '-v', 'error', '-xerror', '-i', str(path), '-f', 'null', '-'], check=True)
 
 
+def facts_of(d):
+    """The words over and under one deal: its name and shop, and what our checks found."""
+    if d.get('data'):
+        facts, note = data_deal.panel(d, data_deal.day_stamp(d))
+        top = layer([(d['amount'] + ' of data', 84, True, (255, 255, 255), 1), ('from ' + d['shop'], 54, True, GOLD, 1)], 258)
+        return top, layer([(facts[0], 50, True, (255, 255, 255), 1)] + [(x, 38, False, SOFT, 1) for x in facts[1:]] + [(note, 28, False, SOFT, 1)], 1462, 840, panel=True)
+    if d['options'].get('board'):    # a white photo board stands behind these words: smaller, on the calm dark panel
+        top = layer([(words_for.screen_name(d['name']), 52, True, (255, 255, 255), 2), ('at ' + d['shop'], 46, True, GOLD, 1)], 288, 840, panel=True)
+    else:
+        top = layer([(words_for.screen_name(d['name']), 74, True, (255, 255, 255), 2), ('at ' + d['shop'], 54, True, GOLD, 1)], 258)
+    less = words_for.rand(d['usual']) - words_for.rand(d['price_label'])
+    less = f'R{less:.2f}'.replace('.00', '')
+    picture = f"Photo: {d['shop']}" if d['kind'] == 'photo' else 'Illustration, not the exact product'
+    return top, layer([(f'{less} less than usual', 62, True, (255, 255, 255), 1),
+                       (f"Usually {d['usual']} in our checks since {d['since']}", 38, False, SOFT, 1),
+                       (d['total'], 48, True, GOLD, 2) if words_for.dear_delivery(d) else (d['total'], 38, False, SOFT, 2),
+                       (f'{stamp(d)} · {picture}', 28, False, SOFT, 1)], 1462, 840, panel=True)
+
+
 def main():
     global STARTS
     plan, frames, out = json.loads(Path(sys.argv[1]).read_text()), Path(sys.argv[2]), Path(sys.argv[3])
     if plan.get('story'):
         import story_film
         return story_film.main()
+    if plan.get('hook'):
+        import traceback
+        import hook_film
+        try:
+            return hook_film.film(plan, frames, out)
+        except Exception:  # noqa: BLE001 - the slot is never empty: the film as we made it before goes out instead
+            traceback.print_exc()
+            print('::warning::The film with the hook could not be made; this is the film without it.', flush=True)
     deals = plan['deals']
     names = [[frames / f'd{d}-{i:03d}.png' for i in range(SHOT)] for d in range(len(deals))]
     close = [frames / f'dc-{i:03d}.png' for i in range(CLOSE)]
@@ -312,22 +343,9 @@ def main():
             tops.append(layer([(d['top'][0], 84, True, (255, 255, 255), 2), (d['top'][1], 50, True, GOLD, 2)], 270))
             bottoms.append(layer([(d['bottom'][0], 54, True, (255, 255, 255), 2)] + [(x, 34, False, SOFT, 2) for x in d['bottom'][1:]], 1462, 840, panel=True))
             continue
-        if d.get('data'):
-            facts, note = data_deal.panel(d, data_deal.day_stamp(d))
-            tops.append(layer([(d['amount'] + ' of data', 84, True, (255, 255, 255), 1), ('from ' + d['shop'], 54, True, GOLD, 1)], 258))
-            bottoms.append(layer([(facts[0], 50, True, (255, 255, 255), 1)] + [(x, 38, False, SOFT, 1) for x in facts[1:]] + [(note, 28, False, SOFT, 1)], 1462, 840, panel=True))
-            continue
-        if d['options'].get('board'):    # a white photo board stands behind these words: smaller, on the calm dark panel
-            tops.append(layer([(words_for.screen_name(d['name']), 52, True, (255, 255, 255), 2), ('at ' + d['shop'], 46, True, GOLD, 1)], 288, 840, panel=True))
-        else:
-            tops.append(layer([(words_for.screen_name(d['name']), 74, True, (255, 255, 255), 2), ('at ' + d['shop'], 54, True, GOLD, 1)], 258))
-        less = words_for.rand(d['usual']) - words_for.rand(d['price_label'])
-        less = f'R{less:.2f}'.replace('.00', '')
-        picture = f"Photo: {d['shop']}" if d['kind'] == 'photo' else 'Illustration, not the exact product'
-        bottoms.append(layer([(f'{less} less than usual', 62, True, (255, 255, 255), 1),
-                              (f"Usually {d['usual']} in our checks since {d['since']}", 38, False, SOFT, 1),
-                              (d['total'], 48, True, GOLD, 2) if words_for.dear_delivery(d) else (d['total'], 38, False, SOFT, 2),
-                              (f'{stamp(d)} · {picture}', 28, False, SOFT, 1)], 1462, 840, panel=True))
+        top, bottom = facts_of(d)
+        tops.append(top)
+        bottoms.append(bottom)
     if own:
         hook = layer([(own['hook'], 38, False, SOFT, 1)], 205)
         end = layer([(own['end'][0], 104, True, (255, 255, 255), 2), (own['end'][1], 76, True, GOLD, 2)] + [(x, 34, False, SOFT, 2) for x in own['end'][2:]], 800)

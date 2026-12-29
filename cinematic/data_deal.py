@@ -132,6 +132,14 @@ def say(deal, money):
             f"{has}{f' Plus {plus.group(1)} of calls.' if plus else ''} You need {also}their SIM.")
 
 
+def reply(deal, price):
+    """The same facts as say(), as the answer to 'what would you pay?'. price: in words."""
+    said = say(deal, lambda _: '#')
+    front = f"And data. The cheapest {amount_said(str(deal['need'][0]) + 'GB')} for a {deal['need'][1]} we found is #, at {deal['shop']}."
+    assert said.startswith(front), said
+    return f"{price.capitalize()}! The cheapest {amount_said(str(deal['need'][0]) + 'GB')} for a {deal['need'][1]} we found, at {deal['shop']}." + said[len(front):]
+
+
 def panel(deal, stamp):
     """Words under the price: the same facts as on the page, nothing added."""
     rows = [f"Cheapest {wanted(deal)} we found", f"{lasting(deal)} · {deal['each']} for each GB"]

@@ -6,7 +6,7 @@ STARTS = []          # set by assemble.py: the frame where each deal begins
 OPENING = {'till': 'Next, please!', 'market': 'At the market', 'window': 'After dark'}
 
 
-def till(b, starts, total):
+def till(b, marks, total):
     """Shop music with a shuffle, the hum of the belt, and the beep of the scanner."""
     beat, k = .30, 0
     seq, tune = ('Cmaj7', 'Am7', 'Dm7', 'G7'), ('E5', None, 'G5', 'E5', 'D5', None, 'C5', None, 'D5', 'E5', None, 'A4', 'B4', None, 'D5', None)
@@ -25,14 +25,15 @@ def till(b, starts, total):
             b.mallet(tune[k % 16], t, .08)
         t += beat
         k += 1
-    for s in starts:
-        b.noise(s, 1.2, .07, 90, 500, .1)
-        b.blip('B6', s + (PRICE_HIT - 1) / FPS, .13, .16)
-        b.blip('B6', s + (PRICE_HIT - 1) / FPS + .16, .10, .10)
-        b.thud(s + 1.08, .30, 150)
+    for s, hit in marks:
+        b.blip('B6', hit - 1 / FPS, .13, .16)
+        b.blip('B6', hit - 1 / FPS + .16, .10, .10)
+        if s is not None:
+            b.noise(s, 1.2, .07, 90, 500, .1)
+            b.thud(s + 1.08, .30, 150)
 
 
-def market(b, starts, total):
+def market(b, marks, total):
     """Guitar and claps in the open air, a bird or two, a knock of wood as each thing lands."""
     beat, k, t = .27, 0, .05
     seq = ('G', 'C', 'G', 'D')
@@ -51,14 +52,15 @@ def market(b, starts, total):
         k += 1
     for i in range(6):
         b.whistle((2700 + 240 * (i % 3), 3100), .3 + i * 2.35, .10, .016)
-    for s in starts:
-        b.thud(s + 13 / FPS, .75, 135)
-        b.mallet('C4', s + 13 / FPS, .20)
-        b.thud(s + PRICE_HIT / FPS, .45, 210)
-        b.noise(s + PRICE_HIT / FPS, .16, .10, 1500, 6000)
+    for s, hit in marks:
+        b.thud(hit, .45, 210)
+        b.noise(hit, .16, .10, 1500, 6000)
+        if s is not None:
+            b.thud(s + 13 / FPS, .75, 135)
+            b.mallet('C4', s + 13 / FPS, .20)
 
 
-def window(b, starts, total):
+def window(b, marks, total):
     """A slow night-time synth, the shutter rattling up and the neon buzzing on."""
     beat, k, t = .26, 0, .05
     seq = ('Am', 'F', 'C', 'G')
@@ -78,23 +80,26 @@ def window(b, starts, total):
         b.hat(t, .03)
         t += beat
         k += 1
-    for s in starts:
-        for j in range(20):
-            b.pop(s + .12 + j * .05, .07, 240 + 20 * (j % 3))
-        b.noise(s + .12, 1.0, .09, 500, 4000, .1)
+    for s, hit in marks:
         for j in (-6, -3, 0):
-            b.noise(s + (PRICE_HIT + j) / FPS, .05, .16, 2500, 9000)
-        b.bell('E6', s + PRICE_HIT / FPS, .07, 1.6)
+            b.noise(hit + j / FPS, .05, .16, 2500, 9000)
+        b.bell('E6', hit, .07, 1.6)
+        if s is not None:
+            for j in range(20):
+                b.pop(s + .12 + j * .05, .07, 240 + 20 * (j % 3))
+            b.noise(s + .12, 1.0, .09, 500, 4000, .1)
 
 
 def tune(place):
-    """The sound for one place, or None for the dark studio."""
+    """The sound for one place, or None for the dark studio. marks: for each deal when it comes in (None: it is there from
+    the start) and when its price appears, in seconds."""
     play = {'till': till, 'market': market, 'window': window}.get(place)
     if not play:
         return None
 
-    def make(count, total, talk):
+    def make(count, total, talk, marks=None):
         b = Band(total)
-        play(b, [x / FPS for x in STARTS[:count]] or [(CLOSE + i * SHOT) / FPS for i in range(count)], total)
+        starts = [x / FPS for x in STARTS[:count]] or [(CLOSE + i * SHOT) / FPS for i in range(count)]
+        play(b, marks or [(s, s + PRICE_HIT / FPS) for s in starts], total)
         return b.mix(talk, .16)
     return make

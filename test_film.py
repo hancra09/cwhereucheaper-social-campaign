@@ -1,5 +1,6 @@
 import datetime as dt
 import importlib.util
+import json
 import sys
 import tempfile
 import unittest
@@ -12,6 +13,7 @@ import film_swap as F
 
 sys.path.insert(0, str(Path(__file__).parent / 'cinematic'))
 import data_deal  # noqa: E402
+import hook  # noqa: E402
 import kinds  # noqa: E402
 import lines  # noqa: E402
 import pick  # noqa: E402
@@ -429,6 +431,125 @@ class DataDeal(unittest.TestCase):
             self.assertEqual([bool(d.get('data')) for d in plan['deals']], kinds_)
 
 
+def deal(name, shop, price, usual, total='', **more):
+    return {'name': name, 'shop': shop, 'price_label': price, 'usual': usual, 'since': '2 Nov', 'total': total or f'{price} · delivery not confirmed',
+            'checked': NOW.isoformat(), 'kind': 'photo', 'options': {}, **more}
+
+
+COFFEE = deal('Siemens Auto Espresso Coffee Machine - TE655203RW', "Hirsch's", 'R11 999.99', 'R14 299.99')
+PASTE = deal('Colgate Triple Action - 100ml x 12s', 'Takealot', 'R265', 'R349', 'R265 + R75 delivery = R340')
+KETTLE = deal('Philips Kettle Daily Collection - 1.7L', 'Amazon', 'R403.93', 'R448.82')
+DATA = data_deal.parse(box(), 5, 'week')
+
+
+class Hook(unittest.TestCase):
+    """Owner, 29 Dec 2026: every video gets a hook, and a new reason to stay every 5 to 8 seconds."""
+
+    def plan(self, *deals, day='2026-12-30', setting='till'):
+        return hook.add({'day': day, 'setting': setting, 'deals': list(deals)})
+
+    def test_from_30_december_and_not_in_the_christmas_film(self):
+        self.assertFalse(hook.on(dt.date(2026, 12, 29), 'window'))
+        self.assertTrue(all(hook.on(dt.date(2026, 12, 30) + dt.timedelta(days=k), pick.setting_for(dt.date(2026, 12, 30) + dt.timedelta(days=k))) for k in range(300)))
+        self.assertFalse(hook.on(dt.date(2027, 12, 25), 'gifts'))
+        self.assertEqual(hook.pictures({'setting': 'till', 'deals': [PASTE]}), {})
+
+    def test_the_biggest_saving_comes_last_and_the_promise_is_true(self):
+        p = self.plan(COFFEE, PASTE, KETTLE)
+        self.assertEqual([d['name'][:7] for d in p['deals']], ['Colgate', 'Philips', 'Siemens'])
+        self.assertIn('R2 300 off', hook.tease(p)['big'])
+        self.assertIn('two thousand three hundred rand', hook.tease(p)['say'])
+        self.assertIsNone(hook.tease(self.plan(PASTE)))
+        self.assertIsNone(hook.tease({**p, 'deals': [COFFEE, PASTE]}))         # not true, so not promised
+        self.assertIsNone(hook.tease({**p, 'deals': [PASTE, {**PASTE, 'name': 'x'}]}))
+
+    def test_a_data_deal_stands_in_the_middle(self):
+        p = self.plan(PASTE, COFFEE, DATA)
+        self.assertEqual([bool(d.get('data')) for d in p['deals']], [False, True, False])
+        p = self.plan(COFFEE, DATA)
+        self.assertEqual([bool(d.get('data')) for d in p['deals']], [True, False])
+        self.assertNotIn('biggest', hook.tease(p)['say'] + hook.tease(p)['top'])
+        first, last = hook.script(p)
+        self.assertEqual((first['kind'], last['kind']), ('guess', 'count'))        # no usual price is known for a data deal, so none is claimed
+        self.assertNotIn('Next', first['ask'])
+        self.assertTrue(first['answer'].startswith('Forty-five rand'), first['answer'])
+        self.assertIn('cheapest 5 gigs for a week we found', first['answer'])
+
+    def test_every_question_gets_its_true_answer(self):
+        for k in range(12):
+            day = (dt.date(2026, 12, 30) + dt.timedelta(days=k)).isoformat()
+            p = self.plan(COFFEE, PASTE, KETTLE, day=day)
+            a, b, c = hook.script(p)
+            self.assertEqual(sorted(a['tags']), ['R265', 'R349'])                 # both prices are real: today's and the usual one
+            self.assertIn('two sixty-five', a['ask'].lower())
+            self.assertIn('three forty-nine', a['ask'].lower())
+            self.assertTrue(a['answer'].startswith('Two sixty-five rand!'))
+            self.assertIn('Plus seventy-five rand delivery', hook.script(self.plan(deal('Tape', 'Takealot', 'R40', 'R65', 'R40 + R75 delivery = R115')))[0]['answer'])
+            self.assertIn('four hundred and three rand ninety-three', b['answer'].lower())
+            if b['kind'] == 'border':
+                self.assertEqual(b['verdict'], 'More!' if 403.93 > lines.rand(b['border']) else 'Less!')
+            self.assertNotIn('403', b['ask'] + b['line'])                          # the price isn't given away
+            self.assertIn('fourteen thousand three hundred rand', c['ask'])
+            self.assertTrue(c['count'] and c['answer'].startswith('Twelve thousand rand!'))
+        self.assertEqual(len({hook.script(self.plan(COFFEE, PASTE, KETTLE, day=f'2027-01-0{k}'))[1]['kind'] for k in range(1, 7)}), 2)
+        self.assertEqual(len({tuple(hook.script(self.plan(COFFEE, PASTE, KETTLE, day=f'2027-01-0{k}'))[0]['tags']) for k in range(1, 7)}), 2)
+
+    def test_numbers_as_people_say_them(self):
+        for n, said in ((45, 'forty-five'), (105, 'one hundred and five'), (265, 'two sixty-five'), (1000, 'one thousand'), (1200, 'twelve hundred'), (2005, 'two thousand and five'), (2300, 'two thousand three hundred'), (1299, 'twelve ninety-nine'),
+                        (14300, 'fourteen thousand three hundred'), (18050, 'eighteen thousand and fifty')):
+            self.assertEqual(hook.number(n), said)
+        self.assertEqual(hook.saved(KETTLE), 'over forty-four rand')
+        self.assertEqual(hook.saved(deal('x', 'y', 'R169.15', 'R199')), 'over twenty-nine rand')
+        self.assertEqual(hook.saved(deal('x', 'y', 'R70.05', 'R100')), 'almost thirty rand')
+
+    def test_more_or_less_is_never_a_close_call(self):
+        for price in (21, 45, 99.99, 169, 189, 265, 403.93, 999, 1199.99, 11999.99, 18999.99):
+            b = hook.border(price)
+            self.assertTrue(b is None or abs(b / price - 1) > .05, (price, b))
+            self.assertTrue(b or price < 30, price)               # no fair border: then it asks what you would pay
+
+    def test_the_wait_joins_on_without_a_jump(self):
+        for n in (20, 60, 120):
+            for first in (False, True):
+                (d0, s0), (d1, s1) = hook.camera(0, n, first), hook.camera(n - 1, n, first)
+                self.assertLess(abs(d1), 1.1)
+                self.assertLess(max(map(abs, s1)), .004)
+                if not first:
+                    self.assertLess(max(abs(d0) - 1, *s0), .004)
+
+    def test_something_new_every_few_seconds_and_the_count_ends_on_the_price(self):
+        if importlib.util.find_spec('scipy') is None or importlib.util.find_spec('soundfile') is None:
+            self.skipTest('needs scipy and soundfile')
+        import numpy as np
+        import hook_film
+        say = lambda line, most=99.0, speeds=(): np.zeros(int(min(most, hook.seconds(line)) * hook_film.SR))
+        for setting in hook.REST:
+            for deals in ((COFFEE, PASTE, KETTLE), (COFFEE, PASTE), (COFFEE,)):
+                p = self.plan(*deals, setting=setting)
+                scenes, spoken, total = hook_film.timeline(p, say)
+                self.assertEqual([s['at'] for s in scenes[1:]], [s['at'] + s['length'] for s in scenes[:-1]])
+                new = [0] + [x for s in scenes for x in ([s['at'] + s['hit'], *([s['at'] + s['count'][0]] if s['count'] else [])] if s['what'] == 'deal' else [s['at']])] + [s['at'] for s in scenes]
+                new = sorted(new) + [total]
+                self.assertLess(max(b - a for a, b in zip(new, new[1:])) / hook.FPS, 8.5, (setting, len(deals)))
+                last = [s for s in scenes if s['what'] == 'deal'][-1]
+                self.assertEqual(last['count'], [last['hit'] - 45, last['hit'] - 30, last['hit'] - 15])
+                self.assertLess(total / hook.FPS, hook_film.LONGEST)
+                for s in scenes:
+                    if s['what'] == 'deal':
+                        row = hook_film.pictures(p, Path('f'), s)
+                        self.assertEqual(row[s['hit']][0].name[-7:], '046.png')          # the price appears where the voice expects it
+                        self.assertTrue({a.name.rsplit('-', 1)[0] for a, *_ in row} <= {f"{k}{s['n']}" for k in 'dhr'})
+
+    def test_a_film_that_fails_goes_out_the_way_it_was_made_before(self):
+        if importlib.util.find_spec('scipy') is None or importlib.util.find_spec('soundfile') is None:
+            self.skipTest('needs scipy and soundfile')
+        import assemble
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / 'plan.json').write_text(json.dumps(self.plan(COFFEE, PASTE, KETTLE)))
+            with patch.object(sys, 'argv', ['assemble.py', folder + '/plan.json', folder, folder + '/film.mp4']), self.assertRaisesRegex(AssertionError, r'\d+ pictures missing: .*dc-000'):
+                assemble.main()         # both need pictures; the second message comes from the film without a hook
+
+
 class Clock(unittest.TestCase):
     def test_every_place_has_a_scene_and_a_sound(self):
         sounds = (Path(__file__).parent / 'cinematic' / 'place_sounds.py').read_text()
@@ -438,7 +559,7 @@ class Clock(unittest.TestCase):
         self.assertTrue(all(a != b for a, b in zip(week, week[1:])))
         for place in set(week) - {'studio'}:
             self.assertIn(f"'{place}':", scenes)
-            self.assertIn(f"def {place}(b, starts, total)", sounds)
+            self.assertIn(f"def {place}(b, marks, total)", sounds)
             self.assertIn(f"'{place}': {place}", sounds)
 
     @unittest.skipUnless(importlib.util.find_spec('scipy'), 'the planning step has no sound libraries')
@@ -489,6 +610,30 @@ class RealPhotos(unittest.TestCase):
             done = photos.dress(plan, folder, fetch=lambda u: u, cut=lambda raw: (Image.new('RGBA', (300, 300)), .9) if raw.endswith('ok') else None)
         self.assertEqual([(d['name'], d['kind']) for d in done['deals']], [('Fridge', 'photo'), ('Lopper', 'photo'), ('Vitamins', 'pill_bottle'), ('Data', 'data_phone')])
         self.assertNotIn('spares', done)
+
+    def test_a_white_pack_on_white_stays_whole_and_a_handle_stays_open(self):
+        import numpy as np
+        import photos
+        y, x = np.mgrid[:600, :600]
+        low = np.full((600, 600), 255.)
+        pack = (abs(x - 300) < 180) & (abs(y - 300) < 240)
+        low[pack] = np.clip(225 + np.minimum(180 - abs(x - 300), 240 - abs(y - 300))[pack] * .8, 0, 255)     # grey sides, as white as the background in the middle
+        low[(abs(x - 300) < 100) & (abs(y - 200) < 20)] = 20                                                # its name
+        hole = (abs(x - 400) < 20) & (abs(y - 420) < 60)
+        low[(abs(x - 400) < 30) & (abs(y - 420) < 70)] = 60
+        low[hole] = 255
+        rgb = np.repeat(low[..., None], 3, 2).astype(np.uint8)
+        found = pack & (low < 250) & ~((x > 390) & (y > 180) & (y < 300))                                  # what a cut-out keeps of it, with a bite out of its side
+        on_pack, outside = photos.highlights(rgb)
+        self.assertGreater(on_pack[(low >= 253) & pack & ~hole].mean(), .95)
+        self.assertGreater(outside[hole].mean(), .9)
+        self.assertGreater(outside[~pack].mean(), .99)
+        whole = found | photos.white_pack(found, rgb, outside)
+        self.assertGreater(whole[pack & ~hole].mean(), .97)
+        self.assertLess(whole[hole].mean(), .1)
+        self.assertLess(whole[~pack].mean(), .01)
+        grey = np.minimum(rgb, 252)                    # a background that isn't pure white: nothing is added
+        self.assertFalse(photos.white_pack(found, grey, photos.highlights(grey)[1]).any())
 
     def test_a_box_the_cut_out_dropped_comes_back(self):
         """23 Dec 2026: the Colgate box behind the tube was cut away, only the tube was left."""

@@ -7,6 +7,7 @@ import bpy
 import numpy as np
 from mathutils import Vector
 
+import hook
 import products
 import splash
 
@@ -21,6 +22,28 @@ lerp = lambda a, b, t: a + (b - a) * t
 
 
 class Studio:
+    # A film with a hook lets the product wait while its price is still hidden (hook.py). drift: how far the camera and the
+    # turning run ahead of, or behind, the picture's own number; swing: extra angle and closeness of the camera; later: how
+    # many frames ago the wait began, for water and wobbles that go on meanwhile.
+    drift, swing, later, first = 0, (0, 0), 0, False
+    setting = 'studio'
+
+    def hold(self, j, n, path):
+        """Picture j of the n in which the product waits. It joins on to the pictures before and after it without a jump."""
+        self.drift, self.swing = hook.camera(j, n, self.first)
+        self.later = 60 if self.first else j
+        self.wait = j
+        self.frame(hook.REST[self.setting], path)
+        self.drift, self.swing, self.later, self.wait = 0, (0, 0), 0, None
+
+    wait = None
+
+    def redo(self, i, n, path):
+        """Picture i after a wait of n: the splash or wobble of the landing is long over by now."""
+        self.later = 60 if self.first else n
+        self.frame(i, path)
+        self.later = 0
+
     def __init__(self, width, height, samples):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         self.s = s = bpy.context.scene
@@ -348,9 +371,9 @@ class Studio:
         self.price.hide_render = False
 
     def frame(self, i, path):
-        k, p = i - HIT, i - PRICE_HIT
-        t = k / FPS
-        turn = -.16 + .20 * io(i / SHOT)
+        k, p = i - HIT + (self.later if i >= HIT else 0), i - PRICE_HIT
+        t, e = k / FPS, i + self.drift
+        turn = -.16 + .20 * io(e / SHOT)
         if k < 0:
             q = -t
             self.root.location = (0, 0, 7.5 * q + 6 * q * q + .02)
@@ -368,12 +391,14 @@ class Studio:
         self._water('A', k if 0 <= k < 50 else -1, (0, 0, 0))
         self._water('B', p if 0 <= p < 50 else -1, (0, self.price_y, 0))
         for n, (o, an) in enumerate(self.beams):
-            o.rotation_euler = (0, -an + .035 * math.sin(i / FPS * .8 + n * 1.7), 0)
-        u, w = io(i / 44), io((i - 34) / 30)
+            o.rotation_euler = (0, -an + .035 * math.sin((i + self.later) / FPS * .8 + n * 1.7), 0)
+        u, w = io(e / 44), io((e - 34) / 30)
         # close on the product as it lands, then back to make room for the price
         x = lerp(-.8, .45, u) * (1 - w) + .10 * w
         pos = (x, lerp(lerp(-9.0, -8.3, u), -11.1, w), lerp(lerp(.7, .95, u), 1.6, w))
         tgt = (0, 0, lerp(lerp(1.30, 1.36, u), 1.52, w))   # leaves room for words under the price
+        c, s, near = math.cos(self.swing[0]), math.sin(self.swing[0]), 1 - self.swing[1]
+        pos = ((pos[0] * c - pos[1] * s) * near, (pos[0] * s + pos[1] * c) * near, tgt[2] + (pos[2] - tgt[2]) * near)
         self.cam.location = pos
         self.cam.rotation_euler = (Vector(tgt) - Vector(pos)).to_track_quat('-Z', 'Y').to_euler()
         self.cam.data.lens, self.cam.data.dof.aperture_fstop = 50, 3.0

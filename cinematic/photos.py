@@ -19,6 +19,7 @@ from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage
 from scipy.spatial import ConvexHull
 
+import hook
 from pick import saved
 
 HERE = Path(__file__).parent
@@ -99,16 +100,65 @@ def white_print(solid, rgb):
     return out
 
 
+def highlights(rgb):
+    """White on a pack that is as white as the background (a creatine tub, 29 Dec 2026): it runs softly into off-white,
+    while the opening in a handle ends in a clear edge. Returns those areas and the real background."""
+    low = rgb.min(2)
+    areas, n = ndimage.label(low >= 253)
+    border = np.unique(np.concatenate([areas[0], areas[-1], areas[:, 0], areas[:, -1]]))
+    on_pack, outside = np.zeros(low.shape, bool), np.isin(areas, border[border > 0])
+    if n:
+        sizes = ndimage.sum(np.ones(low.shape), areas, range(1, n + 1))
+        boxes = ndimage.find_objects(areas)
+        for i in np.nonzero(sizes > .0004 * low.size)[0] + 1:
+            if i in border:
+                continue
+            y, x = boxes[i - 1]
+            part = (slice(max(0, y.start - 8), y.stop + 8), slice(max(0, x.start - 8), x.stop + 8))
+            area = areas[part] == i
+            rim = ndimage.binary_dilation(area, iterations=6) & ~area
+            if (low[part][rim] >= 246).mean() > .5:
+                on_pack[part] |= area
+            else:
+                outside[part] |= area
+    return on_pack, outside
+
+
+def white_pack(solid, rgb, outside):
+    """The white parts of a full pack that the cut-out lost: everything in the outline of a box, tub or tube that isn't background."""
+    low, out = rgb.min(2), np.zeros_like(solid)
+    edge = np.concatenate([low[:4].ravel(), low[-4:].ravel(), low[:, :4].ravel(), low[:, -4:].ravel()])
+    if (edge >= 254).sum() < .9 * (edge >= 245).sum():
+        return out              # a background that isn't quite white looks the same as a white pack
+    parts, n = ndimage.label(ndimage.binary_dilation(solid, iterations=2))
+    sizes = ndimage.sum(solid, parts, range(1, n + 1)) if n else []
+    for i in range(1, n + 1):
+        if sizes[i - 1] < .05 * max(sizes):
+            continue
+        part = solid & (parts == i)
+        shape = hull(part)
+        area = shape & ~part & ~outside & (low > 205)
+        area &= ndimage.binary_dilation(ndimage.binary_opening(area, iterations=9), iterations=10)      # no soft rim around fur
+        if area.any() and (part | area).sum() > .85 * shape.sum():
+            full = part | area | (ndimage.binary_closing(part | area, iterations=5) & shape & ~outside)
+            holes, m = ndimage.label(~full)         # specks between the letters
+            small = ndimage.sum(np.ones(low.shape), holes, range(1, m + 1)) < .002 * low.size
+            out |= full | np.concatenate([[False], small])[holes]
+    return out
+
+
 def cut_out(raw):
     """The product alone on a clear background, or None when the result can't be trusted."""
     from rembg import new_session, remove
     im = Image.open(io.BytesIO(raw)).convert('RGB')
     if min(im.size) < 250:
         return None
-    if max(im.size) < 1400:
-        k = 1400 / max(im.size)
-        im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS).filter(ImageFilter.UnsharpMask(3, 60, 2))
+    k = max(1, 1400 / max(im.size))
+    im = plain = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+    if k > 1:
+        im = im.filter(ImageFilter.UnsharpMask(3, 60, 2))       # this also turns off-white into pure white
     im.thumbnail((1800, 1800))
+    plain = np.asarray(plain.resize(im.size, Image.LANCZOS))
     global SESSION
     SESSION = globals().get('SESSION') or new_session('isnet-general-use')
     alpha = np.asarray(remove(im, session=SESSION).getchannel('A')).astype(float)
@@ -116,7 +166,8 @@ def cut_out(raw):
     # Shop pictures stand on pure white, and a white pack is never quite that white. So where the cut-out
     # was unsure, pure white is background (a bottle's handle, for example) and off-white is product.
     white = ndimage.uniform_filter(rgb.min(2).astype(float), 5)
-    pure, n = ndimage.label((white >= 254) & (alpha < 235))
+    on_pack, outside = highlights(plain)
+    pure, n = ndimage.label((white >= 254) & (alpha < 235) & ~on_pack)
     if n:
         big = ndimage.sum(np.ones_like(alpha), pure, range(1, n + 1)) > .002 * alpha.size
         alpha[np.concatenate([[False], big])[pure]] = 0
@@ -126,7 +177,8 @@ def cut_out(raw):
         return None
     sizes = ndimage.sum(np.ones_like(alpha), parts, range(1, n + 1))
     solid[np.concatenate([[False], sizes < .03 * sizes.max()])[parts]] = 0        # stray specks
-    solid[ndimage.binary_dilation(white_print(solid > 128, rgb), iterations=2)] = 255
+    solid[ndimage.binary_dilation(white_print(solid > 128, rgb), iterations=2) & ~outside] = 255
+    solid[white_pack(solid > 128, plain, outside)] = 255
     a = Image.fromarray(solid.astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.3)).point(lambda v: max(0, min(255, (v - 70) * 2)))
     box = a.point(lambda v: 255 if v > 60 else 0).getbbox()
     board = False
@@ -147,6 +199,7 @@ def cut_out(raw):
             if n:
                 size = ndimage.sum(np.ones_like(alpha), specks, range(1, n + 1))
                 kept = np.concatenate([[False], size > .01 * size.max()])[specks]
+            kept |= white_pack(kept, plain, outside)
             holes, n = ndimage.label(~kept)
             if n:       # white print inside the pack belongs to it; a big opening, like a handle, doesn't
                 small = ndimage.sum(np.ones_like(alpha), holes, range(1, n + 1)) < .004 * alpha.size
@@ -207,6 +260,8 @@ def dress(plan, folder, fetch=get, cut=cut_out):
         print(deal['name'][:50], '->', deal['kind'])
     if replaced:        # most rand saved still opens the film; a data deal still closes it
         plan['deals'].sort(key=lambda d: (bool(d.get('data')), 0 if d.get('data') else -saved(d)))
+        if plan.get('hook'):    # other deals: the order, the questions and the waiting are worked out again
+            hook.add(plan)
     return plan
 
 

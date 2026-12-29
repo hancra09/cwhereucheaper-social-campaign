@@ -37,8 +37,8 @@ class Place(Stage):
 
     def walk(self, i, path, focus=(0, -.5, 1.7), stop=2.0):
         """One slow walk past the product, moving in; the same framing as the other films."""
-        u = io(i / SHOT)
-        a, r = lerp(-.24, .14, u), lerp(11.3, 10.1, u)
+        u = io((i + self.drift) / SHOT)
+        a, r = lerp(-.24, .14, u) + self.swing[0], lerp(11.3, 10.1, u) * (1 - self.swing[1])
         self.shoot((r * math.sin(a), -r * math.cos(a), lerp(2.6, 2.15, u)), (0, 0, lerp(1.78, 1.42, u)), path, 50, stop, focus)
 
     def hide(self, e, off):
@@ -48,7 +48,7 @@ class Place(Stage):
 
 class Till(Place):
     """The product rides in on the belt, the red line reads it, the display shows the price."""
-    exposure = -.20
+    exposure, setting = -.20, 'till'
     sky = (.75, .82, .9)
 
     def __init__(self, w, h, samples):
@@ -115,10 +115,12 @@ class Till(Place):
         a = clamp(i / 26)
         x = 5.6 * (1 - a) ** 2.2
         self.belt(x)
-        q = (i - 26) / FPS
+        q = (i - 26 + self.later) / FPS
         tip = .05 * math.exp(-6 * q) * math.sin(16 * q) if q > 0 else 0
-        self.root.location, self.root.rotation_euler = (x, 0, BASE), (0, tip, lerp(-.45, .04, io(clamp(i / 60))))
+        self.root.location, self.root.rotation_euler = (x, 0, BASE), (0, tip, lerp(-.45, .04, io(clamp((i + self.drift) / 60))))
         s = clamp((i - 29) / (PRICE_HIT - 30))
+        if self.wait:                   # the red line keeps looking for the price
+            s = .5 - .5 * math.cos(self.wait * 2 * math.pi / 28)
         seen = 0 < s < 1
         z = BASE + self.size[2] * (.12 + .76 * s)
         self.line.location = (0, -self.size[1] / 2 - .10, z) if seen else (0, 0, -9)
@@ -135,7 +137,7 @@ class Till(Place):
 
 class Market(Place):
     """A sunny stall: the product drops on an upturned crate, the price is chalked on a board."""
-    exposure = -.62
+    exposure, setting = -.62, 'market'
     sky = (.5, .7, .95)
     widest, tallest = 2.5, 2.05
 
@@ -227,7 +229,7 @@ class Market(Place):
         sq = 1 if t < 0 else 1 - .10 * math.exp(-9 * t) * math.cos(20 * t)
         self.root.location = (0, 0, BASE + z)
         self.root.scale = (self.scale / math.sqrt(sq), self.scale / math.sqrt(sq), self.scale * sq)
-        self.root.rotation_euler = (0, 0, lerp(-.9, .06, io(clamp(i / 40))))
+        self.root.rotation_euler = (0, 0, lerp(-.9, .06, io(clamp((i + self.drift) / 40))))
         self.puffs(t)
         k = clamp((i - PRICE_HIT + 7) / 7)
         q = (i - PRICE_HIT) / FPS
@@ -239,7 +241,7 @@ class Market(Place):
 
 class Window(Place):
     """A shop window at night: the shutter rolls up, the product turns inside, the price lights up in neon."""
-    exposure = .05
+    exposure, setting = .05, 'window'
     sky = (.05, .06, .13)
     widest, tallest = 2.4, 2.02
 
@@ -336,10 +338,12 @@ class Window(Place):
             o.hide_render = o.location.z + 3.75 * up > 4.42
         self.open_.location = (0, 0, -30)
         self.root.location = (0, 0, BASE)
-        self.root.rotation_euler = (0, 0, lerp(-1.5, .10, 1 - (1 - clamp(i / 74)) ** 2.4) + .0016 * i)
+        e = i + self.drift
+        self.root.rotation_euler = (0, 0, lerp(-1.5, .10, 1 - (1 - clamp(e / 74)) ** 2.4) + .0016 * e)
         for li, e in zip(self.inside, (270, 210, 160)):
             li.data.energy = e * lerp(.35, 1, up)
         q = i - PRICE_HIT
+        self.sign.children[0].hide_render = q < -6       # an unlit tube can already be read, and the price comes later
         self.lit(0 if q < -6 else 1 if q >= 0 else (.8, .05, .05, .6, .05, .05)[q + 6])
         self.walk(i, path, (0, -1.0, 1.6))
 

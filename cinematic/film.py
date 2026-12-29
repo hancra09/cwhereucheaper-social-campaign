@@ -4,10 +4,13 @@ import sys
 import time
 from pathlib import Path
 
+import hook
+
 
 def frames_for(plan, part, parts):
     from studio import CLOSE, SHOT
-    every = [('c', i) for i in range(CLOSE)] + [(d, i) for d in range(len(plan['deals'])) for i in range(SHOT)]
+    extra = hook.pictures(plan)
+    every = [('c', i) for i in range(CLOSE)] + [x for d in range(len(plan['deals'])) for x in [(d, i) for i in range(SHOT)] + extra.get(d, [])]
     # whole runs of frames stay together, so each machine builds as few products as possible
     n = len(every)
     return every[part * n // parts:(part + 1) * n // parts]
@@ -44,18 +47,24 @@ def main():
         Studio = PLACES[plan['setting']]
     studio, current = None, None
     for d, i in frames_for(plan, part, parts):
-        path = out / f'd{d}-{i:03d}.png'
+        path = out / (f'{d}-{i:03d}.png' if str(d)[0] in 'hr' else f'd{d}-{i:03d}.png')
         if (only and i not in only) or path.exists():
             continue
-        n = 0 if d == 'c' else d
+        n = 0 if d == 'c' else int(str(d).lstrip('hr'))
         if current != n:
             deal = plan['deals'][n]
             studio = Studio(w, h, samples)
             studio.deal(deal['kind'], deal.get('options') or {}, deal['price_label'], seed=n * 31,
                         liquid=deal.get('liquid'), dry=deal.get('dry', False), plinth=deal.get('plinth', 0), close=deal.get('close'))
+            studio.first = bool(plan.get('hook')) and n == 0
             current = n
         t = time.time()
-        (studio.closeup if d == 'c' else studio.frame)(i, path)
+        if str(d)[0] == 'h':
+            studio.hold(i, plan['hook']['waits'][n], path)
+        elif str(d)[0] == 'r':
+            studio.redo(i, plan['hook']['waits'][n], path)
+        else:
+            (studio.closeup if d == 'c' else studio.frame)(i, path)
         print('frame', d, i, round(time.time() - t, 1), flush=True)
 
 

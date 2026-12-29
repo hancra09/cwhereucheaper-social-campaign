@@ -57,6 +57,16 @@ def stick(frame, im, x, y, size=1.0, turn=0.0, clear=1.0):
     frame.paste(im, (round(x - im.width / 2), round(y - im.height / 2)), im)
 
 
+def down(f, by):
+    """The picture moved down; its own top, mirrored, fills the gap (dark under the veil, behind the words)."""
+    if by <= 0:
+        return f
+    out = Image.new('RGB', f.size)
+    out.paste(f, (0, by))
+    out.paste(f.crop((0, 0, f.width, by)).transpose(Image.FLIP_TOP_BOTTOM), (0, 0))
+    return out
+
+
 def fit(d, words, size, width):
     f = A.font(size)
     while d.textlength(words, font=f) > width and size > 30:
@@ -254,17 +264,17 @@ class Look:
         return ask, *A.facts_of(self.deals[n])
 
     def tags(self, n):
-        """The tags of a question: what they look like before the answer and after it."""
+        """The tags of a question: before the answer, after it, and whether it is the right one (it grows, the others shrink)."""
         d, s = self.deals[n], self.script[n]
         if s['kind'] == 'two':
             now = d['price_label']
-            return [(tag(x), tag(x, fill=GOLD, label='today') if x == now else tag(x, fill=(226, 222, 214), ink=GREY, struck=True, label='usually')) for x in s['tags']]
+            return [(tag(x), tag(x, fill=GOLD, label='today') if x == now else tag(x, fill=(226, 222, 214), ink=GREY, struck=True, label='usually'), x == now) for x in s['tags']]
         if s['kind'] == 'border':
             right = s['verdict'].strip('!')
-            return [(tag(x + '?'), tag(x + '!', fill=GOLD) if x == right else tag(x + '?', fill=(226, 222, 214), ink=GREY, struck=True)) for x in ('More', 'Less')]
+            return [(tag(x + '?'), tag(x + '!', fill=GOLD) if x == right else tag(x + '?', fill=(226, 222, 214), ink=GREY, struck=True), x == right) for x in ('More', 'Less')]
         if s['kind'] == 'count':
-            return [(tag(d['usual'], 560, label='usually'), tag(d['usual'], 560, fill=(226, 222, 214), ink=GREY, struck=True, label='usually'))]
-        return [(tag('R ? ? ?', 520), tag('R ? ? ?', 520))]
+            return [(tag(d['usual'], 560, label='usually'), tag(d['usual'], 560, fill=(226, 222, 214), ink=GREY, struck=True, label='usually'), False)]
+        return [(tag('R ? ? ?'), tag(d['price_label'], fill=GOLD, label='today'), True)]
 
     def deal(self, scene):
         n, hit = scene['n'], scene['hit']
@@ -274,10 +284,12 @@ class Look:
         side = -1 if (n + dt.date.fromisoformat(self.plan['day']).toordinal()) % 2 else 1         # Susie stands on the other side every time
         sx, tx = (W / 2 + side * 278, W / 2 - side * 240)
         her, big = self.susie['surprised' if first else 'think'], 1 if first else .86
+        if self.plan['setting'] == 'studio':                  # there the product stands higher
+            big *= .88
         row = pictures(self.plan, self.frames, scene)
         come = 0 if first else 14                             # a later question waits until its product has nearly arrived
         gone = hit + (32 if first else 24)                    # the answer has been read
-        free = self.free
+        free, low = self.free, self.lower(n)
         for i in range(scene['length']):
             if i < len(row):
                 p, q, part = row[i]
@@ -289,6 +301,7 @@ class Look:
                 j = i - len(row) + 1
                 z = 1 - .07 * A.ease(j / 6) - .045 * (1 - math.exp(-j / 70))
                 f = still.resize((W, H), Image.LANCZOS, box=(W * (1 - z) / 2, H * (1 - z) * .74, W * (1 + z) / 2, H * z + H * (1 - z) * .74))
+            f = down(f, round(low * (1 - A.ease((i - gone) / 12))))
             A.put(f, self.veil, 1)
             f.paste(self.badge, ((W - self.badge.width) // 2, 96), self.badge)
             leave = 1 - A.ease((i - gone) / 7)                      # how much of the question is still there
@@ -296,14 +309,13 @@ class Look:
                 come_in = 1 if first else A.ease((i - 4) / 8)
                 A.put(f, ask, come_in * leave)
                 answered = i >= hit
-                for j, (before, after) in enumerate(tags):
+                for j, (before, after, good) in enumerate(tags):
                     pop = 1 + .10 * math.exp(-i / 5) if first else back((i - come - 4 * j) / 9)
                     swing = 5 * math.exp(-i / 16) * math.sin(i / 3.2 + j * 2) if first else 0
                     tilt = (-3.5 if j % 2 == 0 else 3) + swing
                     im = before
                     if answered:
                         im, q = after, (i - hit) / FPS
-                        good = after is not before and s['kind'] != 'count' and not self.wrong(s, j, n)
                         pop = 1 + (.16 if good else -.08) * min(1, (i - hit) / 3) + (.10 * math.exp(-6 * q) if good else 0)
                     if s['kind'] in ('two', 'border'):
                         x, y = tx, free + big * (92 + j * 222)
@@ -321,12 +333,18 @@ class Look:
                 confetti(f, (i - hit) / FPS)
             a = A.ease((i - gone + 1) / 9)
             A.put(f, top, a, (1 - a) * -30)
-            b = A.ease((i - hit - 5) / 10)
+            b = A.ease((i - (gone + 3 if low else hit + 5)) / 10)
             A.put(f, facts, b, (1 - b) * 40)
             yield f
 
-    def wrong(self, s, j, n):
-        return s['tags'][j] != self.deals[n]['price_label'] if s['kind'] == 'two' else ('More', 'Less')[j] != s['verdict'].strip('!')
+    def lower(self, n):
+        """How far the picture sinks during the question, so that a tall product stays in view under the words."""
+        most = {'till': 200, 'studio': 260}.get(self.plan['setting'], 0)          # elsewhere the product already stands low
+        d, tall = self.deals[n], 1.2
+        if d['kind'] == 'photo' and Path(d['options']['path']).exists():
+            with Image.open(d['options']['path']) as im:
+                tall = im.height / im.width
+        return int(max(0, min(1, (tall - .4) / .6)) * most)
 
     def shape(self):
         """The last product as a dark shape with a gold edge: enough to wonder about, not enough to know."""

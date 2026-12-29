@@ -540,6 +540,39 @@ class Hook(unittest.TestCase):
                         self.assertEqual(row[s['hit']][0].name[-7:], '046.png')          # the price appears where the voice expects it
                         self.assertTrue({a.name.rsplit('-', 1)[0] for a, *_ in row} <= {f"{k}{s['n']}" for k in 'dhr'})
 
+    def test_a_tall_product_sinks_under_the_words_and_comes_back(self):
+        if importlib.util.find_spec('scipy') is None or importlib.util.find_spec('soundfile') is None:
+            self.skipTest('needs scipy and soundfile')
+        import hook_film
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as folder:
+            low = {}
+            for name, size in (('tube', (900, 280)), ('tub', (400, 560))):
+                Image.new('RGBA', size).save(f'{folder}/{name}.png')
+                for place in hook.REST:
+                    look = hook_film.Look(self.plan({**PASTE, 'options': {'path': f'{folder}/{name}.png'}}, setting=place), Path('f'))
+                    low[name, place] = look.lower(0)
+        self.assertEqual([low['tube', p] for p in ('till', 'studio', 'market', 'window')], [0, 0, 0, 0])
+        self.assertEqual([low['tub', p] for p in ('till', 'studio', 'market', 'window')], [200, 260, 0, 0])
+        im = Image.new('RGB', (8, 8))
+        im.putpixel((3, 2), (255, 0, 0))
+        self.assertEqual(hook_film.down(im, 4).getpixel((3, 6)), (255, 0, 0))
+        self.assertIs(hook_film.down(im, 0), im)
+
+    def test_exactly_one_tag_is_right_for_every_kind_of_question(self):
+        if importlib.util.find_spec('scipy') is None or importlib.util.find_spec('soundfile') is None:
+            self.skipTest('needs scipy and soundfile')
+        import hook_film
+        seen = set()
+        for day in ('2026-12-30', '2026-12-31'):
+            for deals in ((COFFEE, PASTE, KETTLE), (COFFEE, DATA)):
+                look = hook_film.Look(self.plan(*deals, day=day), Path('f'))
+                for n, s in enumerate(look.script):
+                    seen.add(s['kind'])
+                    self.assertEqual(sum(right for _, _, right in look.tags(n)), s['kind'] != 'count')
+                    self.assertEqual(len(look.words(n)), 3)
+        self.assertEqual(seen, {'two', 'border', 'guess', 'count'})
+
     def test_a_film_that_fails_goes_out_the_way_it_was_made_before(self):
         if importlib.util.find_spec('scipy') is None or importlib.util.find_spec('soundfile') is None:
             self.skipTest('needs scipy and soundfile')

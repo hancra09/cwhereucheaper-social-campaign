@@ -133,6 +133,21 @@ class Film(unittest.TestCase):
         for now, usual, words in (('R147', 'R169.99', 'almost 23 rand'), ('R33.25', 'R45', 'over 11 rand'), ('R1 499.99', 'R1 699.99', '200 rand')):
             self.assertEqual(lines.saving({'price_label': now, 'usual': usual}), words)
 
+    def test_a_long_name_is_cut_where_nothing_is_lost(self):
+        belkin = ('Belkin USB-C Portable Charger 20000 mAh, 20K Power Bank with Type-C Input/Output and 2 Type-A Connections, '
+                  'Includes Cable for iPhone, Galaxy, and More – Rose Gold')
+        self.assertEqual(lines.screen_name(belkin), 'Belkin USB-C Portable Charger 20000 mAh, 20K Power Bank – Rose Gold')
+        self.assertEqual(lines.spoken_name(belkin), 'Belkin Usb-c Portable Charger, 20000 milliamp hours')
+        for name, shown in (('OMO Stain Removal Auto Washing Powder Detergent with Comfort Freshness and Long Lasting Scent 2kg', 'OMO Stain Removal Auto Washing Powder Detergent, 2kg'),
+                            ("Nescafe Ricoffy Refill Instant Coffee Value Pack 800g | Nescafe Ricoffy's unique fresh taste | Enjoy this refill pack for great value",
+                             'Nescafe Ricoffy Refill Instant Coffee Value Pack 800g')):
+            self.assertEqual(lines.screen_name(name), shown)
+        self.assertEqual(lines.spoken_name('Colgate Optic White Sparkling White Toothpaste, Value Pack - 2 X 75ml'), 'Colgate Optic White Sparkling White Toothpaste, pack of 2')
+        for whole in ('Bosch Professional Cordless Combi Drill GSB 18V-55 with Two Speed Gearbox, Tool Only, Battery Not Included',
+                      'Bosch Cordless Handheld Vacuum Cleaner (Move Lithium 20Vmax Blue) - BHN20L',
+                      'High Pressure Washer Trigger Handle, Long Model for Home and Garden Use, replacement for Karcher K2 to K7'):
+            self.assertIn(lines.screen_name(whole), (whole, whole.replace(' - BHN20L', '')))
+
     def test_names_sound_like_a_person(self):
         self.assertEqual(lines.spoken_name('PlayStation 5 Dualsense Cosmic Red controller - 10234798'), 'PS5 Dualsense Cosmic Red controller')
         self.assertEqual(lines.spoken_name('20M Washer Hose Accessories compatible with Karcher K2 K3'), '20 metre Washer Hose')

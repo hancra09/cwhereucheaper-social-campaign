@@ -21,6 +21,7 @@ import post_tags
 sys.path.insert(0, str(Path(__file__).parent / 'cinematic'))
 import data_deal  # noqa: E402
 import hook  # noqa: E402
+import lines as words_for  # noqa: E402
 import pick  # noqa: E402
 
 FIRST_VERSION = 20           # films are stored as video-creative-v20.mp4, v21, ... on the slot's release
@@ -49,7 +50,7 @@ def ledger_for(day):
 def film_item(plan, before):
     day = dt.date.fromisoformat(plan['day'])
     label = f'{day.day} {day:%b}'
-    lines = [data_deal.caption_line(d) if d.get('data') else f"{d['name']}: {d['price_label']} at {d['shop']}, usually {d['usual']}. {d['total']}."
+    lines = [data_deal.caption_line(d) if d.get('data') else f"{words_for.screen_name(d['name'])}: {d['price_label']} at {d['shop']}, usually {d['usual']}. {d['total']}."
              for d in plan['deals']]
     data = sum(bool(d.get('data')) for d in plan['deals'])
     n = len(plan['deals']) - data

@@ -35,16 +35,42 @@ def dear_delivery(deal):
     return cost if cost > rand(deal['usual']) - rand(deal['price_label']) else 0
 
 
+# Words a buyer must not miss: a name never loses one of these.
+MATTERS = re.compile(r'\b(only|refurb\w*|renewed|used|pre-?owned|open box|without|exclud\w*|excl|not|no|replacement|spares?|parts?|refills?|accessor\w+|attachment|'
+                     r'adapter|adaptor|compatible|fits|suitable|made for|(?:with|and|includ\w+|incl|\d) (?:a )?batter\w+|charger|pack of|set of|box of|value pack|bundle|\d+ ?(?:pack|count|pcs|pieces?|reams?|box(?:es)?|x)|x ?\d+)\b', re.I)
+SIZE = re.compile(r'\b\d+(?:[.,]\d+)? ?(?:ml|lt|l|litres?|kg|g|gm)\b', re.I)
+READABLE, CUT_TO = 80, 72       # letters that can still be read on a phone in two lines
+
+
 def screen_name(name):
-    """The shop's title without article numbers and double spaces."""
+    """The shop's title without article numbers and double spaces, and short enough to be read on a phone (29 Dec 2026: a
+    power bank's title of 162 letters came out too small). A long one stops at a natural break and keeps its size and colour."""
     name = re.sub(r'\s+-\s+(?=[A-Z\d-]*\d{3})[A-Z\d-]{5,}$', '', name)
     name = re.sub(r'(\d ?(?:mm|cm|m|ml|l|kg|g)) size$', r'\1', name, flags=re.I)
-    return re.sub(r'\s+', ' ', name).strip()
+    name = re.sub(r'\s+', ' ', name).strip()
+    if len(name) <= READABLE:
+        return name
+    colour = re.search(r'\s[-–—|]\s([A-Za-z]+(?: [A-Za-z]+){0,2})$', name)
+    colour = f' – {colour.group(1)}' if colour and len(colour.group(1)) <= 16 else ''
+    for m in reversed(list(re.finditer(r',\s|\s\(|\s[-–—|]\s|\swith\s|\sincludes\s|;\s', name, flags=re.I))):
+        head, rest = name[:m.start()], name[m.start():]
+        size = '' if SIZE.search(head) or not SIZE.search(rest) else ', ' + SIZE.search(rest).group(0)
+        if not 24 <= len(head) <= CUT_TO - len(size + colour):
+            continue
+        if {w.group(0).lower() for w in MATTERS.finditer(rest)} - {w.group(0).lower() for w in MATTERS.finditer(head)}:
+            break
+        return head + size + colour
+    return name
 
 
 def spoken_name(name):
     """The product as a person would say it, sizes read out in full."""
     name = re.sub(r"^([\w&'.]+)\s+[-–]\s+(?=\S)", r'\1 ', screen_name(name))         # 'Ryobi - Glue Gun' is one name
+    head, _, more = name.partition(', ')
+    if len(name) > 50 and ',' in more + (',' if len(head.split()) >= 4 and re.search(r'\w \w', more) else '') and not SIZE.fullmatch(more) \
+            and not re.search(r'\b(only|without|exclud\w*|excl|not|replacement|compatible|refurb\w*|renewed)\b', more, re.I):
+        pack = re.search(r'\bpack of (\d+)|\b(\d+) ?x ?\d', more, re.I)
+        name = head + (f', pack of {pack.group(1) or pack.group(2)}' if pack else '')         # four words or more say what it is; the screen shows the rest
     name = re.sub(r'\b(?=[A-Z0-9./]*\d\d)(?=[A-Z0-9./]*[A-Z][A-Z])[A-Z0-9./]{6,}\s+', '', name)         # nobody says an article number
     size = r'\d+(?:\.\d+)? ?(?:ml|lt|l|kg|g)'
     name = re.sub(rf'(?:\s+-)?\s+{size} x (\d+)s?\b', r', pack of \1', name, flags=re.I)         # '- 100ml x 12s'
@@ -54,7 +80,7 @@ def spoken_name(name):
     name = re.sub(r'\((\d+) ?x ?[^)]*\)', lambda m: f', pack of {m.group(1)}', name)
     name = re.sub(r'\([^)]*\)', ' ', name)
     name = re.split(r'\s+compatible with\s+|, includes|\s+[-–]\s+', name, flags=re.I)[0]
-    name = re.sub(r'\bsize\b', ' ', name, flags=re.I)
+    name = re.sub(r'\bsize\b(?! \d)', ' ', name, flags=re.I)
     name = FILLER.sub(' ', name)
     name = re.sub(r'\s+with\s+.*?(?=\s\d+(?:\.\d+)? ?(?:ml|lt|l|kg|g|mm|m)\b|$)', '', name, flags=re.I)      # the screen shows the full name
     name = re.sub(r'\bPlayStation 5\b', 'PS5', name)

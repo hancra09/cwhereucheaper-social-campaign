@@ -10,12 +10,17 @@ BRANCH = 'public-video-cache'
 TAG = re.compile(r'^20\d{6}-(early|am|pm)$')
 # Any creative version. Until 15 Dec 2026 this allowed only v2-v8, so every refresh dropped the
 # v10 (3D) files from the cache and Buffer's 08:00 posts on 15 Dec failed: "media URL not public".
-CACHE_FILE = re.compile(r'^20\d{6}-(early|am|pm)(-creative-v\d{1,2})?\.mp4$')
+# "-tiktok-v" is the version of a film that only TikTok gets, when one of the deals may not be marketed there.
+CACHE_FILE = re.compile(r'^20\d{6}-(early|am|pm)(-(creative|tiktok)-v\d{1,2})?\.mp4$')
 
 
 def version(path):
-    m = re.search(r'-creative-v(\d+)\.mp4$', path)
+    m = re.search(r'-(?:creative|tiktok)-v(\d+)\.mp4$', path)
     return int(m.group(1)) if m else 1
+
+
+def series(path):
+    return 'tiktok' if '-tiktok-v' in path else 'all'
 
 
 def retained(entries, now):
@@ -46,7 +51,7 @@ def publish(tag, source, *, gh, request, repo, now):
     allowed = {
         f'https://github.com/{repo}/releases/download/{tag}/video{suffix}.mp4':
             (f'video{suffix}.mp4', f'{tag}{suffix}.mp4')
-        for suffix in ('',) + tuple(f'-creative-v{n}' for n in range(2, 100))
+        for suffix in ('',) + tuple(f'-{kind}-v{n}' for kind in ('creative', 'tiktok') for n in range(2, 100))
     }
     if source not in allowed:
         raise ValueError('Only the exact archived campaign video may be cached')
@@ -54,7 +59,8 @@ def publish(tag, source, *, gh, request, repo, now):
     if not any(e['path'] == path for e in entries):
         # Keep only the newest existing version of this slot (the one live posts may
         # still point at until their edit lands) alongside the file being added.
-        same = sorted((e for e in entries if e['path'][:len(tag)] == tag and e['path'][len(tag):len(tag) + 1] in ('.', '-')),
+        same = sorted((e for e in entries if e['path'][:len(tag)] == tag and e['path'][len(tag):len(tag) + 1] in ('.', '-')
+                       and series(e['path']) == series(path)),
                       key=lambda e: version(e['path']))
         stale = {e['path'] for e in same[:-1] if version(e['path']) < version(path)}
         entries = [e for e in entries if e['path'] not in stale]

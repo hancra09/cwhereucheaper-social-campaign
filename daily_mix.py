@@ -20,6 +20,7 @@ import urllib.request
 from pathlib import Path
 
 import post_tags
+from cinematic import tiktok
 from cinematic.kinds import never_posted, whole_prices
 
 ROOT = Path(__file__).parent
@@ -262,12 +263,22 @@ def render_mix(item, tag, destination, work, *, fetch=None):
         meta.update(voice='library', source='mix-library/' + item['asset'])
     else:
         import mix_deals
-        deals = (fetch or fetch_deals)()[:DEALS_COUNT]
+        found = (fetch or fetch_deals)()
+        deals = found[:DEALS_COUNT]
         if len(deals) < 3:
             raise RuntimeError('Fewer than 3 deals on /savings; deals video held.')
         script = deals_script(deals)
         extra = mix_deals.render(deals, script, item['date'], work, destination)
         meta.update(voice='af_heart', deals=deals, narration_script=script, **extra)
+        if any(tiktok.banned(d['name']) for d in deals):       # TikTok gets its own card; the others keep theirs (owner, 30 Dec 2026)
+            allowed = [d for d in found if not tiktok.banned(d['name'])][:DEALS_COUNT]
+            if len(allowed) < 3:
+                raise RuntimeError('Fewer than 3 deals that TikTok allows; deals video held.')
+            apart = destination.with_name('tiktok.mp4')
+            (work / 'tiktok').mkdir(exist_ok=True)
+            mix_deals.render(allowed, deals_script(allowed), item['date'], work / 'tiktok', apart)
+            assert _probe(apart)[:2] == (1080, 1920)
+            meta.update(tiktok_video=apart.name, tiktok_deals=allowed)
     w, h, dur = _probe(destination)
     assert (w, h) == (1080, 1920), f'Unexpected size {w}x{h}'
     assert 10 <= dur <= 90, f'Unexpected duration {dur}'

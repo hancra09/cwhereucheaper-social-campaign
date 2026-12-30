@@ -1,5 +1,5 @@
 name: Cinematic deals film
-run-name: Cinematic deals film ${{ inputs.day }} ${{ inputs.started_by }}
+run-name: Cinematic deals film ${{ inputs.day }} ${{ inputs.only }} ${{ inputs.started_by }}
 
 # 15:40 and 18:40 SAST make tomorrow's 08:00 film; 04:30 SAST checks the prices again and
 # only makes a new film when one changed. The older video stays in the post if a check fails.
@@ -28,6 +28,10 @@ on:
         description: Put together the pictures an earlier run already made (its run number), without rendering again
         type: string
         required: false
+      only:
+        description: "tiktok: TikTok's own version, without products TikTok bans (started by the usual run when one is needed)"
+        type: string
+        required: false
       started_by:
         description: Filled in by film_clock.py
         type: string
@@ -35,10 +39,10 @@ on:
 
 permissions:
   contents: write
-  actions: read
+  actions: write     # the usual run starts TikTok's own one
 
 concurrency:
-  group: cwuc-cinematic-${{ github.ref_name }}-${{ inputs.plan_file }}${{ inputs.finish_run }}${{ inputs.day }}
+  group: cwuc-cinematic-${{ github.ref_name }}-${{ inputs.plan_file }}${{ inputs.finish_run }}${{ inputs.day }}${{ inputs.only }}
   cancel-in-progress: false
 
 jobs:
@@ -53,6 +57,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       FILM_DAY: ${{ inputs.day }}
       PLAN_FILE: ${{ inputs.plan_file }}
+      ONLY: ${{ inputs.only }}
     steps:
       # The 1.5 GB of finished videos stay out; daily_mix.py fetches only the one it needs. 26 Dec 2026: this
       # download hung and held up every run, so a stuck one is stopped after 2 minutes and tried once more.
@@ -85,7 +90,7 @@ jobs:
             cp "cinematic/plans/$(basename "$PLAN_FILE" .json).json" plan.json
             echo "render=true" >> "$GITHUB_OUTPUT"
           else
-            python3 film_swap.py plan --day "$FILM_DAY"
+            python3 film_swap.py plan --day "$FILM_DAY" --only "$ONLY"
           fi
       - if: steps.plan.outputs.render == 'true' && !inputs.plan_file
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
@@ -99,6 +104,9 @@ jobs:
         run: |
           python3 -m pip install -q "rembg[cpu]>=2.0.50,<3" scipy
           python3 cinematic/photos.py plan.json photos
+      - name: TikTok gets its own film when one of these deals is on TikTok's list
+        if: ${{ !inputs.plan_file && !inputs.only && (github.event_name == 'schedule' || inputs.swap) }}
+        run: python3 film_swap.py tiktok --day "$FILM_DAY"
       - if: steps.plan.outputs.render == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

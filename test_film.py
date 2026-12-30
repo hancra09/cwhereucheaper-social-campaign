@@ -11,6 +11,7 @@ from unittest.mock import patch
 import campaign as C
 import daily_mix as D
 import film_swap as F
+import tiktok
 
 sys.path.insert(0, str(Path(__file__).parent / 'cinematic'))
 import data_deal  # noqa: E402
@@ -323,14 +324,14 @@ class Film(unittest.TestCase):
         self.assertEqual(deals['Colgate Triple Action Toothpaste']['save'], 'R21.75 cheaper than usual')
         self.assertNotIn('Colgate Total', deals)
 
-    def swap(self, page=PAGE, refuse=False, now=NOW):
+    def swap(self, page=PAGE, refuse=False, now=NOW, plan=None, extra=None):
         import json
         post = lambda i, s: {'id': i, 'channelId': s, 'status': 'scheduled', 'dueAt': '2026-12-24T06:00:00Z', 'text': 'old'}
         posts = [post('1', 'fb'), post('2', 'ig'), post('3', 'tt')]
         ledger = {'content': D.mix_item(dt.date(2026, 12, 24), 'early', 'creative-v8'), 'video': 'old.mp4',
-                  'posts': dict(zip(('facebook', 'instagram', 'tiktok'), posts))}
+                  'posts': dict(zip(('facebook', 'instagram', 'tiktok'), posts)), **(extra or {})}
         release = {'id': 9, 'assets': [], 'body': json.dumps(ledger), 'upload_url': 'x'}
-        plan = {'day': '2026-12-24', 'deals': pick.choose(self.deals(), set(), NOW)}
+        plan = plan or {'day': '2026-12-24', 'deals': pick.choose(self.deals(), set(), NOW)}
         edits, saved = [], []
 
         def buffer(_, v):
@@ -348,7 +349,7 @@ class Film(unittest.TestCase):
         return n, edits, saved
 
     def test_swap_keeps_ids_and_tag_and_records_the_way_back(self):
-        n, edits, saved = self.swap()
+        n, edits, saved = self.swap(plan=self.for_tiktok(only=''))
         self.assertEqual((n, [e['id'] for e in edits]), (3, ['1', '2', '3']))
         self.assertEqual({e['assets'][0]['video']['url'] for e in edits}, {'https://public/v20.mp4'})
         self.assertEqual({e['assets'][0]['video']['metadata']['title'] for e in edits}, {saved[-1]['content']['title']})
@@ -356,6 +357,81 @@ class Film(unittest.TestCase):
             self.assertIn('20261224-early', e['text'])
             self.assertIn('Pictures are illustrations', e['text'])
         self.assertEqual(saved[-1]['before_film']['video'], 'old.mp4')
+
+    def for_tiktok(self, only='tiktok'):
+        allowed = [d for d in self.deals() if not tiktok.banned(d['name'])]
+        return {'day': '2026-12-24', 'deals': pick.choose(allowed, set(), NOW), **({'only': only} if only else {})}
+
+    def test_what_tiktok_bans_is_known_by_name(self):
+        for name in ('My Wellness Pure Creatine Monohydrate 500g Unflavoured', 'Vitatech Vitamin C Tablets', 'USN Whey Protein 1kg', 'Herbex Slimming Tea',
+                     'Panado Tablets 24s', 'Castle Lite 24 x 330ml', 'Red Wine 750ml', 'Vape Pen', 'Cream Chargers 50s', 'CBD Oil 30ml', 'Tactical Folding Knife',
+                     'Air Pellet Gun 4.5mm', 'Pepper Spray 50ml', 'New Year Fireworks Pack', 'Mystery Box', 'Lotto Ticket', 'Replica Watch', 'Live Fish Bait',
+                     'Weed Killer 1L', 'Cadac Gas Cylinder 5kg', 'Derma Roller 0.5mm'):
+            self.assertTrue(tiktok.banned(name), name)
+        for name in ('Ryobi - Glue Gun In Carry Case - 80W', 'Cordless High-Pressure Power Washer, Cleaning Tool Gun-with Brushless Motor', 'Massage Gun Pro', 'Red Wine Vinegar 500ml',
+                     'Wine Glasses Set of 6', 'Ginger Beer 2L', 'Spirit Level 60cm', 'Nespresso Coffee Capsules 10s', 'Ariel Auto Washing Capsules 30s', 'Nutribullet 600W',
+                     'Finish Dishwasher Tablets 60s', 'Samsung Galaxy Tablet A9', 'Bakers Cream Crackers', 'Kitchen Knife Set', 'Petrol Lawn Mower 140cc', 'Mag Wheels Magnesium Alloy',
+                     'Colgate Triple Action Toothpaste', 'Selati White Sugar', 'Dualsense Red controller', 'Karcher K 2 Pressure Washer', '7th Heaven Peanut Butter Oat Milk Chocolate Cups'):
+            self.assertIsNone(tiktok.banned(name), name)
+
+    def test_every_film_in_the_library_may_go_to_tiktok(self):
+        for kind, rows in D.library().items():
+            for e in rows if isinstance(rows, list) else ():
+                words = [str(e.get(k, '')) for k in ('title', 'caption', 'search', 'question', 'hashtags')]
+                self.assertIsNone(tiktok.banned(*words), (kind, e['title']))
+
+    def test_a_banned_product_keeps_the_film_off_tiktok_only(self):
+        n, edits, saved = self.swap()
+        self.assertIn('Vitamin C Tablets', [d['name'] for d in saved[-1]['film']['plan']['deals']])
+        self.assertEqual((n, [e['id'] for e in edits]), (2, ['1', '2']))
+        self.assertEqual(saved[-1]['posts']['tiktok']['text'], 'old')
+        n, edits, saved = self.swap(plan=self.for_tiktok(), extra={'film': {'plan': 'the usual one'}})
+        self.assertEqual((n, [e['id'] for e in edits]), (1, ['3']))
+        self.assertNotIn('Vitamin', edits[0]['text'])
+        self.assertEqual((saved[-1]['video'], saved[-1]['film'], saved[-1]['film_tiktok']['asset']), ('old.mp4', {'plan': 'the usual one'}, 'video-tiktok-v20.mp4'))
+        with self.assertRaisesRegex(SystemExit, "TikTok's list"):
+            self.swap(plan={'day': '2026-12-24', 'only': 'tiktok', 'deals': pick.choose(self.deals(), set(), NOW)})
+
+    def test_one_film_for_all_replaces_an_earlier_one_for_tiktok(self):
+        n, _, saved = self.swap(plan=self.for_tiktok(only=''), extra={'film_tiktok': {'plan': {}}})
+        self.assertEqual((n, 'film_tiktok' in saved[-1]), (3, False))
+
+    def test_tiktoks_own_film_is_started_only_when_needed(self):
+        import json
+        day, started = dt.date(2026, 12, 31), []
+        ledger = lambda name: {'id': 9, 'body': json.dumps({'film': {'plan': {'deals': [{'name': name}]}}})}
+        with patch.object(F.film_clock, 'api', side_effect=lambda *a, **k: started.append(json.loads(k['input'])['inputs'])):
+            for name, needed in (('Creatine 500g', True), ('Kettle 1.7L', False)):
+                with patch.object(C, 'read_release', return_value=ledger(name)):
+                    self.assertEqual(F.tiktok_film(day, 'no-new-plan.json'), needed)
+        self.assertEqual(started, [{'swap': True, 'only': 'tiktok', 'day': '2026-12-31'}])
+
+    def test_the_plan_for_tiktok_leaves_its_list_out(self):
+        import json
+        import tempfile
+        day = dt.date(2026, 12, 24)
+        with tempfile.TemporaryDirectory() as folder, patch.object(C, 'read_release', return_value=None), patch.object(pick, 'fetch', return_value=PAGE):
+            names = {only: [d['name'] for d in F.make_plan(day, folder + '/p.json', NOW, only)['deals']] for only in ('', 'tiktok')}
+            self.assertEqual(json.loads(Path(folder, 'p.json').read_text())['only'], 'tiktok')
+        self.assertIn('Vitamin C Tablets', names[''])
+        self.assertNotIn('Vitamin C Tablets', names['tiktok'])
+        self.assertEqual(len(names['tiktok']), 3)
+
+    def test_the_cache_keeps_tiktoks_own_film_when_the_usual_one_changes(self):
+        import media_delivery as M
+        files = [{'path': f'20261231-early-{v}.mp4', 'type': 'blob', 'mode': '100644', 'sha': v} for v in ('creative-v8', 'creative-v20', 'tiktok-v20')]
+        trees = []
+
+        def gh(path, body=None, method='GET'):
+            if path.startswith('git/trees/'):
+                return {'tree': files}
+            if path == 'git/trees':
+                trees.append([e['path'] for e in body['tree']])
+            return {'object': {'sha': 's'}, 'tree': {'sha': 't'}, 'sha': 'n'}
+        with patch.object(M.subprocess, 'check_output', return_value=b'0000ftyp'):
+            url = M.publish('20261231-early', 'https://github.com/o/r/releases/download/20261231-early/video-creative-v21.mp4', gh=gh, request=lambda u: b'0000ftyp', repo='o/r', now=NOW)
+        self.assertTrue(url.endswith('20261231-early-creative-v21.mp4'))
+        self.assertEqual(trees, [['20261231-early-creative-v20.mp4', '20261231-early-tiktok-v20.mp4', '20261231-early-creative-v21.mp4']])
 
     def test_another_cut_changes_only_the_film(self):
         import json

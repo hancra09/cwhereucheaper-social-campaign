@@ -264,6 +264,22 @@ class DailyMix(unittest.TestCase):
             self.assertEqual([d['name'] for d in D.fetch_deals()], ['Humble & Mash Basket, Small'])
         slept.assert_called_once_with(45)
 
+    def test_tiktok_gets_its_own_card_when_a_deal_is_on_its_list(self):
+        import sys
+        from types import SimpleNamespace
+        deal = lambda n: {'name': n, 'price': 'R10', 'shop': 'Takealot', 'usual': 'R20', 'save': 'R10 cheaper than usual', 'checked': ''}
+        found = [deal(n) for n in ('Creatine 500g', 'Kettle', 'Toaster', 'Iron', 'Fan', 'Rice')]
+        item, made = D.mix_item(dt.date(2026, 12, 31), 'early', 'creative-v8'), []
+
+        def render(deals, script, day, work, destination):
+            made.append([d['name'] for d in deals]); Path(destination).write_bytes(b'x'); return {}
+        with tempfile.TemporaryDirectory() as folder, patch.dict(sys.modules, {'mix_deals': SimpleNamespace(render=render)}), patch.object(D, '_probe', return_value=(1080, 1920, 20.0)), \
+             patch.object(D, '_sheet'), patch.object(D.subprocess, 'run'):
+            meta = D.render_mix(item, '20261231-early', Path(folder, 'a.mp4'), folder, fetch=lambda: found)
+            self.assertTrue(Path(folder, meta['tiktok_video']).exists())
+            self.assertNotIn('tiktok_video', D.render_mix(item, '20261231-early', Path(folder, 'a.mp4'), folder, fetch=lambda: found[1:]))
+        self.assertEqual(made[:2], [['Creatine 500g', 'Kettle', 'Toaster', 'Iron', 'Fan'], ['Kettle', 'Toaster', 'Iron', 'Fan', 'Rice']])
+
     def test_deals_wait_until_evening_before(self):
         item = D.mix_item(dt.date(2026, 12, 21), 'early', 'creative-v8')
         early = dt.datetime(2026, 12, 20, 12, 0, tzinfo=C.SAST)

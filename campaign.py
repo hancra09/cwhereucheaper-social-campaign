@@ -412,6 +412,9 @@ def creative_asset(item, release, ledger, *, new_slot=False):
         asset = upload_creative_file(release, filename, video.read_bytes(), 'video/mp4')
         upload_creative_file(release, metadata_name, json.dumps(metadata, indent=2).encode(), 'application/json')
         upload_creative_file(release, f'{version}-contact-sheet.jpg', (work/'contact-sheet.jpg').read_bytes(), 'image/jpeg')
+        if metadata.get('tiktok_video'):
+            own = upload_creative_file(release, 'video-tiktok-v2.mp4', (work/metadata['tiktok_video']).read_bytes(), 'video/mp4')
+            ledger['video_tiktok'] = own['browser_download_url']
     ledger['creative_video'] = asset['browser_download_url']
     ledger['creative_result'] = metadata
     if new_slot:
@@ -712,6 +715,8 @@ def run(day, slot, *, now, immediate=False, preflight=False, request_item=None):
                 cached = ledger.get('delivery_video') or ''
                 destination_video = cached if cached.endswith(f'/{tag}-{ENTERTAINMENT_VERSION}.mp4') else delivery_url(tag, video, now)
                 ledger['delivery_video'] = destination_video
+                if service == 'tiktok' and ledger.get('video_tiktok'):      # a deal on the usual card may not be marketed there
+                    destination_video = delivery_url(tag, ledger['video_tiktok'], now)
             else:
                 destination_video = video
             ledger['pending_service'] = service

@@ -6,6 +6,7 @@ fails any check, nothing is swapped and that video goes out.
 
   python film_swap.py plan --day 2026-12-24     -> plan.json, or "keep" when the film is still right
   python film_swap.py swap --plan p.json --video film.mp4
+  python film_swap.py tiktok --day 2026-12-31   -> starts a second film for TikTok when a deal in the first is on TikTok's list
   python film_swap.py ready --day 2026-12-25 --video other-cut.mp4   -> same deals, another cut of the film
 """
 import argparse
@@ -16,6 +17,7 @@ import sys
 from pathlib import Path
 
 import campaign as C
+import film_clock
 import post_tags
 
 sys.path.insert(0, str(Path(__file__).parent / 'cinematic'))
@@ -23,6 +25,7 @@ import data_deal  # noqa: E402
 import hook  # noqa: E402
 import lines as words_for  # noqa: E402
 import pick  # noqa: E402
+import tiktok  # noqa: E402
 
 FIRST_VERSION = 20           # films are stored as video-creative-v20.mp4, v21, ... on the slot's release
 FIRST_FILM = dt.date(2026, 12, 24)   # 23 Dec has the film the owner approved on 22 Dec; it is never replaced
@@ -45,6 +48,11 @@ def tag_for(day):
 def ledger_for(day):
     release = C.read_release(tag_for(day))
     return release, json.loads((release or {}).get('body') or '{}')
+
+
+def tiktok_apart(plan):
+    """True when this film may not go to TikTok: one of its deals is on TikTok's own list (owner, 30 Dec 2026)."""
+    return plan.get('only') != 'tiktok' and bool(tiktok.banned_in(plan))
 
 
 def film_item(plan, before):
@@ -71,6 +79,11 @@ def still_true(plan, deals):
     return pick.still_true(shops, deals) and all(data_deal.still_true(d, day) for d in plan['deals'] if d.get('data'))
 
 
+def films_of(ledger):
+    """The deals in the film of a morning, and in TikTok's own version when there was one."""
+    return [d for film in ('film', 'film_tiktok') for d in ((ledger.get(film) or {}).get('plan') or {}).get('deals', [])]
+
+
 def networks_before(day, weeks=8):
     """The networks of the data deals on the last Saturdays, newest first."""
     out = []
@@ -89,7 +102,7 @@ def shown_before(day, days=7):
         date = day - dt.timedelta(days=k)
         names = list(SHOWN_BEFORE.get(date, []))
         if date >= FIRST_FILM:
-            names += [d['name'] for d in ((ledger_for(date)[1].get('film') or {}).get('plan') or {}).get('deals', []) if not d.get('data')]
+            names += [d['name'] for d in films_of(ledger_for(date)[1]) if not d.get('data')]
         for name in names:
             ago.setdefault(pick.kinds.thing(name), k)
     return ago
@@ -103,15 +116,18 @@ def better_now(current, deals, used, now, ago):
     return len(current['deals']) < pick.COUNT and any(pick.kinds.thing(d['name']) not in shown for d in pick.choose(deals, used, now, ago=ago))
 
 
-def make_plan(day, out, now):
+def make_plan(day, out, now, only=''):
+    """The film for one morning, or None when the one in the posts is still right. only='tiktok': its own version, without what TikTok bans."""
     if day < FIRST_FILM:
         return None
     release, ledger = ledger_for(day)
     _, earlier = ledger_for(day - dt.timedelta(days=1))
-    used = {pick.key(d) for d in ((earlier.get('film') or {}).get('plan') or {}).get('deals', [])}
+    used = {pick.key(d) for d in films_of(earlier)}
     used |= {pick.key({'name': n}) for n in SHOWN_BEFORE.get(day - dt.timedelta(days=1), [])}
     deals = pick.parse(pick.fetch(), now)
-    current = (ledger.get('film') or {}).get('plan')
+    if only == 'tiktok':
+        deals = [d for d in deals if not tiktok.banned(d['name'])]
+    current = (ledger.get('film_tiktok' if only == 'tiktok' else 'film') or {}).get('plan')
     ago = {**shown_before(day), **{what: 0 for what in LEAVE_OUT.get(day, ())}}
     if current and current.get('look') == LOOK and still_true(current, deals) and pick.drawn_right(current) \
             and not better_now(current, deals, used, now, ago):
@@ -120,7 +136,7 @@ def make_plan(day, out, now):
     by_hand = [d for d in deals if d['name'] in BY_HAND.get(day, ())]
     chosen = by_hand if len(by_hand) == pick.COUNT else pick.choose(deals, used, now, pick.COUNT - (1 if data else 0), ago) + ([data] if data else [])
     plan = {'day': day.isoformat(), 'look': LOOK, 'setting': pick.setting_for(day), 'made': now.isoformat(), 'deals': chosen,
-            'spares': pick.spares(deals, used, now, chosen, ago)}
+            'spares': pick.spares(deals, used, now, chosen, ago), **({'only': only} if only else {})}
     if hook.on(day, plan['setting']):
         hook.add(plan)
     Path(out).write_text(json.dumps(plan, indent=2) + '\n')
@@ -142,7 +158,15 @@ def swap(plan, video, now):
     # The prices must still be on the page at the moment of the swap.
     if not still_true(plan, pick.parse(pick.fetch(), now)):
         raise SystemExit('A price changed while the film was made; the planned video stays until the next run.')
-    return put_in(tag, release, ledger, film_item(plan, ledger.get('content') or {}), video, {'plan': plan}, now)
+    if plan.get('only') == 'tiktok':
+        if tiktok.banned_in(plan):
+            raise SystemExit("A deal in TikTok's own film is on TikTok's list: " + str(tiktok.banned_in(plan)))
+        services = ('tiktok',)
+    else:
+        services = tuple(s for s in ledger['posts'] if s != 'tiktok' or not tiktok_apart(plan))
+        if tiktok_apart(plan):
+            print('Not for TikTok, which gets its own film:', tiktok.banned_in(plan), flush=True)
+    return put_in(tag, release, ledger, film_item(plan, ledger.get('content') or {}), video, {'plan': plan}, now, services)
 
 
 def swap_cut(tag, video, now):
@@ -177,11 +201,12 @@ def edit_post(before, item, service, tag, public):
         print('::warning::' + tag + '/' + service + ': Buffer refused the promotional label; trying without it', flush=True)
 
 
-def put_in(tag, release, ledger, item, video, film, now):
+def put_in(tag, release, ledger, item, video, film, now, services=None):
     """Store the film on the slot's release and swap it into the scheduled posts. The first version is kept under "before_film"."""
-    names = {a['name'] for a in release.get('assets', [])}
-    version = next(n for n in range(FIRST_VERSION, 100) if f'video-creative-v{n}.mp4' not in names)
-    asset = f'video-creative-v{version}.mp4'
+    own = services == ('tiktok',)
+    names, series = {a['name'] for a in release.get('assets', [])}, 'tiktok' if own else 'creative'
+    version = next(n for n in range(FIRST_VERSION, 100) if f'video-{series}-v{n}.mp4' not in names)
+    asset = f'video-{series}-v{version}.mp4'
     url = C.upload_creative_file(release, asset, Path(video).read_bytes(), 'video/mp4')['browser_download_url']
     public = C.delivery_url(tag, url, now)
     ledger.setdefault('before_film', {'content': ledger.get('content'), 'video': ledger.get('video'),
@@ -189,7 +214,10 @@ def put_in(tag, release, ledger, item, video, film, now):
     C._BUFFER_CACHE.clear()
     posts = {p['id']: p for p in C.existing_posts(now=now)}
     changed = 0
+    edited = {}
     for service, recorded in list(ledger['posts'].items()):
+        if services is not None and service not in services:
+            continue
         before = posts.get((recorded or {}).get('id'))
         if not before or before['status'] != 'scheduled':
             print('SKIP: no scheduled post for ' + tag + '/' + service, flush=True)
@@ -200,18 +228,42 @@ def put_in(tag, release, ledger, item, video, film, now):
             raise RuntimeError('Buffer edit refused for ' + tag + '/' + service + ': ' + str(result.get('message')))
         if any(after[k] != before[k] for k in ('id', 'channelId', 'dueAt', 'status')):
             raise RuntimeError('Buffer edit changed the post schedule: ' + tag + '/' + service)
-        ledger['posts'][service] = after
+        edited[service] = after
         changed += 1
         print('FILM scheduled: ' + tag + '/' + service + '/' + after['id'], flush=True)
     if changed:
-        ledger.update(content=item, video=url, delivery_video=public, film={**film, 'asset': asset, 'at': now.isoformat()})
-        C.save(release, ledger)
+        # The film for all apps and TikTok's own one can be put in at about the same time, so what the other wrote stays.
+        fresh = json.loads((C.read_release(tag) or {}).get('body') or '{}') or ledger
+        fresh['posts'] = {**fresh.get('posts', {}), **edited}
+        fresh.setdefault('before_film', ledger['before_film'])
+        film = {**film, 'asset': asset, 'at': now.isoformat()}
+        if own:
+            fresh.update(film_tiktok={**film, 'video': url, 'delivery_video': public})
+        else:
+            fresh.update(content=item, video=url, delivery_video=public, film=film)
+            if 'tiktok' in edited:
+                fresh.pop('film_tiktok', None)
+        C.save(release, fresh)
     return changed
+
+
+def tiktok_film(day, plan_file):
+    """Start TikTok's own film when the one for this morning, new or already in the posts, holds a deal that TikTok bans."""
+    made = Path(plan_file)
+    plan = json.loads(made.read_text()) if made.exists() else (ledger_for(day)[1].get('film') or {}).get('plan') or {}
+    if not tiktok_apart(plan):
+        print('TikTok gets the same film.')
+        return False
+    print("TikTok gets its own film. On its list:", tiktok.banned_in(plan), flush=True)
+    film_clock.api('-X', 'POST', 'repos/{owner}/{repo}/' + film_clock.WORKFLOW + '/dispatches', '--input', '-',
+                   input=json.dumps({'ref': 'main', 'inputs': {'swap': True, 'only': 'tiktok', 'day': day.isoformat()}}))
+    return True
 
 
 def main():
     a = argparse.ArgumentParser()
-    a.add_argument('action', choices=['plan', 'swap', 'ready'])
+    a.add_argument('action', choices=['plan', 'swap', 'ready', 'tiktok'])
+    a.add_argument('--only', choices=['', 'tiktok'], default='')
     a.add_argument('--day', default='')
     a.add_argument('--slot', choices=['early', 'am', 'pm'], default='early')
     a.add_argument('--plan', default='plan.json')
@@ -233,7 +285,10 @@ def main():
         return
     # Before 08:00 the run is the morning re-check of today's film; after that it is tomorrow's film.
     day = dt.date.fromisoformat(args.day) if args.day else now.date() + dt.timedelta(days=int(now.hour >= 8))
-    plan = make_plan(day, args.plan, now)
+    if args.action == 'tiktok':
+        tiktok_film(day, args.plan)
+        return
+    plan = make_plan(day, args.plan, now, args.only)
     print('film for', day, ':', 'keep' if plan is None else [d['name'] for d in plan['deals']])
     if os.environ.get('GITHUB_OUTPUT'):
         with open(os.environ['GITHUB_OUTPUT'], 'a') as f:

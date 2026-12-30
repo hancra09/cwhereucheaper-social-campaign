@@ -427,7 +427,8 @@ def native_metadata(service, item, tag=''):
     if service == 'facebook':
         return {'facebook': {'type': 'reel'}}
     if service == 'tiktok':
-        return {'tiktok': {'isAiGenerated': True, **({'isBrandOrganic': True} if post_tags.in_test(tag) else {})}}
+        # TikTok requires "Promotional content" ("Your brand") on videos about one's own business. Without a tag: no label.
+        return {'tiktok': {'isAiGenerated': True, **({'isBrandOrganic': True} if tag else {})}}
     if service == 'instagram':
         # Buffer's InstagramPostMetadataInput: type and shouldShareToFeed are required.
         return {'instagram': {'type': 'reel', 'shouldShareToFeed': True, 'isAiGenerated': True}}

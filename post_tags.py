@@ -60,7 +60,8 @@ TYPES = [
 
 # Owner's research test, 26 Dec 2026: from 27 to 29 December every post carries its app's five most used hashtags instead of
 # its own, and TikTok posts also the "Promotional content" label. Round 2, 30 December to 2 January: five trending hashtags that
-# fit the kind of video (post-tags/round2-trending-30-dec-to-2-jan.md in the project files). From 3 January everything is as before.
+# fit the kind of video (post-tags/round2-trending-30-dec-to-2-jan.md in the project files). From 3 January the hashtags are as before;
+# the label stays on every TikTok post (campaign.native_metadata), because TikTok requires it for one's own business.
 TEST_DAYS = ('20261227', '20261229')
 TEST_TAGS = {'tiktok': '#fyp #foryou #foryoupage #viral #fyp\u30b7',
              'instagram': '#love #instagood #instagram #photooftheday #beautiful',

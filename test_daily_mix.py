@@ -128,7 +128,7 @@ class DailyMix(unittest.TestCase):
                 at = text.splitlines().index(e['question'])
                 self.assertRegex(text.splitlines()[at + 1], r'^(Link in bio\.|https://www\.cwhereucheaper\.co\.za/)')
 
-    def test_research_test_has_popular_tags_and_the_label_for_three_days_only(self):
+    def test_research_test_has_popular_tags_for_three_days_only_and_the_label_stays(self):
         import post_tags as T
         for day in ('20261226', '20261227', '20261228', '20261229', '20270103'):
             date = dt.datetime.strptime(day, '%Y%m%d').date()
@@ -147,7 +147,7 @@ class DailyMix(unittest.TestCase):
                     with patch.object(T, 'TEST_DAYS', ('0', '0')):       # only the hashtags differ
                         usual = C.caption(item, service, tag)
                     self.assertEqual(re.sub(r'#\w+', '', text).split(), re.sub(r'#\w+', '', usual).split())
-                    self.assertEqual('isBrandOrganic' in str(C.native_metadata(service, item, tag)), test and service == 'tiktok')
+                    self.assertEqual('isBrandOrganic' in str(C.native_metadata(service, item, tag)), service == 'tiktok')
 
     def test_round_two_has_trending_tags_that_fit_the_video(self):
         import post_tags as T

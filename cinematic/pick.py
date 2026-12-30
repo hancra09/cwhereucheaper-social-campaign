@@ -63,9 +63,12 @@ def beaten_by(name, price, cards):
 
 
 def parse(page, now):
-    deals = []
+    page, deals = kinds.whole_prices(page), []
     cards = [(text(n), text(p)) for n, p in re.findall(r'<h3>(.*?)</h3>.*?<span class="pr"><strong>(.*?)</strong>', page, re.S)]
     cards = [(n, p) for n, p in cards if re.fullmatch(MONEY, p)]
+    if '<article class="h3-deal' in page and not cards:
+        # 30 Dec 2026: the page had 96 deals in a new layout and the film maker said "no strong new deal" all night.
+        raise SystemExit('The deals page is there, but not one price on it can be read. Its layout has changed: repair pick.parse.')
     for block in re.findall(r'<article class="h3-deal[^"]*">(.*?)</article>', page, re.S):
         name = text((re.search(r'<h3>(.*?)</h3>', block, re.S) or [0, ''])[1])
         price = text((re.search(r'<span class="pr"><strong>(.*?)</strong>', block, re.S) or [0, ''])[1])

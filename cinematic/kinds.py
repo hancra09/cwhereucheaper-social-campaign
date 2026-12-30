@@ -51,6 +51,15 @@ SOMETHING_ELSE = re.compile(
 SOAPS = re.compile(r'\b(detergents?|dishwashing|machines?)\b', re.I)
 
 
+# Since 30 Dec 2026 a price on our pages is two pieces: one for screen readers ("R45") and one drawn with small cents.
+SPLIT_PRICE = re.compile(r'<span class="p">\s*<span class="sr">\s*(R[^<]*?)\s*</span>\s*<span aria-hidden="true">(?:(?!</?span).)*</span>\s*</span>', re.S)
+
+
+def whole_prices(page):
+    """The same page with every price in one piece, <strong>R45</strong>, as it was before."""
+    return SPLIT_PRICE.sub(r'<strong>\1</strong>', page.replace('&nbsp;', ' ').replace('\u00a0', ' '))
+
+
 # Easy to take for more than it is: a part or extra, or a battery tool whose name doesn't say if the battery is in the box.
 PART = re.compile(r'\b(triggers?|spares?|replacements?|accessor\w*|attachments?|nozzles?|lances?|compatible|liners?|covers?|cables?|adapt[eo]rs?|chargers?|'
                   r'filters?|belts?|seals?|valves?|blades?|brackets?|for iphone)\b', re.I)

@@ -1,4 +1,5 @@
 import datetime as dt
+import re
 import importlib.util
 import json
 import sys
@@ -71,6 +72,20 @@ class Film(unittest.TestCase):
         self.assertEqual((deal['price_label'], deal['usual'], deal['below'], deal['since']), ('R265', 'R349', 24, '2 Nov'))
         self.assertNotIn('499', str(deal))
         self.assertEqual([(d['usual'], d['save']) for d in D.parse_deals(page)], [('R349', 'R84 cheaper than usual')])
+
+    def test_a_price_in_two_pieces_reads_the_same(self):
+        # 30 Dec 2026: the website now writes a price once for screen readers and once drawn with small cents.
+        def split(page):
+            return re.sub(r'<span class="pr"><strong>(R[^<]*)</strong>', lambda m: '<span class="pr"><span class="p"><span class="sr">' + m.group(1).replace(' ', '\u00a0')
+                          + '</span><span aria-hidden="true"><i>R</i>1<sup>00</sup></span></span>', page)
+        self.assertIn('class="sr">R1\u00a0899<', split(PAGE))
+        self.assertEqual(pick.parse(split(PAGE), NOW), self.deals())
+        self.assertEqual(D.parse_deals(split(PAGE)), D.parse_deals(PAGE))
+        self.assertGreater(len(D.parse_deals(PAGE)), 3)
+
+    def test_a_page_whose_prices_cannot_be_read_says_so(self):
+        with self.assertRaisesRegex(SystemExit, 'layout has changed'):
+            pick.parse(PAGE.replace('<span class="pr">', '<span class="cost">'), NOW)
 
     def test_the_same_item_for_less_under_another_name_beats_the_deal(self):
         now = dt.datetime(2026, 12, 28, 19, 45, tzinfo=C.SAST)

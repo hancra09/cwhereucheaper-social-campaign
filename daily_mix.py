@@ -20,7 +20,7 @@ import urllib.request
 from pathlib import Path
 
 import post_tags
-from cinematic.kinds import never_posted
+from cinematic.kinds import never_posted, whole_prices
 
 ROOT = Path(__file__).parent
 MIX_FROM = dt.date(2026, 12, 19)
@@ -158,7 +158,7 @@ def caption(item, service, tag):
 
 # ------------------------------------------------------------------ deals from /savings
 def parse_deals(page):
-    deals = []
+    page, deals = whole_prices(page), []
     for block in re.findall(r'<article class="h3-deal">(.*?)</article>', page, re.S):
         def grab(pattern):
             m = re.search(pattern, block, re.S)

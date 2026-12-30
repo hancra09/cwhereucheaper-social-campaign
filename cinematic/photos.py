@@ -2,7 +2,8 @@
 
 For every deal in the plan: take the picture our own deals page shows, or the known one in
 product-photos.json, or the one the shop's page shares; remove its background; save it next to the
-plan. A deal without a usable picture keeps its drawn model, marked as an illustration.
+plan. When the background can't be removed safely, the shop's whole picture is shown on a white board. A deal without
+any picture keeps its drawn model, marked as an illustration; without a model either, it is left out. Never a plain box.
 
   python photos.py plan.json photos/
 """
@@ -147,10 +148,38 @@ def white_pack(solid, rgb, outside):
     return out
 
 
+def opened(raw):
+    """The shop's picture on white. A clear background would otherwise turn black (Hirsch's PNG pictures, 30 Dec 2026)."""
+    im = Image.open(io.BytesIO(raw))
+    if im.mode in ('RGBA', 'LA', 'PA') or 'transparency' in im.info:
+        im = im.convert('RGBA')
+        im = Image.alpha_composite(Image.new('RGBA', im.size, 'white'), im)
+    return im.convert('RGB')
+
+
+def whole(raw):
+    """The shop's picture as it is, without its white margins, for a white board. None for a tiny or an empty picture."""
+    im = opened(raw)
+    if min(im.size) < 200:
+        return None
+    box = Image.fromarray((np.asarray(im).min(2) < 245).astype(np.uint8) * 255).filter(ImageFilter.MedianFilter(5)).getbbox()
+    if not box:
+        return None
+    im = im.crop(box)
+    if min(im.size) < 120 or np.asarray(im.convert('L')).std() < 18 or not .15 < im.width / im.height < 6:
+        return None             # a grey "no picture yet" tile is not a product
+    k = 1400 / max(im.size)
+    if k > 1:
+        im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+    out = im.convert('RGBA')
+    out.info['board'] = True
+    return out, 1.0
+
+
 def cut_out(raw):
     """The product alone on a clear background, or None when the result can't be trusted."""
     from rembg import new_session, remove
-    im = Image.open(io.BytesIO(raw)).convert('RGB')
+    im = opened(raw)
     if min(im.size) < 250:
         return None
     k = max(1, 1400 / max(im.size))
@@ -222,14 +251,28 @@ def cut_out(raw):
     return out, fill
 
 
-def picture(deal, path, fetch, cut):
-    """Give the deal its real photo. False when there is none we can trust."""
+def looks(deal, fetch, cut, uncut):
+    """Every way to show the deal's real photo, the best first: cut out, then the whole picture."""
+    seen = []
     for url in candidates(deal):
+        if re.search(r'place-?holder|no[-_]?image|coming[-_]?soon', url, re.I):
+            continue
         try:
-            done = cut(fetch(url))
+            raw = fetch(url)
+            yield url, cut(raw)
+            seen.append((url, raw))
         except Exception as e:  # noqa: BLE001 - no picture is fine; a wrong one is not
             print('picture skipped:', deal['name'][:40], type(e).__name__, e)
-            continue
+    for url, raw in seen:
+        try:
+            yield url, uncut(raw)
+        except Exception as e:  # noqa: BLE001
+            print('whole picture skipped:', deal['name'][:40], type(e).__name__, e)
+
+
+def picture(deal, path, fetch, cut, uncut=whole):
+    """Give the deal its real photo. False when there is none we can trust."""
+    for url, done in looks(deal, fetch, cut, uncut):
         if not done:
             print('picture not clear enough:', deal['name'][:40])
             continue
@@ -242,22 +285,29 @@ def picture(deal, path, fetch, cut):
     return False
 
 
-def dress(plan, folder, fetch=get, cut=cut_out):
-    """A deal without a real photo keeps its drawn model. One with neither is skipped: the next proven deal takes its place."""
+def dress(plan, folder, fetch=get, cut=cut_out, uncut=whole):
+    """A deal without a real photo keeps its drawn model. One with neither is skipped: the next proven deal takes its place,
+    and without one the film has a deal less. A plain box is never shown (owner: no generic pictures)."""
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     spares, replaced = plan.pop('spares', []), False
     for i, deal in enumerate(plan['deals']):
         path = folder / f'{i}.png'
-        if not picture(deal, path, fetch, cut) and deal['kind'] == 'parcel':
+        if not picture(deal, path, fetch, cut, uncut) and deal['kind'] == 'parcel':
             while spares:
                 other = spares.pop(0)
-                if picture(other, path, fetch, cut) or other['kind'] != 'parcel':
+                if picture(other, path, fetch, cut, uncut) or other['kind'] != 'parcel':
                     print('no picture fits', deal['name'][:40], '- instead:', other['name'][:40])
                     plan['deals'][i] = deal = other
                     replaced = True
                     break
         print(deal['name'][:50], '->', deal['kind'])
+    shown = [d for d in plan['deals'] if d['kind'] != 'parcel']
+    if len(shown) < len(plan['deals']):
+        print('left out, no picture:', [d['name'][:40] for d in plan['deals'] if d['kind'] == 'parcel'])
+        if not any(not d.get('data') for d in shown):
+            raise SystemExit('Not one deal has a picture we can show; the planned video stays.')
+        plan['deals'], replaced = shown, True
     if replaced:        # most rand saved still opens the film; a data deal still closes it
         plan['deals'].sort(key=lambda d: (bool(d.get('data')), 0 if d.get('data') else -saved(d)))
         if plan.get('hook'):    # other deals: the order, the questions and the waiting are worked out again

@@ -1,6 +1,8 @@
+import contextlib
 import datetime as dt
 import re
 import importlib.util
+import io
 import json
 import sys
 import tempfile
@@ -757,9 +759,41 @@ class RealPhotos(unittest.TestCase):
                           {'name': 'Data', 'shop': 'N', 'data': True, 'kind': 'data_phone', 'options': {}}],
                 'spares': [deal('Case', 'parcel', 'R10', 'R20', False), deal('Lopper', 'lopper', 'R269', 'R280'), deal('Other', 'parcel', 'R1', 'R2')]}
         with tempfile.TemporaryDirectory() as folder:
-            done = photos.dress(plan, folder, fetch=lambda u: u, cut=lambda raw: (Image.new('RGBA', (300, 300)), .9) if raw.endswith('ok') else None)
+            done = photos.dress(plan, folder, fetch=lambda u: u, cut=lambda raw: (Image.new('RGBA', (300, 300)), .9) if raw.endswith('ok') else None, uncut=lambda raw: None)
         self.assertEqual([(d['name'], d['kind']) for d in done['deals']], [('Fridge', 'photo'), ('Lopper', 'photo'), ('Vitamins', 'pill_bottle'), ('Data', 'data_phone')])
         self.assertNotIn('spares', done)
+
+    def test_never_a_plain_box(self):
+        import photos
+        from PIL import Image
+        ok = (Image.new('RGBA', (300, 300)), .9)
+        def plan(*deals):
+            return {'deals': [{'name': n, 'shop': 'S', 'kind': k, 'options': {}, 'price_label': 'R90', 'usual': 'R99', 'photo': 'https://x/' + p} for n, k, p in deals], 'spares': []}
+        def dress(p):
+            with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()):
+                return [(d['name'], d['kind'], d['options'].get('board')) for d in photos.dress(p, folder, fetch=lambda u: u,
+                        cut=lambda raw: ok if raw.endswith('cut') else None, uncut=lambda raw: board if raw.endswith('whole') else None)['deals']]
+        board = (Image.new('RGBA', (300, 300)), 1.)
+        board[0].info['board'] = True
+        # a photo that can't be cut out is shown whole on a board; no photo and no model: left out
+        self.assertEqual(dress(plan(('Coffee', 'parcel', 'whole'), ('Oil', 'parcel', 'cut'), ('Cups', 'parcel', 'none'))), [('Coffee', 'photo', True), ('Oil', 'photo', None)])
+        self.assertEqual(dress(plan(('Coffee', 'parcel', 'placeholder-whole'), ('Kettle', 'kettle', 'none'))), [('Kettle', 'kettle', None)])
+        with self.assertRaises(SystemExit):
+            dress(plan(('Cups', 'parcel', 'none')))
+
+    def test_the_whole_picture_loses_only_its_white_margin_and_a_clear_background_is_white(self):
+        import photos
+        from PIL import Image, ImageDraw
+        def raw(im):
+            f = io.BytesIO(); im.save(f, 'PNG'); return f.getvalue()
+        im = Image.new('RGBA', (600, 600), (0, 0, 0, 0))
+        ImageDraw.Draw(im).rectangle((200, 100, 399, 499), fill=(200, 30, 40, 255))
+        ImageDraw.Draw(im).rectangle((250, 200, 349, 299), fill=(20, 20, 20, 255))
+        self.assertEqual(photos.opened(raw(im)).getpixel((5, 5)), (255, 255, 255))
+        out, _ = photos.whole(raw(im))
+        self.assertEqual((out.size, out.info['board']), ((700, 1400), True))
+        self.assertIsNone(photos.whole(raw(Image.new('RGB', (600, 600), (225, 225, 225)))))
+        self.assertIsNone(photos.whole(raw(Image.new('RGB', (150, 150), (25, 25, 225)))))
 
     def test_a_white_pack_on_white_stays_whole_and_a_handle_stays_open(self):
         import numpy as np

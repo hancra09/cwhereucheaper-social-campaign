@@ -280,6 +280,14 @@ class DailyMix(unittest.TestCase):
             self.assertNotIn('tiktok_video', D.render_mix(item, '20261231-early', Path(folder, 'a.mp4'), folder, fetch=lambda: found[1:]))
         self.assertEqual(made[:2], [['Creatine 500g', 'Kettle', 'Toaster', 'Iron', 'Fan'], ['Kettle', 'Toaster', 'Iron', 'Fan', 'Rice']])
 
+    def test_the_spare_card_follows_the_films_rules(self):
+        deal = lambda n: {'name': n}
+        names = lambda *n: [d['name'] for d in D.for_the_card([deal(x) for x in n])]
+        self.assertEqual(names('Colgate Total Toothpaste 75ml', 'Colgate Charcoal Toothpaste, 75ml', 'RYOBI 18V Li-Ion Multi Purpose Tool', 'K\u00c4RCHER Pressure Washers Trigger',
+                               'LG Washer Dryer', 'Excella Sunflower Oil - 4 x 5L', 'Philips Kettle'),
+                         ['Colgate Total Toothpaste 75ml', 'LG Washer Dryer', 'Excella Sunflower Oil - 4 x 5L', 'Philips Kettle'])
+        self.assertEqual(len(names('Colgate Total Toothpaste 75ml', 'Colgate Charcoal Toothpaste, 75ml', 'Philips Kettle')), 3)
+
     def test_deals_wait_until_evening_before(self):
         item = D.mix_item(dt.date(2026, 12, 21), 'early', 'creative-v8')
         early = dt.datetime(2026, 12, 20, 12, 0, tzinfo=C.SAST)

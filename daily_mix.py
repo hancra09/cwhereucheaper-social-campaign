@@ -21,7 +21,7 @@ from pathlib import Path
 
 import post_tags
 from cinematic import tiktok
-from cinematic.kinds import never_posted, whole_prices
+from cinematic.kinds import battery_unsaid, easily_misread, never_posted, thing, whole_prices
 
 ROOT = Path(__file__).parent
 MIX_FROM = dt.date(2026, 12, 19)
@@ -249,6 +249,19 @@ def _sheet(video, work):
                    check=True, timeout=120)
 
 
+def for_the_card(deals, count=DEALS_COUNT):
+    """The deals for the spare card, in the page's order and by the film's rules: one of each kind (four of five were the same
+    toothpaste on 30 Dec 2026), no part that reads like the whole product, no cordless tool unless we know what is in the box."""
+    clear = [d for d in deals if not battery_unsaid(d['name']) and not easily_misread(d['name'])]
+    kinds_seen, out = set(), []
+    for d in clear:
+        if thing(d['name']) not in kinds_seen:
+            kinds_seen.add(thing(d['name'])); out.append(d)
+    if len(out) < 3:            # better two of a kind than an empty slot
+        out += [d for d in clear if d not in out][:3 - len(out)]
+    return out[:count]
+
+
 def render_mix(item, tag, destination, work, *, fetch=None):
     work = Path(work); work.mkdir(parents=True, exist_ok=True)
     destination = Path(destination)
@@ -264,14 +277,14 @@ def render_mix(item, tag, destination, work, *, fetch=None):
     else:
         import mix_deals
         found = (fetch or fetch_deals)()
-        deals = found[:DEALS_COUNT]
+        deals = for_the_card(found)
         if len(deals) < 3:
             raise RuntimeError('Fewer than 3 deals on /savings; deals video held.')
         script = deals_script(deals)
         extra = mix_deals.render(deals, script, item['date'], work, destination)
         meta.update(voice='af_heart', deals=deals, narration_script=script, **extra)
         if any(tiktok.banned(d['name']) for d in deals):       # TikTok gets its own card; the others keep theirs (owner, 30 Dec 2026)
-            allowed = [d for d in found if not tiktok.banned(d['name'])][:DEALS_COUNT]
+            allowed = for_the_card([d for d in found if not tiktok.banned(d['name'])])
             if len(allowed) < 3:
                 raise RuntimeError('Fewer than 3 deals that TikTok allows; deals video held.')
             apart = destination.with_name('tiktok.mp4')

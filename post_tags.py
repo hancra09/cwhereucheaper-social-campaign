@@ -154,4 +154,4 @@ def for_deals(deals):
     rows = {'instagram': ['#Specials', '#SaveMoney', kind, shop, '#SouthAfrica'],
             'facebook': ['#Specials', data or kind, '#SouthAfrica'],
             'tiktok': ['#Specials', data or '#SaveMoney', kind, '#SouthAfrica', '#CWhereUCheaper']}
-    return {'search': search, 'question': 'Which one would you buy?', 'tags': {k: ' '.join(dict.fromkeys(x for x in v if x)) for k, v in rows.items()}}
+    return {'search': search, 'question': 'Would you buy it?' if len(deals) == 1 else 'Which one would you buy?', 'tags': {k: ' '.join(dict.fromkeys(x for x in v if x)) for k, v in rows.items()}}

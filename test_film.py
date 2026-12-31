@@ -292,6 +292,8 @@ class Film(unittest.TestCase):
                 names(ago, some)
         one = {'day': '2026-12-28', 'deals': [{**deals[3], 'total': 'R169 + R75 delivery = R244', 'since': '10 Oct'}]}
         self.assertEqual(F.film_item(one, {})['title'], '1 real price drop in South Africa (28 Dec)')
+        self.assertEqual(F.film_item(one, {})['question'], 'Would you buy it?')
+        self.assertEqual(F.film_item({**one, 'deals': one['deals'] * 2}, {})['question'], 'Which one would you buy?')
         with patch.object(F, 'ledger_for', side_effect=lambda d: (None, {'film': {'plan': {'deals': [{'name': 'Samsung Fridge'}, {'name': 'Capitec', 'data': True}]}}} if d.day == 25 else {})):
             ago = F.shown_before(dt.date(2026, 12, 28))
             self.assertEqual({k: ago.get(k) for k in ('fridge', 'glue gun', 'sugar', 'pressure washer', 'capitec')}, {'fridge': 3, 'glue gun': 1, 'sugar': 1, 'pressure washer': 5, 'capitec': None})

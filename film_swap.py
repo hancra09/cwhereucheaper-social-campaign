@@ -66,7 +66,7 @@ def film_item(plan, before):
     dates = sorted({dt.datetime.fromisoformat(d['checked']).date() for d in plan['deals']})
     stamps = ' and '.join(f'{x.day} {x:%b}' for x in dates)
     real = [d['kind'] == 'photo' for d in plan['deals']]
-    pictures = 'Product photos: the shops.' if all(real) else 'Pictures are shop photos or illustrations.' if any(real) else 'Pictures are illustrations.'
+    pictures = ('Product photo: the shop.' if len(real) == 1 else 'Product photos: the shops.') if all(real) else 'Pictures are shop photos or illustrations.' if any(real) else 'Pictures are illustrations.'
     return {**before, 'title': f'{count} in South Africa ({label})',
             'caption': '\n'.join(lines), **post_tags.for_deals(plan['deals']),
             'disclosure': f'Prices checked {stamps} and can change. {pictures} AI voice.'}

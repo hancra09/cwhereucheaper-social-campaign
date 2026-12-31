@@ -132,8 +132,13 @@ WEEK = 7
 STRONG = [(WEEK, 20, False), (WEEK, 20, True)]
 
 
+def days_since(name, ago):
+    """Days since a film with this kind of product, or with nearly the same product. ago: kind (kinds.thing) or full name -> days."""
+    return min((k for what, k in ago.items() if what == kinds.thing(name) or kinds.alike(what, name)), default=99)
+
+
 def choose(deals, used, now, count=COUNT, ago=None):
-    """Fresh, real drops: a mix of shops and products. ago: kind of product (kinds.thing) -> days since its last film."""
+    """Fresh, real drops: a mix of shops and products."""
     ago, out = ago or {}, []
     fresh = fresh_drops(deals, used, now)
     for days, least, misread in STRONG:
@@ -142,10 +147,10 @@ def choose(deals, used, now, count=COUNT, ago=None):
                 if len(out) == count:
                     break
                 what = kinds.thing(d['name'])
-                if d in out or ago.get(what, 99) <= days or saved(d) < least or (kinds.easily_misread(d['name']) and not misread):
+                if d in out or days_since(d['name'], ago) <= days or saved(d) < least or (kinds.easily_misread(d['name']) and not misread):
                     continue
                 same_shop = sum(d['shop'] == o['shop'] for o in out)
-                same_kind = any(what == kinds.thing(o['name']) or (d['kind'] != 'parcel' and d['kind'] == o['kind'] and d['options'] == o['options']) for o in out)
+                same_kind = any(what == kinds.thing(o['name']) or kinds.alike(o['name'], d['name']) or (d['kind'] != 'parcel' and d['kind'] == o['kind'] and d['options'] == o['options']) for o in out)
                 if same_kind or same_shop > (0 if strict == 3 else 1):
                     continue
                 out.append(d)
@@ -156,8 +161,8 @@ def choose(deals, used, now, count=COUNT, ago=None):
 
 def spares(deals, used, now, chosen, ago=None):
     """The other fresh drops, best first: photos.py takes one when a chosen deal has no picture that fits."""
-    ago = {**(ago or {}), **{kinds.thing(d['name']): 0 for d in chosen}}
-    rest = [d for d in fresh_drops(deals, used | {key(d) for d in chosen}, now) if ago.get(kinds.thing(d['name']), 99) > WEEK and saved(d) >= 20]
+    ago = {**(ago or {}), **{what: 0 for d in chosen for what in (kinds.thing(d['name']), d['name'])}}
+    rest = [d for d in fresh_drops(deals, used | {key(d) for d in chosen}, now) if days_since(d['name'], ago) > WEEK and saved(d) >= 20]
     return sorted(rest, key=lambda d: (kinds.easily_misread(d['name']), -saved(d)))
 
 

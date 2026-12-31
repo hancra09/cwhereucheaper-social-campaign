@@ -96,7 +96,7 @@ def networks_before(day, weeks=8):
 
 
 def shown_before(day, days=7):
-    """Kind of product -> how many days ago it was last in a film."""
+    """Kind of product, and full name -> how many days ago it was last in a film."""
     ago = {}
     for k in range(1, days + 1):
         date = day - dt.timedelta(days=k)
@@ -104,14 +104,15 @@ def shown_before(day, days=7):
         if date >= FIRST_FILM:
             names += [d['name'] for d in films_of(ledger_for(date)[1]) if not d.get('data')]
         for name in names:
-            ago.setdefault(pick.kinds.thing(name), k)
+            for what in (pick.kinds.thing(name), name):
+                ago.setdefault(what, k)
     return ago
 
 
 def better_now(current, deals, used, now, ago):
     """True when the film shows a kind of product that must stay away, or has room for a new strong deal."""
     shown = {pick.kinds.thing(d['name']) for d in current['deals'] if not d.get('data')}
-    if any(ago.get(what, 99) <= pick.WEEK for what in shown):
+    if any(pick.days_since(d['name'], ago) <= pick.WEEK for d in current['deals'] if not d.get('data')):
         return True
     return len(current['deals']) < pick.COUNT and any(pick.kinds.thing(d['name']) not in shown for d in pick.choose(deals, used, now, ago=ago))
 

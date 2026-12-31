@@ -67,6 +67,8 @@ PART = re.compile(r'\b(triggers?|spares?|replacements?|accessor\w*|attachments?|
 
 # What a viewer would call it, whatever the brand or size: two of the same within a week feel like the same film.
 THINGS = [
+    # First, because their names also say milk, rice or cream (31 Dec 2026: two flavours of one chocolate were planned for two mornings in a row)
+    ('sweets', r'chocolates?\b|\bsweets\b|biscuits?|\bcookies\b|\bcrisps\b|\bchips\b'), ('gym food', r'creatine|\bwhey\b|protein (powder|shake|bar)'),
     ('pressure washer', r'pressure (washer|cleaner)|k[aä]rcher|washer hose'), ('garden cutter', r'lopper|pruner|pruning|secateur|shears|hedge trimmer'),
     ('hair dryer', r'hair ?dryer'), ('hair styler', r'straightener|curling|hair ?styler'), ('shaver', r'clippers?|shavers?|razors?|trimmer'),
     ('laundry', r'washing (liquid|powder)|laundry|fabric (softener|conditioner)|auto(matic)? (washing )?(liquid|powder)|stain remov'),
@@ -81,12 +83,19 @@ THINGS = [
     ('maize meal', r'maize|mealie'), ('tea', r'\btea\b|rooibos'), ('milk', r'\bmilk\b'), ('pet food', r'(dog|cat|pet) food'), ('drinks', r'energy drink|cool ?drink|\bjuice\b|\bcola\b'),
     ('sunscreen', r'sun ?screen'), ('hair wash', r'shampoo'), ('skin care', r'lotion|\bcream\b|serum'), ('fragrance', r'perfume|deodorant|parfum|cologne'),
     ('shoes', r'shoes?|sneakers?|sandals?'), ('bag', r'backpack|school bag|handbag'), ('lunch box', r'lunch ?box'), ('cooler', r'cooler box'), ('gazebo', r'gazebo|\btents?\b'),
+    ('screen', r'\bmonitor\b'), ('toilet paper', r'toilet (paper|rolls?)'), ('pillow', r'pillow'),
     ('glue gun', r'glue gun'), ('multi tool', r'multi[ -]?(purpose |function )?tool'), ('drill', r'\bdrill'), ('braai', r'braai'), ('hose', r'\bhose\b'),
 ]
 
 
 def thing(name):
     return next((what for what, words in THINGS if re.search(words, name, re.I)), re.sub(r'[^a-z0-9]+', ' ', name.lower()).strip())
+
+
+def alike(a, b):
+    """The same product in another flavour, size or colour: at least three words, and half of the shorter name, are the same."""
+    a, b = (set(re.findall(r'[a-z0-9]{3,}', n.lower())) for n in (a, b))
+    return len(a & b) >= max(3, min(len(a), len(b)) / 2)
 
 
 def easily_misread(name):

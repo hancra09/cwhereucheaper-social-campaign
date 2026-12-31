@@ -296,6 +296,19 @@ class Film(unittest.TestCase):
             ago = F.shown_before(dt.date(2026, 12, 28))
             self.assertEqual({k: ago.get(k) for k in ('fridge', 'glue gun', 'sugar', 'pressure washer', 'capitec')}, {'fridge': 3, 'glue gun': 1, 'sugar': 1, 'pressure washer': 5, 'capitec': None})
 
+    def test_another_flavour_of_yesterdays_product_is_a_repeat(self):
+        nut, rice = ('7th Heaven Peanut Butter Oat Milk Chocolate Cups (105g pouch)', '7th Heaven Hazelnut Cream & Rice Crisps Oat Milk Chocolate Cups (105g pouch)')
+        self.assertEqual([kinds.thing(n) for n in (nut, rice, 'Tastic Rice 2kg', 'Clover Full Cream Milk 1L')], ['sweets', 'sweets', 'rice', 'milk'])
+        def deal(name, shop, price, usual):
+            return {'name': name, 'shop': shop, 'kind': 'parcel', 'options': {}, 'price_label': price, 'usual': usual, 'checked': NOW.isoformat()}
+        deals = [deal(rice, 'F', 'R169.15', 'R199'), deal('Zorba Garden Table Set Blue', 'T', 'R500', 'R600'), deal('Portable Monitor', 'C', 'R1399', 'R1699')]
+        with patch.object(F, 'ledger_for', side_effect=lambda d: (None, {'film': {'plan': {'deals': [{'name': nut}, {'name': 'Zorba Garden Table Set Green Large'}]}}} if d.day == 31 else {})):
+            ago = F.shown_before(dt.date(2027, 1, 1))
+        self.assertEqual([d['name'] for d in pick.choose(deals, set(), NOW, ago=ago)], ['Portable Monitor'])      # also a kind that has no name in our list
+        self.assertEqual(pick.spares(deals, set(), NOW, deals[2:], ago), [])
+        self.assertTrue(F.better_now({'deals': deals[:1] + deals[2:]}, deals, set(), NOW, ago))
+        self.assertFalse(F.better_now({'deals': deals[2:]}, deals, set(), NOW, ago))
+
     def test_a_cordless_tool_waits_until_somebody_has_read_what_is_in_the_box(self):
         name = 'RYOBI 18V Li-Ion Multi Purpose Tool'
         page = card(name, 'R655', 'Amazon', 'R899', 27, 'checked today, 07:16')

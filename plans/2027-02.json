@@ -1,0 +1,767 @@
+{
+  "month": "2027-02",
+  "generator_version": 1,
+  "content_kind": "Curated evergreen education with varied hooks and wording",
+  "preferred_themes": [
+    "shopping-check"
+  ],
+  "items": [
+    {
+      "date": "2027-02-01",
+      "slot": "early",
+      "title": "Look a little closer: Write down the full comparison",
+      "script": "Look a little closer before choosing a price. Record the retailer, product, quantity and final price together. A short note makes it easier to compare the same things later. Keep a short note of the options you compare. Begin your next shopping comparison at Cwhereucheaper.co.za.",
+      "caption": "Record the retailer, product, quantity and final price together. A short note makes it easier to compare the same things later. A clear comparison is more useful than a rushed one.",
+      "style": "Educational",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-01",
+      "slot": "am",
+      "title": "Read before choosing: Check availability before travelling",
+      "script": "Read the details before choosing between offers. Check the retailer listing or contact the store before making a special trip. An advertised product may not be available at every branch. Take a moment to check rather than guess. Begin your next shopping comparison at Cwhereucheaper.co.za.",
+      "caption": "Check the retailer listing or contact the store before making a special trip. An advertised product may not be available at every branch. Take a moment to check rather than guess.",
+      "style": "Storytelling",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-01",
+      "slot": "pm",
+      "title": "Check this detail: Read the return terms",
+      "script": "Here is a detail worth checking before buying. Review the retailer return terms and product condition before buying. Keep the receipt and product details so you have a useful record. A clear comparison is more useful than a rushed one. Start your next price check at Cwhereucheaper.co.za.",
+      "caption": "Review the retailer return terms and product condition before buying. Keep the receipt and product details so you have a useful record. Let the full comparison guide your choice.",
+      "style": "Playful",
+      "theme": "ownership"
+    },
+    {
+      "date": "2027-02-02",
+      "slot": "early",
+      "title": "Check this detail: Read the minimum purchase",
+      "script": "Here is a detail worth checking before buying. Check whether an offer requires a minimum quantity or basket total. Compare the full amount you must spend, not just the advertised unit price. Keep a short note of the options you compare. Start your next price check at Cwhereucheaper.co.za.",
+      "caption": "Check whether an offer requires a minimum quantity or basket total. Compare the full amount you must spend, not just the advertised unit price. Let the full comparison guide your choice.",
+      "style": "Educational",
+      "theme": "offers"
+    },
+    {
+      "date": "2027-02-02",
+      "slot": "am",
+      "title": "Before you buy: Compare bundles with care",
+      "script": "Before your next purchase, try this check. List the items in a bundle and decide which you need. Extra items only add value when they are useful to you. Keep the comparison tied to your actual needs. Start your next price check at Cwhereucheaper.co.za.",
+      "caption": "List the items in a bundle and decide which you need. Extra items only add value when they are useful to you. Take a moment to check rather than guess.",
+      "style": "Storytelling",
+      "theme": "offers"
+    },
+    {
+      "date": "2027-02-02",
+      "slot": "pm",
+      "title": "Your next price check: Check availability before travelling",
+      "script": "Give your next price check a clear starting point. Check the retailer listing or contact the store before making a special trip. An advertised product may not be available at every branch. Take a moment to check rather than guess. Visit Cwhereucheaper.co.za before your next price check.",
+      "caption": "Check the retailer listing or contact the store before making a special trip. An advertised product may not be available at every branch. Keep the comparison tied to your actual needs.",
+      "style": "Playful",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-03",
+      "slot": "early",
+      "title": "Look a little closer: Make one clear price check",
+      "script": "Look a little closer before choosing a price. Start with a specific product, size or model rather than a vague category. A clear description makes the comparison more useful. Keep a short note of the options you compare. Visit Cwhereucheaper.co.za before your next price check.",
+      "caption": "Start with a specific product, size or model rather than a vague category. A clear description makes the comparison more useful. Keep the comparison tied to your actual needs.",
+      "style": "Educational",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-03",
+      "slot": "am",
+      "title": "Check this detail: Read the power requirements",
+      "script": "Here is a detail worth checking before buying. Check the product specifications and intended use before buying an appliance. A cheaper model still needs to do the job you require. Check the details again when you are ready to buy. Begin your next shopping comparison at Cwhereucheaper.co.za.",
+      "caption": "Check the product specifications and intended use before buying an appliance. A cheaper model still needs to do the job you require. Check the details again when you are ready to buy.",
+      "style": "Storytelling",
+      "theme": "equivalence"
+    },
+    {
+      "date": "2027-02-03",
+      "slot": "pm",
+      "title": "Pause at checkout: Think about freezer space",
+      "script": "Pause for a quick check before committing. Before buying extra food for freezing, check available space and the product instructions. A bulk offer needs a practical storage plan. Check the details again when you are ready to buy. Visit Cwhereucheaper.co.za before your next price check.",
+      "caption": "Before buying extra food for freezing, check available space and the product instructions. A bulk offer needs a practical storage plan. Take a moment to check rather than guess.",
+      "style": "Playful",
+      "theme": "waste"
+    },
+    {
+      "date": "2027-02-04",
+      "slot": "early",
+      "title": "Pause at checkout: Use the open packet first",
+      "script": "Pause for a quick check before committing. Check which packets are already open before adding more to your basket. Using existing supplies can reduce both spending and avoidable waste. Keep a short note of the options you compare. Begin your next shopping comparison at Cwhereucheaper.co.za.",
+      "caption": "Check which packets are already open before adding more to your basket. Using existing supplies can reduce both spending and avoidable waste. Keep the comparison tied to your actual needs.",
+      "style": "Educational",
+      "theme": "waste"
+    },
+    {
+      "date": "2027-02-04",
+      "slot": "am",
+      "title": "Before you buy: Pause before an extra purchase",
+      "script": "Before your next purchase, try this check. Before adding an unplanned item, decide what you will use it for. A lower price is not a saving on something you did not need. Keep the comparison tied to your actual needs. Begin your next shopping comparison at Cwhereucheaper.co.za.",
+      "caption": "Before adding an unplanned item, decide what you will use it for. A lower price is not a saving on something you did not need. Check the details again when you are ready to buy.",
+      "style": "Storytelling",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-04",
+      "slot": "pm",
+      "title": "Before you buy: Write down the full comparison",
+      "script": "Before your next purchase, try this check. Record the retailer, product, quantity and final price together. A short note makes it easier to compare the same things later. Let the full comparison guide your choice. Make Cwhereucheaper.co.za your next price-check starting point.",
+      "caption": "Record the retailer, product, quantity and final price together. A short note makes it easier to compare the same things later. Keep the comparison tied to your actual needs.",
+      "style": "Playful",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-05",
+      "slot": "early",
+      "title": "Pause at checkout: Check the cupboard first",
+      "script": "Pause for a quick check before committing. Look through your cupboards before making a shopping list. Finding something you already own can remove an unnecessary purchase altogether. Check the details again when you are ready to buy. Visit Cwhereucheaper.co.za before your next price check.",
+      "caption": "Look through your cupboards before making a shopping list. Finding something you already own can remove an unnecessary purchase altogether. Take a moment to check rather than guess.",
+      "style": "Educational",
+      "theme": "planning"
+    },
+    {
+      "date": "2027-02-05",
+      "slot": "am",
+      "title": "A useful second look: Use the open packet first",
+      "script": "A useful second look starts with the details. Check which packets are already open before adding more to your basket. Using existing supplies can reduce both spending and avoidable waste. Take a moment to check rather than guess. Begin your next shopping comparison at Cwhereucheaper.co.za.",
+      "caption": "Check which packets are already open before adding more to your basket. Using existing supplies can reduce both spending and avoidable waste. Keep a short note of the options you compare.",
+      "style": "Storytelling",
+      "theme": "waste"
+    },
+    {
+      "date": "2027-02-05",
+      "slot": "pm",
+      "title": "Before you buy: Compare useful capacity",
+      "script": "Before your next purchase, try this check. Choose capacity that fits your normal use and available space. Paying for extra size is not automatically a saving. Let the full comparison guide your choice. Make Cwhereucheaper.co.za your next price-check starting point.",
+      "caption": "Choose capacity that fits your normal use and available space. Paying for extra size is not automatically a saving. Keep a short note of the options you compare.",
+      "style": "Playful",
+      "theme": "ownership"
+    },
+    {
+      "date": "2027-02-06",
+      "slot": "early",
+      "title": "Read before choosing: Pause before an extra purchase",
+      "script": "Read the details before choosing between offers. Before adding an unplanned item, decide what you will use it for. A lower price is not a saving on something you did not need. Let the full comparison guide your choice. Start your next price check at Cwhereucheaper.co.za.",
+      "caption": "Before adding an unplanned item, decide what you will use it for. A lower price is not a saving on something you did not need. Take a moment to check rather than guess.",
+      "style": "Educational",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-06",
+      "slot": "am",
+      "title": "A practical buying habit: Write down the full comparison",
+      "script": "Try this practical habit when comparing products. Record the retailer, product, quantity and final price together. A short note makes it easier to compare the same things later. Check the details again when you are ready to buy. Make Cwhereucheaper.co.za your next price-check starting point.",
+      "caption": "Record the retailer, product, quantity and final price together. A short note makes it easier to compare the same things later. Keep the comparison tied to your actual needs.",
+      "style": "Storytelling",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-06",
+      "slot": "pm",
+      "title": "Check this detail: Compare the same quantity",
+      "script": "Here is a detail worth checking before buying. Put both products on the same unit before comparing. A price per kilogram cannot be compared directly with a price per hundred grams. Check the details again when you are ready to buy. Begin your next shopping comparison at Cwhereucheaper.co.za.",
+      "caption": "Put both products on the same unit before comparing. A price per kilogram cannot be compared directly with a price per hundred grams. Keep a short note of the options you compare.",
+      "style": "Playful",
+      "theme": "unit-price"
+    },
+    {
+      "date": "2027-02-07",
+      "slot": "early",
+      "title": "Your next price check: Read a discount carefully",
+      "script": "Give your next price check a clear starting point. A large percentage discount does not establish the best current price. Compare the actual item and final total across your available options. Check the details again when you are ready to buy. Make Cwhereucheaper.co.za your next price-check starting point.",
+      "caption": "A large percentage discount does not establish the best current price. Compare the actual item and final total across your available options. Keep the comparison tied to your actual needs.",
+      "style": "Educational",
+      "theme": "offers"
+    },
+    {
+      "date": "2027-02-07",
+      "slot": "am",
+      "title": "A clearer comparison: Use the open packet first",
+      "script": "Make your next comparison easier to understand. Check which packets are already open before adding more to your basket. Using existing supplies can reduce both spending and avoidable waste. A clear comparison is more useful than a rushed one. Visit Cwhereucheaper.co.za before your next price check.",
+      "caption": "Check which packets are already open before adding more to your basket. Using existing supplies can reduce both spending and avoidable waste. A clear comparison is more useful than a rushed one.",
+      "style": "Storytelling",
+      "theme": "waste"
+    },
+    {
+      "date": "2027-02-07",
+      "slot": "pm",
+      "title": "Before you buy: Make one clear price check",
+      "script": "Before your next purchase, try this check. Start with a specific product, size or model rather than a vague category. A clear description makes the comparison more useful. Keep the comparison tied to your actual needs. Visit Cwhereucheaper.co.za before your next price check.",
+      "caption": "Start with a specific product, size or model rather than a vague category. A clear description makes the comparison more useful. Keep the comparison tied to your actual needs.",
+      "style": "Playful",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-08",
+      "slot": "early",
+      "title": "Plan then compare: Pause before an extra purchase",
+      "script": "Plan the purchase, then compare the options. Before adding an unplanned item, decide what you will use it for. A lower price is not a saving on something you did not need. Take a moment to check rather than guess. Begin your next shopping comparison at Cwhereucheaper.co.za.",
+      "caption": "Before adding an unplanned item, decide what you will use it for. A lower price is not a saving on something you did not need. Keep a short note of the options you compare.",
+      "style": "Educational",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-08",
+      "slot": "am",
+      "title": "Pause at checkout: Check storage instructions",
+      "script": "Pause for a quick check before committing. Read storage instructions before choosing a bulk purchase. A product that needs conditions you cannot provide may become an expensive mistake. Take a moment to check rather than guess. Make Cwhereucheaper.co.za your next price-check starting point.",
+      "caption": "Read storage instructions before choosing a bulk purchase. A product that needs conditions you cannot provide may become an expensive mistake. Let the full comparison guide your choice.",
+      "style": "Storytelling",
+      "theme": "waste"
+    },
+    {
+      "date": "2027-02-08",
+      "slot": "pm",
+      "title": "Check this detail: Think about freezer space",
+      "script": "Here is a detail worth checking before buying. Before buying extra food for freezing, check available space and the product instructions. A bulk offer needs a practical storage plan. A clear comparison is more useful than a rushed one. Begin your next shopping comparison at Cwhereucheaper.co.za.",
+      "caption": "Before buying extra food for freezing, check available space and the product instructions. A bulk offer needs a practical storage plan. Keep a short note of the options you compare.",
+      "style": "Playful",
+      "theme": "waste"
+    },
+    {
+      "date": "2027-02-09",
+      "slot": "early",
+      "title": "A practical buying habit: Check the cupboard first",
+      "script": "Try this practical habit when comparing products. Look through your cupboards before making a shopping list. Finding something you already own can remove an unnecessary purchase altogether. Keep the comparison tied to your actual needs. Make Cwhereucheaper.co.za your next price-check starting point.",
+      "caption": "Look through your cupboards before making a shopping list. Finding something you already own can remove an unnecessary purchase altogether. A clear comparison is more useful than a rushed one.",
+      "style": "Educational",
+      "theme": "planning"
+    },
+    {
+      "date": "2027-02-09",
+      "slot": "am",
+      "title": "Your next price check: Pause before an extra purchase",
+      "script": "Give your next price check a clear starting point. Before adding an unplanned item, decide what you will use it for. A lower price is not a saving on something you did not need. Let the full comparison guide your choice. Begin your next shopping comparison at Cwhereucheaper.co.za.",
+      "caption": "Before adding an unplanned item, decide what you will use it for. A lower price is not a saving on something you did not need. A clear comparison is more useful than a rushed one.",
+      "style": "Storytelling",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-09",
+      "slot": "pm",
+      "title": "A practical buying habit: Make one clear price check",
+      "script": "Try this practical habit when comparing products. Start with a specific product, size or model rather than a vague category. A clear description makes the comparison more useful. Keep a short note of the options you compare. Start your next price check at Cwhereucheaper.co.za.",
+      "caption": "Start with a specific product, size or model rather than a vague category. A clear description makes the comparison more useful. Check the details again when you are ready to buy.",
+      "style": "Playful",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-10",
+      "slot": "early",
+      "title": "Plan then compare: Compare useful capacity",
+      "script": "Plan the purchase, then compare the options. Choose capacity that fits your normal use and available space. Paying for extra size is not automatically a saving. Take a moment to check rather than guess. Visit Cwhereucheaper.co.za before your next price check.",
+      "caption": "Choose capacity that fits your normal use and available space. Paying for extra size is not automatically a saving. Check the details again when you are ready to buy.",
+      "style": "Educational",
+      "theme": "ownership"
+    },
+    {
+      "date": "2027-02-10",
+      "slot": "am",
+      "title": "Small shopping check: Compare bundles with care",
+      "script": "One small check can improve a shopping decision. List the items in a bundle and decide which you need. Extra items only add value when they are useful to you. Keep the comparison tied to your actual needs. Visit Cwhereucheaper.co.za before your next price check.",
+      "caption": "List the items in a bundle and decide which you need. Extra items only add value when they are useful to you. Check the details again when you are ready to buy.",
+      "style": "Storytelling",
+      "theme": "offers"
+    },
+    {
+      "date": "2027-02-10",
+      "slot": "pm",
+      "title": "A useful second look: Check availability before travelling",
+      "script": "A useful second look starts with the details. Check the retailer listing or contact the store before making a special trip. An advertised product may not be available at every branch. Take a moment to check rather than guess. Visit Cwhereucheaper.co.za before your next price check.",
+      "caption": "Check the retailer listing or contact the store before making a special trip. An advertised product may not be available at every branch. Let the full comparison guide your choice.",
+      "style": "Playful",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-11",
+      "slot": "early",
+      "title": "Read before choosing: Make one clear price check",
+      "script": "Read the details before choosing between offers. Start with a specific product, size or model rather than a vague category. A clear description makes the comparison more useful. Keep a short note of the options you compare. Start your next price check at Cwhereucheaper.co.za.",
+      "caption": "Start with a specific product, size or model rather than a vague category. A clear description makes the comparison more useful. Check the details again when you are ready to buy.",
+      "style": "Educational",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-11",
+      "slot": "am",
+      "title": "Small shopping check: Pause before an extra purchase",
+      "script": "One small check can improve a shopping decision. Before adding an unplanned item, decide what you will use it for. A lower price is not a saving on something you did not need. Take a moment to check rather than guess. Visit Cwhereucheaper.co.za before your next price check.",
+      "caption": "Before adding an unplanned item, decide what you will use it for. A lower price is not a saving on something you did not need. Take a moment to check rather than guess.",
+      "style": "Storytelling",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-11",
+      "slot": "pm",
+      "title": "A clearer comparison: Check the offer period",
+      "script": "Make your next comparison easier to understand. Check the offer dates and any stock conditions before planning a purchase. Reconfirm the price when you are ready to buy. A clear comparison is more useful than a rushed one. Begin your next shopping comparison at Cwhereucheaper.co.za.",
+      "caption": "Check the offer dates and any stock conditions before planning a purchase. Reconfirm the price when you are ready to buy. Check the details again when you are ready to buy.",
+      "style": "Playful",
+      "theme": "offers"
+    },
+    {
+      "date": "2027-02-12",
+      "slot": "early",
+      "title": "Plan then compare: Check the date label",
+      "script": "Plan the purchase, then compare the options. Read the date label and storage instructions before buying. Choose an amount you can use appropriately, rather than letting a discount choose the quantity. Take a moment to check rather than guess. Make Cwhereucheaper.co.za your next price-check starting point.",
+      "caption": "Read the date label and storage instructions before buying. Choose an amount you can use appropriately, rather than letting a discount choose the quantity. A clear comparison is more useful than a rushed one.",
+      "style": "Educational",
+      "theme": "waste"
+    },
+    {
+      "date": "2027-02-12",
+      "slot": "am",
+      "title": "Check this detail: Check availability before travelling",
+      "script": "Here is a detail worth checking before buying. Check the retailer listing or contact the store before making a special trip. An advertised product may not be available at every branch. Take a moment to check rather than guess. Begin your next shopping comparison at Cwhereucheaper.co.za.",
+      "caption": "Check the retailer listing or contact the store before making a special trip. An advertised product may not be available at every branch. A clear comparison is more useful than a rushed one.",
+      "style": "Storytelling",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-12",
+      "slot": "pm",
+      "title": "Your next price check: Make one clear price check",
+      "script": "Give your next price check a clear starting point. Start with a specific product, size or model rather than a vague category. A clear description makes the comparison more useful. Let the full comparison guide your choice. Begin your next shopping comparison at Cwhereucheaper.co.za.",
+      "caption": "Start with a specific product, size or model rather than a vague category. A clear description makes the comparison more useful. A clear comparison is more useful than a rushed one.",
+      "style": "Playful",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-13",
+      "slot": "early",
+      "title": "Check this detail: Keep alternatives comparable",
+      "script": "Here is a detail worth checking before buying. If you change brands, check quantity and intended use again. A replacement should be judged on what you will actually receive. Keep a short note of the options you compare. Begin your next shopping comparison at Cwhereucheaper.co.za.",
+      "caption": "If you change brands, check quantity and intended use again. A replacement should be judged on what you will actually receive. Check the details again when you are ready to buy.",
+      "style": "Educational",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-13",
+      "slot": "am",
+      "title": "Plan then compare: Check a delivery threshold",
+      "script": "Plan the purchase, then compare the options. Before adding extras to unlock delivery, compare the extra spending with the delivery charge. Only add items you already need. Keep a short note of the options you compare. Begin your next shopping comparison at Cwhereucheaper.co.za.",
+      "caption": "Before adding extras to unlock delivery, compare the extra spending with the delivery charge. Only add items you already need. A clear comparison is more useful than a rushed one.",
+      "style": "Storytelling",
+      "theme": "checkout"
+    },
+    {
+      "date": "2027-02-13",
+      "slot": "pm",
+      "title": "Look a little closer: Compare the same quantity",
+      "script": "Look a little closer before choosing a price. Put both products on the same unit before comparing. A price per kilogram cannot be compared directly with a price per hundred grams. Check the details again when you are ready to buy. Make Cwhereucheaper.co.za your next price-check starting point.",
+      "caption": "Put both products on the same unit before comparing. A price per kilogram cannot be compared directly with a price per hundred grams. Keep the comparison tied to your actual needs.",
+      "style": "Playful",
+      "theme": "unit-price"
+    },
+    {
+      "date": "2027-02-14",
+      "slot": "early",
+      "title": "A practical buying habit: Price the collection trip",
+      "script": "Try this practical habit when comparing products. Collection can avoid a delivery fee, but travel still takes time and money. Include the trip when comparing your options. Check the details again when you are ready to buy. Start your next price check at Cwhereucheaper.co.za.",
+      "caption": "Collection can avoid a delivery fee, but travel still takes time and money. Include the trip when comparing your options. Keep a short note of the options you compare.",
+      "style": "Educational",
+      "theme": "checkout"
+    },
+    {
+      "date": "2027-02-14",
+      "slot": "am",
+      "title": "Shopping list reminder: Keep alternatives comparable",
+      "script": "Keep this reminder beside your shopping list. If you change brands, check quantity and intended use again. A replacement should be judged on what you will actually receive. A clear comparison is more useful than a rushed one. Visit Cwhereucheaper.co.za before your next price check.",
+      "caption": "If you change brands, check quantity and intended use again. A replacement should be judged on what you will actually receive. Take a moment to check rather than guess.",
+      "style": "Storytelling",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-14",
+      "slot": "pm",
+      "title": "A clearer comparison: Write down the full comparison",
+      "script": "Make your next comparison easier to understand. Record the retailer, product, quantity and final price together. A short note makes it easier to compare the same things later. Keep the comparison tied to your actual needs. Start your next price check at Cwhereucheaper.co.za.",
+      "caption": "Record the retailer, product, quantity and final price together. A short note makes it easier to compare the same things later. Keep a short note of the options you compare.",
+      "style": "Playful",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-15",
+      "slot": "early",
+      "title": "A practical buying habit: Keep a useful backup choice",
+      "script": "Try this practical habit when comparing products. Choose an acceptable alternative before shopping. If your first choice is unavailable, compare the substitute instead of buying the first replacement you see. Take a moment to check rather than guess. Visit Cwhereucheaper.co.za before your next price check.",
+      "caption": "Choose an acceptable alternative before shopping. If your first choice is unavailable, compare the substitute instead of buying the first replacement you see. Take a moment to check rather than guess.",
+      "style": "Educational",
+      "theme": "planning"
+    },
+    {
+      "date": "2027-02-15",
+      "slot": "am",
+      "title": "Look a little closer: Check availability before travelling",
+      "script": "Look a little closer before choosing a price. Check the retailer listing or contact the store before making a special trip. An advertised product may not be available at every branch. A clear comparison is more useful than a rushed one. Make Cwhereucheaper.co.za your next price-check starting point.",
+      "caption": "Check the retailer listing or contact the store before making a special trip. An advertised product may not be available at every branch. Let the full comparison guide your choice.",
+      "style": "Storytelling",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-15",
+      "slot": "pm",
+      "title": "A useful second look: Read the minimum purchase",
+      "script": "A useful second look starts with the details. Check whether an offer requires a minimum quantity or basket total. Compare the full amount you must spend, not just the advertised unit price. Keep the comparison tied to your actual needs. Make Cwhereucheaper.co.za your next price-check starting point.",
+      "caption": "Check whether an offer requires a minimum quantity or basket total. Compare the full amount you must spend, not just the advertised unit price. A clear comparison is more useful than a rushed one.",
+      "style": "Playful",
+      "theme": "offers"
+    },
+    {
+      "date": "2027-02-16",
+      "slot": "early",
+      "title": "Plan then compare: Keep alternatives comparable",
+      "script": "Plan the purchase, then compare the options. If you change brands, check quantity and intended use again. A replacement should be judged on what you will actually receive. Keep a short note of the options you compare. Start your next price check at Cwhereucheaper.co.za.",
+      "caption": "If you change brands, check quantity and intended use again. A replacement should be judged on what you will actually receive. Keep the comparison tied to your actual needs.",
+      "style": "Educational",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-16",
+      "slot": "am",
+      "title": "Plan then compare: Make one clear price check",
+      "script": "Plan the purchase, then compare the options. Start with a specific product, size or model rather than a vague category. A clear description makes the comparison more useful. Keep the comparison tied to your actual needs. Visit Cwhereucheaper.co.za before your next price check.",
+      "caption": "Start with a specific product, size or model rather than a vague category. A clear description makes the comparison more useful. Take a moment to check rather than guess.",
+      "style": "Storytelling",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-16",
+      "slot": "pm",
+      "title": "A clearer comparison: Check the date label",
+      "script": "Make your next comparison easier to understand. Read the date label and storage instructions before buying. Choose an amount you can use appropriately, rather than letting a discount choose the quantity. Let the full comparison guide your choice. Begin your next shopping comparison at Cwhereucheaper.co.za.",
+      "caption": "Read the date label and storage instructions before buying. Choose an amount you can use appropriately, rather than letting a discount choose the quantity. Check the details again when you are ready to buy.",
+      "style": "Playful",
+      "theme": "waste"
+    },
+    {
+      "date": "2027-02-17",
+      "slot": "early",
+      "title": "Shopping list reminder: Check storage instructions",
+      "script": "Keep this reminder beside your shopping list. Read storage instructions before choosing a bulk purchase. A product that needs conditions you cannot provide may become an expensive mistake. Keep a short note of the options you compare. Start your next price check at Cwhereucheaper.co.za.",
+      "caption": "Read storage instructions before choosing a bulk purchase. A product that needs conditions you cannot provide may become an expensive mistake. Check the details again when you are ready to buy.",
+      "style": "Educational",
+      "theme": "waste"
+    },
+    {
+      "date": "2027-02-17",
+      "slot": "am",
+      "title": "Before you buy: Check the offer period",
+      "script": "Before your next purchase, try this check. Check the offer dates and any stock conditions before planning a purchase. Reconfirm the price when you are ready to buy. Let the full comparison guide your choice. Make Cwhereucheaper.co.za your next price-check starting point.",
+      "caption": "Check the offer dates and any stock conditions before planning a purchase. Reconfirm the price when you are ready to buy. Take a moment to check rather than guess.",
+      "style": "Storytelling",
+      "theme": "offers"
+    },
+    {
+      "date": "2027-02-17",
+      "slot": "pm",
+      "title": "Small shopping check: Keep alternatives comparable",
+      "script": "One small check can improve a shopping decision. If you change brands, check quantity and intended use again. A replacement should be judged on what you will actually receive. A clear comparison is more useful than a rushed one. Visit Cwhereucheaper.co.za before your next price check.",
+      "caption": "If you change brands, check quantity and intended use again. A replacement should be judged on what you will actually receive. Check the details again when you are ready to buy.",
+      "style": "Playful",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-18",
+      "slot": "early",
+      "title": "A useful second look: Pause before an extra purchase",
+      "script": "A useful second look starts with the details. Before adding an unplanned item, decide what you will use it for. A lower price is not a saving on something you did not need. A clear comparison is more useful than a rushed one. Begin your next shopping comparison at Cwhereucheaper.co.za.",
+      "caption": "Before adding an unplanned item, decide what you will use it for. A lower price is not a saving on something you did not need. Keep the comparison tied to your actual needs.",
+      "style": "Educational",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-18",
+      "slot": "am",
+      "title": "A practical buying habit: Compare the product variant",
+      "script": "Try this practical habit when comparing products. Match the size, variant and quantity before comparing prices. A different formulation or model can make a lower price a different offer. Let the full comparison guide your choice. Visit Cwhereucheaper.co.za before your next price check.",
+      "caption": "Match the size, variant and quantity before comparing prices. A different formulation or model can make a lower price a different offer. A clear comparison is more useful than a rushed one.",
+      "style": "Storytelling",
+      "theme": "equivalence"
+    },
+    {
+      "date": "2027-02-18",
+      "slot": "pm",
+      "title": "A useful second look: Think about freezer space",
+      "script": "A useful second look starts with the details. Before buying extra food for freezing, check available space and the product instructions. A bulk offer needs a practical storage plan. Keep a short note of the options you compare. Make Cwhereucheaper.co.za your next price-check starting point.",
+      "caption": "Before buying extra food for freezing, check available space and the product instructions. A bulk offer needs a practical storage plan. Keep the comparison tied to your actual needs.",
+      "style": "Playful",
+      "theme": "waste"
+    },
+    {
+      "date": "2027-02-19",
+      "slot": "early",
+      "title": "A practical buying habit: Match the model number",
+      "script": "Try this practical habit when comparing products. For electronics and appliances, compare the complete model number. Similar names or photographs do not prove that two listings contain the same product. Keep a short note of the options you compare. Visit Cwhereucheaper.co.za before your next price check.",
+      "caption": "For electronics and appliances, compare the complete model number. Similar names or photographs do not prove that two listings contain the same product. A clear comparison is more useful than a rushed one.",
+      "style": "Educational",
+      "theme": "equivalence"
+    },
+    {
+      "date": "2027-02-19",
+      "slot": "am",
+      "title": "Plan then compare: Check availability before travelling",
+      "script": "Plan the purchase, then compare the options. Check the retailer listing or contact the store before making a special trip. An advertised product may not be available at every branch. Let the full comparison guide your choice. Visit Cwhereucheaper.co.za before your next price check.",
+      "caption": "Check the retailer listing or contact the store before making a special trip. An advertised product may not be available at every branch. A clear comparison is more useful than a rushed one.",
+      "style": "Storytelling",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-19",
+      "slot": "pm",
+      "title": "Shopping list reminder: Make one clear price check",
+      "script": "Keep this reminder beside your shopping list. Start with a specific product, size or model rather than a vague category. A clear description makes the comparison more useful. Let the full comparison guide your choice. Visit Cwhereucheaper.co.za before your next price check.",
+      "caption": "Start with a specific product, size or model rather than a vague category. A clear description makes the comparison more useful. Keep the comparison tied to your actual needs.",
+      "style": "Playful",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-20",
+      "slot": "early",
+      "title": "Small shopping check: Read a discount carefully",
+      "script": "One small check can improve a shopping decision. A large percentage discount does not establish the best current price. Compare the actual item and final total across your available options. Let the full comparison guide your choice. Make Cwhereucheaper.co.za your next price-check starting point.",
+      "caption": "A large percentage discount does not establish the best current price. Compare the actual item and final total across your available options. Check the details again when you are ready to buy.",
+      "style": "Educational",
+      "theme": "offers"
+    },
+    {
+      "date": "2027-02-20",
+      "slot": "am",
+      "title": "Pause at checkout: Check included accessories",
+      "script": "Pause for a quick check before committing. Read what comes in the box before comparing bundles. One listing may include accessories that another sells separately. Keep the comparison tied to your actual needs. Begin your next shopping comparison at Cwhereucheaper.co.za.",
+      "caption": "Read what comes in the box before comparing bundles. One listing may include accessories that another sells separately. Take a moment to check rather than guess.",
+      "style": "Storytelling",
+      "theme": "equivalence"
+    },
+    {
+      "date": "2027-02-20",
+      "slot": "pm",
+      "title": "Look a little closer: Check storage instructions",
+      "script": "Look a little closer before choosing a price. Read storage instructions before choosing a bulk purchase. A product that needs conditions you cannot provide may become an expensive mistake. Keep a short note of the options you compare. Begin your next shopping comparison at Cwhereucheaper.co.za.",
+      "caption": "Read storage instructions before choosing a bulk purchase. A product that needs conditions you cannot provide may become an expensive mistake. Check the details again when you are ready to buy.",
+      "style": "Playful",
+      "theme": "waste"
+    },
+    {
+      "date": "2027-02-21",
+      "slot": "early",
+      "title": "Check this detail: Pause before an extra purchase",
+      "script": "Here is a detail worth checking before buying. Before adding an unplanned item, decide what you will use it for. A lower price is not a saving on something you did not need. Check the details again when you are ready to buy. Start your next price check at Cwhereucheaper.co.za.",
+      "caption": "Before adding an unplanned item, decide what you will use it for. A lower price is not a saving on something you did not need. Check the details again when you are ready to buy.",
+      "style": "Educational",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-21",
+      "slot": "am",
+      "title": "Check this detail: Make one clear price check",
+      "script": "Here is a detail worth checking before buying. Start with a specific product, size or model rather than a vague category. A clear description makes the comparison more useful. Take a moment to check rather than guess. Start your next price check at Cwhereucheaper.co.za.",
+      "caption": "Start with a specific product, size or model rather than a vague category. A clear description makes the comparison more useful. Keep the comparison tied to your actual needs.",
+      "style": "Storytelling",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-21",
+      "slot": "pm",
+      "title": "Read before choosing: Count what is inside",
+      "script": "Read the details before choosing between offers. Check both the number of items and the size of each one. Similar looking multipacks can contain very different total quantities. A clear comparison is more useful than a rushed one. Start your next price check at Cwhereucheaper.co.za.",
+      "caption": "Check both the number of items and the size of each one. Similar looking multipacks can contain very different total quantities. Keep a short note of the options you compare.",
+      "style": "Playful",
+      "theme": "unit-price"
+    },
+    {
+      "date": "2027-02-22",
+      "slot": "early",
+      "title": "Your next price check: Think beyond purchase day",
+      "script": "Give your next price check a clear starting point. For a reusable product, consider the supplies it needs and how you will use it. The purchase price is only one part of the decision. Take a moment to check rather than guess. Start your next price check at Cwhereucheaper.co.za.",
+      "caption": "For a reusable product, consider the supplies it needs and how you will use it. The purchase price is only one part of the decision. Keep a short note of the options you compare.",
+      "style": "Educational",
+      "theme": "ownership"
+    },
+    {
+      "date": "2027-02-22",
+      "slot": "am",
+      "title": "A practical buying habit: Check who qualifies",
+      "script": "Try this practical habit when comparing products. Read the conditions for a member or promotional price. Make sure you qualify before using that price in your comparison. Keep the comparison tied to your actual needs. Make Cwhereucheaper.co.za your next price-check starting point.",
+      "caption": "Read the conditions for a member or promotional price. Make sure you qualify before using that price in your comparison. Let the full comparison guide your choice.",
+      "style": "Storytelling",
+      "theme": "offers"
+    },
+    {
+      "date": "2027-02-22",
+      "slot": "pm",
+      "title": "Read before choosing: Keep alternatives comparable",
+      "script": "Read the details before choosing between offers. If you change brands, check quantity and intended use again. A replacement should be judged on what you will actually receive. Let the full comparison guide your choice. Start your next price check at Cwhereucheaper.co.za.",
+      "caption": "If you change brands, check quantity and intended use again. A replacement should be judged on what you will actually receive. Let the full comparison guide your choice.",
+      "style": "Playful",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-23",
+      "slot": "early",
+      "title": "Before you buy: Check availability before travelling",
+      "script": "Before your next purchase, try this check. Check the retailer listing or contact the store before making a special trip. An advertised product may not be available at every branch. Let the full comparison guide your choice. Make Cwhereucheaper.co.za your next price-check starting point.",
+      "caption": "Check the retailer listing or contact the store before making a special trip. An advertised product may not be available at every branch. Check the details again when you are ready to buy.",
+      "style": "Educational",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-23",
+      "slot": "am",
+      "title": "A practical buying habit: Use the open packet first",
+      "script": "Try this practical habit when comparing products. Check which packets are already open before adding more to your basket. Using existing supplies can reduce both spending and avoidable waste. Take a moment to check rather than guess. Begin your next shopping comparison at Cwhereucheaper.co.za.",
+      "caption": "Check which packets are already open before adding more to your basket. Using existing supplies can reduce both spending and avoidable waste. Keep a short note of the options you compare.",
+      "style": "Storytelling",
+      "theme": "waste"
+    },
+    {
+      "date": "2027-02-23",
+      "slot": "pm",
+      "title": "Plan then compare: Check who qualifies",
+      "script": "Plan the purchase, then compare the options. Read the conditions for a member or promotional price. Make sure you qualify before using that price in your comparison. Keep the comparison tied to your actual needs. Visit Cwhereucheaper.co.za before your next price check.",
+      "caption": "Read the conditions for a member or promotional price. Make sure you qualify before using that price in your comparison. Let the full comparison guide your choice.",
+      "style": "Playful",
+      "theme": "offers"
+    },
+    {
+      "date": "2027-02-24",
+      "slot": "early",
+      "title": "Look a little closer: Check replacement supplies",
+      "script": "Look a little closer before choosing a price. Before buying a device, check the availability and cost of its compatible consumables. A low starting price may leave important future costs unanswered. Take a moment to check rather than guess. Make Cwhereucheaper.co.za your next price-check starting point.",
+      "caption": "Before buying a device, check the availability and cost of its compatible consumables. A low starting price may leave important future costs unanswered. A clear comparison is more useful than a rushed one.",
+      "style": "Educational",
+      "theme": "ownership"
+    },
+    {
+      "date": "2027-02-24",
+      "slot": "am",
+      "title": "Small shopping check: Write down the full comparison",
+      "script": "One small check can improve a shopping decision. Record the retailer, product, quantity and final price together. A short note makes it easier to compare the same things later. Check the details again when you are ready to buy. Visit Cwhereucheaper.co.za before your next price check.",
+      "caption": "Record the retailer, product, quantity and final price together. A short note makes it easier to compare the same things later. A clear comparison is more useful than a rushed one.",
+      "style": "Storytelling",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-24",
+      "slot": "pm",
+      "title": "Your next price check: Keep alternatives comparable",
+      "script": "Give your next price check a clear starting point. If you change brands, check quantity and intended use again. A replacement should be judged on what you will actually receive. Keep the comparison tied to your actual needs. Make Cwhereucheaper.co.za your next price-check starting point.",
+      "caption": "If you change brands, check quantity and intended use again. A replacement should be judged on what you will actually receive. Take a moment to check rather than guess.",
+      "style": "Playful",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-25",
+      "slot": "early",
+      "title": "Plan then compare: Look at split deliveries",
+      "script": "Plan the purchase, then compare the options. A basket split across retailers may involve more than one delivery charge. Compare the combined total with buying from one place. Check the details again when you are ready to buy. Start your next price check at Cwhereucheaper.co.za.",
+      "caption": "A basket split across retailers may involve more than one delivery charge. Compare the combined total with buying from one place. Keep a short note of the options you compare.",
+      "style": "Educational",
+      "theme": "checkout"
+    },
+    {
+      "date": "2027-02-25",
+      "slot": "am",
+      "title": "Plan then compare: Count what is inside",
+      "script": "Plan the purchase, then compare the options. Check both the number of items and the size of each one. Similar looking multipacks can contain very different total quantities. A clear comparison is more useful than a rushed one. Visit Cwhereucheaper.co.za before your next price check.",
+      "caption": "Check both the number of items and the size of each one. Similar looking multipacks can contain very different total quantities. A clear comparison is more useful than a rushed one.",
+      "style": "Storytelling",
+      "theme": "unit-price"
+    },
+    {
+      "date": "2027-02-25",
+      "slot": "pm",
+      "title": "Read before choosing: Look beyond the photograph",
+      "script": "Read the details before choosing between offers. Use the written product description, model and quantity to check a match. A familiar photograph alone is not enough evidence. Keep the comparison tied to your actual needs. Visit Cwhereucheaper.co.za before your next price check.",
+      "caption": "Use the written product description, model and quantity to check a match. A familiar photograph alone is not enough evidence. Let the full comparison guide your choice.",
+      "style": "Playful",
+      "theme": "equivalence"
+    },
+    {
+      "date": "2027-02-26",
+      "slot": "early",
+      "title": "A clearer comparison: Keep alternatives comparable",
+      "script": "Make your next comparison easier to understand. If you change brands, check quantity and intended use again. A replacement should be judged on what you will actually receive. Check the details again when you are ready to buy. Visit Cwhereucheaper.co.za before your next price check.",
+      "caption": "If you change brands, check quantity and intended use again. A replacement should be judged on what you will actually receive. Check the details again when you are ready to buy.",
+      "style": "Educational",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-26",
+      "slot": "am",
+      "title": "A clearer comparison: Make one clear price check",
+      "script": "Make your next comparison easier to understand. Start with a specific product, size or model rather than a vague category. A clear description makes the comparison more useful. Let the full comparison guide your choice. Start your next price check at Cwhereucheaper.co.za.",
+      "caption": "Start with a specific product, size or model rather than a vague category. A clear description makes the comparison more useful. A clear comparison is more useful than a rushed one.",
+      "style": "Storytelling",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-26",
+      "slot": "pm",
+      "title": "A practical buying habit: Read a discount carefully",
+      "script": "Try this practical habit when comparing products. A large percentage discount does not establish the best current price. Compare the actual item and final total across your available options. Keep the comparison tied to your actual needs. Start your next price check at Cwhereucheaper.co.za.",
+      "caption": "A large percentage discount does not establish the best current price. Compare the actual item and final total across your available options. A clear comparison is more useful than a rushed one.",
+      "style": "Playful",
+      "theme": "offers"
+    },
+    {
+      "date": "2027-02-27",
+      "slot": "early",
+      "title": "Shopping list reminder: Separate needs and extras",
+      "script": "Keep this reminder beside your shopping list. Mark the items you need before browsing offers. Keeping extras separate makes it easier to see what is changing your basket total. A clear comparison is more useful than a rushed one. Make Cwhereucheaper.co.za your next price-check starting point.",
+      "caption": "Mark the items you need before browsing offers. Keeping extras separate makes it easier to see what is changing your basket total. A clear comparison is more useful than a rushed one.",
+      "style": "Educational",
+      "theme": "planning"
+    },
+    {
+      "date": "2027-02-27",
+      "slot": "am",
+      "title": "Your next price check: Check the offer period",
+      "script": "Give your next price check a clear starting point. Check the offer dates and any stock conditions before planning a purchase. Reconfirm the price when you are ready to buy. Take a moment to check rather than guess. Begin your next shopping comparison at Cwhereucheaper.co.za.",
+      "caption": "Check the offer dates and any stock conditions before planning a purchase. Reconfirm the price when you are ready to buy. Keep the comparison tied to your actual needs.",
+      "style": "Storytelling",
+      "theme": "offers"
+    },
+    {
+      "date": "2027-02-27",
+      "slot": "pm",
+      "title": "Check this detail: Write down the full comparison",
+      "script": "Here is a detail worth checking before buying. Record the retailer, product, quantity and final price together. A short note makes it easier to compare the same things later. Keep a short note of the options you compare. Begin your next shopping comparison at Cwhereucheaper.co.za.",
+      "caption": "Record the retailer, product, quantity and final price together. A short note makes it easier to compare the same things later. Keep the comparison tied to your actual needs.",
+      "style": "Playful",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-28",
+      "slot": "early",
+      "title": "Pause at checkout: Check availability before travelling",
+      "script": "Pause for a quick check before committing. Check the retailer listing or contact the store before making a special trip. An advertised product may not be available at every branch. Keep a short note of the options you compare. Make Cwhereucheaper.co.za your next price-check starting point.",
+      "caption": "Check the retailer listing or contact the store before making a special trip. An advertised product may not be available at every branch. Keep the comparison tied to your actual needs.",
+      "style": "Educational",
+      "theme": "shopping-check"
+    },
+    {
+      "date": "2027-02-28",
+      "slot": "am",
+      "title": "Pause at checkout: Watch the package size",
+      "script": "Pause for a quick check before committing. When a familiar item looks cheaper, check its weight or volume again. A smaller package can change the comparison even when the shelf price falls. A clear comparison is more useful than a rushed one. Visit Cwhereucheaper.co.za before your next price check.",
+      "caption": "When a familiar item looks cheaper, check its weight or volume again. A smaller package can change the comparison even when the shelf price falls. A clear comparison is more useful than a rushed one.",
+      "style": "Storytelling",
+      "theme": "unit-price"
+    },
+    {
+      "date": "2027-02-28",
+      "slot": "pm",
+      "title": "Before you buy: Read a discount carefully",
+      "script": "Before your next purchase, try this check. A large percentage discount does not establish the best current price. Compare the actual item and final total across your available options. Keep a short note of the options you compare. Visit Cwhereucheaper.co.za before your next price check.",
+      "caption": "A large percentage discount does not establish the best current price. Compare the actual item and final total across your available options. Keep a short note of the options you compare.",
+      "style": "Playful",
+      "theme": "offers"
+    }
+  ],
+  "sha256": "12eba4f2602f3f85bf5dae5d067bc3dde6b68ade39f26fc79efb8d80075ab605"
+}
